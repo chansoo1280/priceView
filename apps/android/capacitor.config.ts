@@ -4,16 +4,18 @@ import type { CapacitorConfig } from "@capacitor/cli";
 export const WEB_URL = "https://price-view.vercel.app";
 
 /**
- * E2E only (docs/android-native-e2e-plan.md 2): `PRICEVIEW_WEB_URL=http://localhost:3000 pnpm sync`
- * points a debug build at a local web build reached through `adb reverse`. Only https or
- * http://localhost are accepted; release builds refuse a synced config that is not WEB_URL
- * (android/app/build.gradle), and only debug builds allow cleartext to localhost.
+ * E2E only (docs/android-native-e2e-plan.md 2): `PRICEVIEW_WEB_URL=http://10.0.2.2:3200 pnpm sync`
+ * points a debug build at a local web build on the host machine (10.0.2.2 is the host as seen
+ * from the emulator; unlike `adb reverse` it goes through the emulator's network, so airplane
+ * mode cuts it like a real connection). Only https or http://10.0.2.2 / localhost are accepted;
+ * release builds refuse a synced config that is not WEB_URL (android/app/build.gradle), and only
+ * debug builds allow cleartext, to those hosts only.
  */
 function serverUrl(): string {
   const override = process.env.PRICEVIEW_WEB_URL?.replace(/\/+$/, "");
   if (!override) return WEB_URL;
-  if (!/^(https:\/\/[^/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(override)) {
-    throw new Error(`PRICEVIEW_WEB_URL must be an https origin or http://localhost[:port], got ${override}`);
+  if (!/^(https:\/\/[^/]+|http:\/\/(10\.0\.2\.2|localhost|127\.0\.0\.1)(:\d+)?)$/.test(override)) {
+    throw new Error(`PRICEVIEW_WEB_URL must be an https origin or http://10.0.2.2[:port] / http://localhost[:port], got ${override}`);
   }
   return override;
 }

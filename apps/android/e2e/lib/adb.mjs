@@ -1,0 +1,77 @@
+// Thin adb helpers for the Node checks (docs/android-native-e2e-plan.md 4-1).
+// Uses `adb` from PATH; set ANDROID_SERIAL to pick a device when several are attached.
+import { execFileSync } from "node:child_process";
+
+export const PKG = "io.github.chansoo1280.priceview";
+
+/** Runs adb and returns stdout (Buffer when `binary`). */
+export function adb(args, { binary = false } = {}) {
+  const out = execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+  return binary ? out : out.toString("utf8");
+}
+
+export const shell = (cmd) => adb(["shell", cmd]).trim();
+
+/** Current screen as PNG bytes. */
+export const screencap = () => adb(["exec-out", "screencap", "-p"], { binary: true });
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Polls `fn` until it returns a truthy value or `timeout` ms pass. */
+export async function waitFor(fn, { timeout = 20_000, interval = 300, what = "condition" } = {}) {
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    try {
+      last = await fn();
+      if (last) return last;
+    } catch (e) {
+      last = e;
+    }
+    await sleep(interval);
+  }
+  throw new Error(`Timed out waiting for ${what}${last instanceof Error ? `: ${last.message}` : ""}`);
+}
+
+/** Starts the app fresh (state cleared unless `keepState`). */
+export async function launch({ keepState = false } = {}) {
+  shell(`am force-stop ${PKG}`);
+  if (!keepState) {
+    shell(`pm clear ${PKG}`);
+    grantLocalNetwork();
+  }
+  shell(`am start -W -n ${PKG}/.MainActivity`);
+  return waitFor(() => shell(`pidof ${PKG}`), { what: "app process" });
+}
+
+/**
+ * Debug builds pointed at the host's web build (http://10.0.2.2) need Android 17's local network
+ * permission; `pm clear` revokes it. Older Android versions have no such permission.
+ */
+export function grantLocalNetwork() {
+  try {
+    shell(`pm grant ${PKG} android.permission.ACCESS_LOCAL_NETWORK`);
+  } catch {
+    // Permission unknown on this Android version: nothing to grant.
+  }
+}
+
+/** Whether one of the app's activities is the resumed (foreground) one. */
+export function isForeground() {
+  const out = shell("dumpsys activity activities");
+  const line = out.split("\n").find((l) => /m?ResumedActivity|topResumedActivity/.test(l)) ?? "";
+  return line.includes(PKG);
+}
+
+/** Status bar height in device pixels, from the system's insets. */
+export function statusBarHeight() {
+  const out = shell("dumpsys window");
+  // e.g. "InsetsSource id=... type=statusBars frame=[0,0][1080,142] visible=true"
+  const m = out.match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/);
+  if (!m) throw new Error("status bar frame not found in dumpsys window");
+  return Number(m[1]);
+}
+
+export function setAirplane(on) {
+  shell(`cmd connectivity airplane-mode ${on ? "enable" : "disable"}`);
+}

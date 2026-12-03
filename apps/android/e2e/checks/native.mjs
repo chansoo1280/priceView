@@ -1,0 +1,151 @@
+// Node checks for what Maestro can't judge (docs/android-native-e2e-plan.md 3-1, 3-2, 3-5):
+// status bar pixels and safe-area layout (N-01..N-05), requested permissions (N-10) and the
+// portrait lock (N-40). Reads the page through the WebView's DevTools socket (debug builds).
+//
+//   node e2e/checks/native.mjs [filter]       e.g. `node e2e/checks/native.mjs N-0`
+import { launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight } from "../lib/adb.mjs";
+import { connectWebView } from "../lib/cdp.mjs";
+import { assert, run, test } from "../lib/harness.mjs";
+import { decodePng } from "../lib/png.mjs";
+
+const SURFACE = [0xec, 0xed, 0xef]; // header colour painted behind the status bar
+const BG = [0xe4, 0xe6, 0xe9]; // page background (동네 선택 화면)
+
+const near = (a, b, tol = 3) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+const luma = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+/** Opens `path` of the loaded site in a fresh app with 우리 동네 = 마포구 (unless `district` is null). */
+async function openScreen(path, { district = "mapo", heading }) {
+  await launch();
+  const wv = await connectWebView();
+  await wv.waitFor(`!!document.querySelector("h1")`);
+  const origin = await wv.evaluate("location.origin");
+  if (district) await wv.evaluate(`localStorage.setItem("pv.district", ${JSON.stringify(district)})`);
+  else await wv.evaluate(`localStorage.removeItem("pv.district")`);
+  await wv.evaluate(`location.href = ${JSON.stringify(origin + path)}`);
+  await sleep(500);
+  await wv.waitFor(`document.querySelector("h1")?.textContent?.trim() === ${JSON.stringify(heading)}`);
+  await waitForInsets(wv);
+  return wv;
+}
+
+/** SystemBars injects --safe-area-inset-top shortly after each page load. */
+async function waitForInsets(wv) {
+  try {
+    await wv.waitFor(`parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top")) > 0`, {
+      timeout: 10_000,
+    });
+  } catch {
+    const meta = await wv.evaluate(`document.querySelector('meta[name=viewport]')?.content`);
+    throw new Error(`--safe-area-inset-top stayed 0: the WebView is not edge-to-edge (viewport meta: "${meta}", needs viewport-fit=cover)`);
+  }
+}
+
+/** N-01/N-02: status bar background colour and icon brightness from a screenshot. */
+async function checkStatusBar(expected) {
+  await sleep(600); // let the header shadow and toast-free frame settle
+  const img = decodePng(screencap());
+  const h = statusBarHeight();
+  let bg = 0, dark = 0, white = 0, total = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < img.width; x++) {
+      const px = img.rgb(x, y);
+      total++;
+      if (near(px, expected)) bg++;
+      else if (luma(px) < 90) dark++;
+      else if (px.every((v) => v >= 250)) white++;
+    }
+  }
+  const sample = img.rgb(Math.round(img.width / 2), Math.round(h / 2));
+  assert(bg / total > 0.75, `status bar is not #${expected.map((v) => v.toString(16)).join("")}: ${(100 * bg / total).toFixed(0)}% match, centre pixel rgb(${sample})`);
+  assert(dark > 150, `status bar icons are not dark (${dark} dark pixels)`);
+  assert(white < dark / 4, `status bar has light icons (${white} white vs ${dark} dark pixels)`);
+}
+
+/** N-04: the heading starts below the status bar, and the header is padded by the inset. */
+async function checkBelowStatusBar(wv, container) {
+  const h = statusBarHeight();
+  const { top, dpr, inset, pad } = await wv.evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(container)});
+    return {
+      top: document.querySelector("h1").getBoundingClientRect().top,
+      dpr: devicePixelRatio,
+      inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top")),
+      pad: parseFloat(getComputedStyle(el).paddingTop),
+    };
+  })()`);
+  assert(Math.abs(inset * dpr - h) <= dpr * 1.5, `--safe-area-inset-top ${inset}px × ${dpr} ≠ status bar ${h}px`);
+  assert(top * dpr >= h, `heading top ${(top * dpr).toFixed(0)}px is under the status bar (${h}px)`);
+  assert(pad >= inset, `${container} padding-top ${pad}px is less than the inset ${inset}px`);
+}
+
+for (const [id, name, path, heading, container, colour, district] of [
+  ["N-01", "홈", "/mapo", "우리 동네 물가", "header", SURFACE, "mapo"],
+  ["N-05a", "설정", "/settings", "설정", "header", SURFACE, "mapo"],
+  ["N-05b", "동네 선택", "/", "우리 동네를 골라 주세요", "main", BG, null],
+]) {
+  test(`${id} ${name}: 상태바 색과 어두운 아이콘, 헤더가 상태바 아래`, async () => {
+    const wv = await openScreen(path, { district, heading });
+    try {
+      await checkStatusBar(colour);
+      await checkBelowStatusBar(wv, container);
+    } finally {
+      wv.close();
+    }
+  });
+}
+
+test("N-03 다크 모드에서도 상태바 아이콘이 어둡다", async () => {
+  shell("cmd uimode night yes");
+  try {
+    const wv = await openScreen("/mapo", { heading: "우리 동네 물가" });
+    wv.close();
+    await checkStatusBar(SURFACE);
+  } finally {
+    shell("cmd uimode night no");
+  }
+});
+
+test("N-05c 오프라인 화면: 상태바 색과 헤더 위치", async () => {
+  const wv = await openScreen("/mapo", { heading: "우리 동네 물가" });
+  try {
+    setAirplane(true);
+    await sleep(1500);
+    const origin = await wv.evaluate("location.origin");
+    await wv.evaluate(`location.href = ${JSON.stringify(origin + "/settings")}`).catch(() => {});
+    await wv.waitFor(`document.querySelector("h1")?.textContent?.trim() === "인터넷에 연결되어 있지 않아요"`);
+    await waitForInsets(wv);
+    await checkStatusBar(SURFACE);
+    await checkBelowStatusBar(wv, "header");
+  } finally {
+    setAirplane(false);
+    wv.close();
+  }
+});
+
+test("N-10 위치 권한은 대략적 위치만 요청한다", async () => {
+  const out = shell(`dumpsys package ${PKG}`);
+  const requested = out.split("requested permissions:")[1]?.split(/\n\s*\S+ permissions:|\n\s*User \d+:/)[0] ?? "";
+  assert(requested.includes("android.permission.ACCESS_COARSE_LOCATION"), "ACCESS_COARSE_LOCATION is not requested");
+  assert(!requested.includes("android.permission.ACCESS_FINE_LOCATION"), "ACCESS_FINE_LOCATION is requested");
+});
+
+test("N-40 기기를 가로로 돌려도 세로로 유지된다", async () => {
+  const before = shell("settings get system accelerometer_rotation");
+  shell("settings put system accelerometer_rotation 0");
+  shell("settings put system user_rotation 1");
+  try {
+    const wv = await openScreen("/mapo", { heading: "우리 동네 물가" });
+    wv.close();
+    await sleep(1500);
+    const img = decodePng(screencap());
+    assert(img.width < img.height, `screen is ${img.width}×${img.height}, not portrait`);
+    assert(shell(`dumpsys activity activities`).includes(PKG), "app is not running");
+  } finally {
+    shell("settings put system user_rotation 0");
+    shell(`settings put system accelerometer_rotation ${before === "null" ? 1 : before}`);
+  }
+});
+
+process.exitCode = (await run({ only: process.argv[2] })) ? 1 : 0;
+shell(`am force-stop ${PKG}`);

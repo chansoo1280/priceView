@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug only: allow http://localhost for E2E against a local web build (see res/xml). -->
+<!-- Debug only (docs/android-native-e2e-plan.md 2): lets E2E runs load a local web build from the
+     host at http://10.0.2.2 (see res/xml/network_security_config.xml). Android 17 treats the
+     host as a local network address, so the WebView also needs ACCESS_LOCAL_NETWORK, which the
+     E2E runner grants with `pm grant`. Release builds have neither. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <application android:networkSecurityConfig="@xml/network_security_config" />
 </manifest>
