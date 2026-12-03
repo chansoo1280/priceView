@@ -1,7 +1,7 @@
 # priceView Android 앱 네이티브 기능 E2E 테스트 계획
 
 - 작성일: 2026-12-03
-- 상태: 계획 (결정 1 확정, 2~6 대기, 구현 전)
+- 상태: 계획 (결정 1~2 확정, 3~6 대기, 구현 전)
 - 범위: Capacitor 안드로이드 앱(`apps/android`, 패키지 `io.github.chansoo1280.priceview`)의 **네이티브 기능만** 자동 테스트
 - 관련 문서: `docs/android-e2e-plan.md` 1장(네이티브 기능 정의), 1-7(수동 체크리스트), 2-5(앱 자동 테스트는 후속으로 미룸)
 
@@ -194,6 +194,7 @@ apps/android/e2e/
 | # | 항목 | 결정 | 비고 |
 |---|------|------|------|
 | 1 | 테스트 도구 | Maestro + Node 판정 스크립트 (상태바 픽셀, 앱 종료, 권한 목록) | 2026-12-03 사용자 결정 |
+| 2 | 테스트 때 앱이 띄우는 웹 | 로컬 실행은 운영 주소(a), CI는 로컬 웹 빌드를 `adb reverse`로 연결(b). E2E 빌드에서만 `server.url` 덮어쓰기와 평문 HTTP 허용 | 2026-12-03 사용자 결정 |
 
 ## 7. 위험과 확인할 것
 - Maestro가 웹뷰 안 토스트(`role="status"` div)를 접근성 트리로 잡는지: 안 되면 `androidWebViewHierarchy: devtools` 설정
