@@ -1,5 +1,5 @@
 import { formatUsual, formatWholePct } from "@/lib/format";
-import type { Stat } from "@/lib/queries";
+import type { Stat } from "@/lib/types";
 import { isFlat } from "@/lib/rules";
 import s from "./UsualLine.module.scss";
 

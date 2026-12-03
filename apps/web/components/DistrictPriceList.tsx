@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { formatWon } from "@/lib/format";
-import type { DistrictRow } from "@/lib/queries";
+import type { DistrictRow } from "@/lib/types";
 import { KEYS, useMarketType, useStored } from "@/lib/storage";
 import { Change } from "./Change";
 import { MarketTypeTabs } from "./MarketTypeTabs";

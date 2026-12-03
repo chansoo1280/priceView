@@ -9,7 +9,7 @@ import { MoversList } from "@/components/MoversList";
 import { RememberDistrict } from "@/components/RememberDistrict";
 import { DISTRICTS, districtBySlug } from "@/lib/districts";
 import { basisText } from "@/lib/format";
-import { getBasis, getCatalog, getHome } from "@/lib/queries";
+import { getBasis, getCatalog, getHome } from "@/lib/data";
 import { WINDOW_WEEKS } from "@/lib/rules";
 import s from "./home.module.scss";
 

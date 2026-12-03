@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatWon } from "@/lib/format";
-import type { Mover } from "@/lib/queries";
+import type { Mover } from "@/lib/types";
 import s from "./MoversList.module.scss";
 
 /** 지금 싼 / 지금 비싼 품목 3개 each, by % vs the usual price (feature-proposals 3-5). */

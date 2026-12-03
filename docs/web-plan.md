@@ -110,7 +110,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 ## 2. 데이터 읽기와 캐시
 
 ### 2-1. 조회 코드
-- `apps/web/lib/queries.ts` 한 곳에 모음. `@priceview/db`의 `createWebDb()` (Neon WebSocket 작은 풀). 처음 계획한 HTTP 드라이버는 Next가 `fetch` 응답을 데이터 캐시에 빌드를 넘어서까지 남겨, DB를 고친 뒤 다시 빌드해도 옛 값이 나오는 문제가 있어 바꿈 (2026-12-03 확인: 아이콘을 바꾼 뒤 빌드에 옛 값이 나옴)
+- `apps/web/lib/data/` 한 곳에 모음(처음에는 `lib/queries.ts` 한 파일, 2026-12-03 refactoring-report P3로 나눔). `@priceview/db`의 `createWebDb()` (Neon WebSocket 작은 풀). 처음 계획한 HTTP 드라이버는 Next가 `fetch` 응답을 데이터 캐시에 빌드를 넘어서까지 남겨, DB를 고친 뒤 다시 빌드해도 옛 값이 나오는 문제가 있어 바꿈 (2026-12-03 확인: 아이콘을 바꾼 뒤 빌드에 옛 값이 나옴)
 - 모든 조회 함수는 서버 전용(`import "server-only"`). 클라이언트 컴포넌트에는 숫자로 정리된 작은 배열만 props로 전달
 - 함수 목록 (예정)
   - `getBasis()`: 완료된 최신 주 W와 표시용 기간 문자열

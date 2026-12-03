@@ -1,4 +1,4 @@
-import type { Stat } from "@/lib/queries";
+import type { Stat } from "@/lib/types";
 import { formatChange, formatPct, trend } from "@/lib/format";
 import s from "./Change.module.scss";
 

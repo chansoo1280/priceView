@@ -7,7 +7,7 @@ import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
 import { districtBySlug, SEOUL } from "@/lib/districts";
 import { basisText } from "@/lib/format";
-import { getBasis, getCatalog, getGroupDetail } from "@/lib/queries";
+import { getBasis, getCatalog, getGroupDetail } from "@/lib/data";
 
 type Params = { gu: string; group: string };
 

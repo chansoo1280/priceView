@@ -4,7 +4,7 @@ import { BackButton } from "@/components/BackButton";
 import { DistrictPriceList } from "@/components/DistrictPriceList";
 import { Header } from "@/components/Header";
 import { basisText } from "@/lib/format";
-import { getBasis, getItemByDistricts } from "@/lib/queries";
+import { getBasis, getItemByDistricts } from "@/lib/data";
 
 type Params = { itemId: string };
 

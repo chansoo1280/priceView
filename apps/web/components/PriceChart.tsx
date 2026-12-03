@@ -1,7 +1,7 @@
 "use client";
 import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatWon, monthLabel } from "@/lib/format";
-import type { MonthPoint } from "@/lib/queries";
+import type { MonthPoint } from "@/lib/types";
 
 const INK = "#2c3e50";
 const SEOUL = "#a9b1ba";

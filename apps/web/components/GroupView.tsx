@@ -1,5 +1,5 @@
 "use client";
-import type { ItemDetail } from "@/lib/queries";
+import type { ItemDetail } from "@/lib/types";
 import { useMarketType } from "@/lib/storage";
 import { MarketTypeTabs } from "./MarketTypeTabs";
 import { PriceCard } from "./PriceCard";

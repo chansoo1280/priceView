@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { formatWon } from "@/lib/format";
-import type { MonthPoint, Stat } from "@/lib/queries";
+import type { MonthPoint, Stat } from "@/lib/types";
 import { Change } from "./Change";
 import { UsualLine } from "./UsualLine";
 import s from "./PriceCard.module.scss";

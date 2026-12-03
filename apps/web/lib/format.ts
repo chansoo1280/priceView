@@ -1,4 +1,4 @@
-import type { Basis } from "./queries";
+import type { Basis } from "./types";
 import { isFlat, WINDOW_WEEKS } from "./rules";
 
 const won = new Intl.NumberFormat("ko-KR");

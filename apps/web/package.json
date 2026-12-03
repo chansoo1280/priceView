@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p .",
+    "test": "tsx --test test/*.test.ts",
     "try-queries": "tsx --env-file=../../.env --conditions=react-server scripts/try-queries.ts",
     "e2e": "playwright test",
     "e2e:report": "playwright show-report"

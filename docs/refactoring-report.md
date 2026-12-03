@@ -29,11 +29,11 @@
 | --- | --- | --- | --- |
 | 1 | ~~PR마다 타입 검사·단위 테스트 자동 실행~~ (적용함, `check.yml`) | 지금은 화면 E2E만 돌고, 만들어 둔 수집기 테스트와 타입 검사는 CI에서 안 돕니다 | 작음 |
 | 2 | ~~"4주", "1% 이상이면 오름" 같은 판단 기준을 한 파일로~~ (적용함, `lib/rules.ts`) | 같은 기준이 여러 파일에 흩어져 있어, 하나만 바꾸면 화면끼리 말이 달라질 수 있습니다 | 작음 |
-| 3 | 웹의 데이터 조회 파일(`queries.ts`, 437줄) 나누기 | 한 파일에 DB 연결·계산·화면용 가공이 섞여 있어 테스트와 수정이 어렵습니다 | 중간 |
+| 3 | ~~웹의 데이터 조회 파일(`queries.ts`, 437줄) 나누기~~ (적용함, `lib/data/`, `lib/compute.ts`) | 한 파일에 DB 연결·계산·화면용 가공이 섞여 있어 테스트와 수정이 어렵습니다 | 중간 |
 | 4 | ~~수집기와 웹이 각자 가진 자치구 목록·날짜 계산을 공용으로~~ (적용함, `packages/shared`. 분류 CHECK 제약은 남음) | 같은 내용을 두 번 적어 두어, 한쪽만 고치면 어긋납니다 | 중간 |
 | 5 | 품목군(아이콘 묶음) 데이터를 "수동 SQL"에서 "정식 초기 데이터"로 | DB를 새로 만들 때 빠뜨리기 쉽습니다 | 중간 |
 | 6 | 컴포넌트 정리(위치 찾기 중복, 그래프 색 하드코딩 등). 중복 정리는 적용함, 스타일 항목은 P9로 | 디자인을 바꿀 때 한곳만 고치면 되도록 | 작음 |
-| 7 | 옛 서버 배포 파일(`Jenkinsfile`, `.dockerignore`) 정리 | 더 이상 쓰지 않는데 저장소 맨 위에 남아 있습니다 | 아주 작음 |
+| 7 | ~~옛 서버 배포 파일(`Jenkinsfile`, `.dockerignore`) 정리~~ (적용함, `legacy/`로 이동) | 더 이상 쓰지 않는데 저장소 맨 위에 남아 있습니다 | 아주 작음 |
 | 8 | ~~평균표(주·월 집계)에도 보존 기간 정하기~~ (적용함) | 주 18개월, 월 36개월로 정해 이 브랜치에 반영 | 작음 |
 | 9 | 스타일을 Tailwind CSS로 전환 (적용 예정, 2026-12-03 결정) | 스타일 파일 21개를 화면 코드 안의 클래스로 옮겨, 색·간격을 한 체계로 관리하고 그래프 색도 같은 값을 쓰게 합니다 | 중간~큼 |
 | 10 | ~~수집 실패 알림~~ (적용함) | 주간 수집이 실패하거나 0건이면 GitHub 이슈가 열려 앱 알림·이메일로 옵니다 | 작음 |
@@ -105,7 +105,7 @@ flowchart LR
 
 ### 2-3. 웹의 조회·캐시·갱신 (`apps/web`)
 
-- **조회는 한 파일**: `lib/queries.ts`가 DB를 읽는 유일한 곳입니다. `server-only`로 막혀 있어 브라우저 번들에 들어가지 않습니다.
+- **조회는 한 폴더**: `lib/data/`가 DB를 읽는 유일한 곳입니다(P3 적용 후. 이전에는 `lib/queries.ts` 한 파일). `server-only`로 막혀 있어 브라우저 번들에 들어가지 않습니다. 계산은 `lib/compute.ts`, 기준 숫자는 `lib/rules.ts`, 화면과 공유하는 타입은 `lib/types.ts`.
 - **기준 주 결정**: `getBasis()`가 가장 최근 "완성된 주"를 고릅니다(직전 4주 중앙값의 80% 이상 행이 있는 주). 그 주까지 4주 평균을 그 전 4주와 비교합니다.
 - **통계 계산**: `recentStats()` SQL 하나가 현재 4주, 이전 4주, 작년 같은 4주, 최근 12개월 평균(평소 가격)을 표본 수 가중 평균으로 한 번에 구합니다.
 - **같은 요청 안 중복 제거**: `getBasis`, `getLookups`, `getCatalog`는 React `cache()`로 감싸 한 페이지를 만들 때 한 번만 실행됩니다.
@@ -130,7 +130,7 @@ app/                      라우트(서버 컴포넌트). 데이터 조회 + 화
   items/[itemId]/districts/page.tsx  품목 구별 비교
   settings, privacy, api/revalidate
 components/               22개 컴포넌트가 한 폴더에 평평하게. 컴포넌트마다 같은 이름의 .module.scss
-lib/                      queries(서버 전용), storage·location·native(브라우저 전용), format·districts(공용)
+lib/                      data/(서버 전용 조회), compute·rules·types·format·districts(공용), storage·location·native(브라우저 전용)
 styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 loadPaths로 어디서나 @use "tokens"
 ```
 
@@ -179,7 +179,9 @@ styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 l
 - **효과**: "1%를 2%로 바꾸자" 같은 결정이 한 줄 수정이 되고, 홈 요약 숫자와 카드 색이 서로 다른 기준을 쓰는 사고를 막습니다.
 - **위험**: 낮음. 값은 그대로 두고 이름만 붙입니다.
 
-### P3. `lib/queries.ts` 나누기 (중간)
+### P3. `lib/queries.ts` 나누기 (적용함, 2026-12-03)
+
+> 적용: `lib/data/`(`db.ts` 연결·SQL 도우미, `basis.ts`, `catalog.ts`, `stats.ts`, `pages.ts`, `index.ts`), 순수 계산은 `lib/compute.ts`(`pickBasis`, `toStat`, `byMarket`, `summarizeHome`, `monthSeries`), 타입은 `lib/types.ts`. 컴포넌트는 `@/lib/types`, 페이지는 `@/lib/data`에서 가져옵니다. `apps/web/test/compute.test.ts` 단위 테스트 6개를 추가해 CI(`check.yml`)에서 돕니다. 시리즈 채우기는 `Map`으로 바꿨습니다. 로컬 Postgres 가짜 데이터로 모든 조회 결과가 분리 전과 바이트 단위로 같음을 확인했습니다.
 
 - **현재**: 437줄 한 파일에 (1) 모듈을 불러오는 순간 DB 풀 생성, (2) 기준 주 계산, (3) 카탈로그, (4) 통계 SQL, (5) 화면별 가공(`getHome`, `getGroupDetail`, `getItemByDistricts`), (6) 날짜 유틸과 타입이 모두 들어 있습니다. 가공 로직(`toStat`, 기준 주 고르기, 12개월 시리즈 채우기)은 순수 계산인데 DB가 있는 파일 안에 있어 단위 테스트를 못 합니다. 클라이언트 컴포넌트도 타입을 이 파일에서 가져옵니다(`import type`이라 동작에는 문제없음).
 - **제안**
@@ -236,7 +238,7 @@ styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 l
 | 하드코딩 색 | `CategoryBrowser`, `DistrictPicker`, `DistrictPriceList` 스타일에 hex 값 몇 개 | 토큰으로 교체 |
 | 폴더 | `components/` 22개 평평 | 지금 규모에선 유지 권장. 30개를 넘으면 `components/ui/`(IconButton, Header, Change, GroupIcon)와 화면별 폴더로 나누기 |
 
-### P7. 옛 배포 파일 정리 (아주 작음)
+### P7. 옛 배포 파일 정리 (적용함, 2026-12-03: `legacy/Jenkinsfile`, `legacy/.dockerignore`로 이동)
 
 - **현재**: 저장소 맨 위에 `Jenkinsfile`(옛 AWS ECR·EC2 배포)과 `.dockerignore`가 남아 있습니다. 지금 배포는 Vercel과 GitHub Actions라 쓰이지 않습니다. `Jenkinsfile`에는 옛 AWS 계정 번호와 ECR 주소가 들어 있습니다.
 - **제안**: `legacy/`로 옮기거나 삭제.
@@ -288,11 +290,9 @@ renewal-plan 3-2에서 "후속 검토"로 남겼던 항목을 적용하기로 �
 
 ## 5. 진행 순서 제안
 
-이미 적용: P1, P2, P4(제약 제외), P6(중복 정리), P8, P10.
+이미 적용: P1, P2, P3, P4(제약 제외), P6(중복 정리), P7, P8, P10.
 
-1. **P7** 옛 파일 정리
-2. **P3** 한 PR (queries 분리 + 순수 함수 단위 테스트)
-3. **P9** Tailwind 전환: 기반 PR 1개 + 컴포넌트 묶음 PR 몇 개. P6의 스타일 항목도 함께
-4. **P5**와 분류 CHECK 제약: 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
+1. **P9** Tailwind 전환: 기반 PR 1개 + 컴포넌트 묶음 PR 몇 개. P6의 스타일 항목도 함께
+2. **P5**와 분류 CHECK 제약: 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
 
 각 PR은 기존 흐름대로 작업 브랜치 → `develop` → `master`로 올립니다.
