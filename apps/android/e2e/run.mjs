@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { adb, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
 import { OUTPUT } from "./lib/harness.mjs";
-import { startRecording } from "./lib/record.mjs";
+import { canRecord, startRecording } from "./lib/record.mjs";
 
 const { values: opt } = parseArgs({
   options: {
@@ -31,7 +31,7 @@ const { values: opt } = parseArgs({
     "no-record": { type: "boolean", default: false },
   },
 });
-const RECORD = !opt["no-record"] && (opt.record || Boolean(process.env.CI));
+let RECORD = !opt["no-record"] && (opt.record || Boolean(process.env.CI));
 const VIDEOS = join(OUTPUT, "videos");
 let recordings = 0;
 
@@ -78,6 +78,15 @@ async function startLocalWeb() {
   await waitFor(async () => (await fetch(`http://127.0.0.1:${WEB_PORT}/`)).ok, { timeout: 60_000, what: "local web server" });
   // 10.0.2.2 is this machine as seen from the emulator (android-native-e2e-plan 2).
   return { url: `http://10.0.2.2:${WEB_PORT}`, stop: () => killTree(server) };
+}
+
+/** spawn() that resolves with the exit code; keeps the event loop free for the recorder's timer. */
+function runAsync(cmd, args, options) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, options);
+    child.on("exit", (code) => resolve(code));
+    child.on("error", () => resolve(-1));
+  });
 }
 
 function killTree(child) {
@@ -148,11 +157,11 @@ const FLOWS = [
 ];
 
 /** Runs one Maestro flow; `attempt` is "" for the first try, "retry1", ... after that. */
-function runFlow(flow, attempt) {
+async function runFlow(flow, attempt) {
   const outDir = join(OUTPUT, "maestro", attempt ? `${flow.name}-${attempt}` : flow.name);
   flow.before?.();
   try {
-    const r = spawnSync(
+    const status = await runAsync(
       maestroBin(),
       ["test", join("e2e", "flows", `${flow.name}.yaml`), "--test-output-dir", outDir],
       {
@@ -162,7 +171,7 @@ function runFlow(flow, attempt) {
         env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true" },
       },
     );
-    if (r.status !== 0) {
+    if (status !== 0) {
       // Screen right after the failure, before `after` puts device settings back.
       try {
         mkdirSync(outDir, { recursive: true });
@@ -171,7 +180,7 @@ function runFlow(flow, attempt) {
         // No device: nothing to save.
       }
     }
-    return r.status === 0;
+    return status === 0;
   } finally {
     flow.after?.();
   }
@@ -208,12 +217,16 @@ async function main() {
     const synced = JSON.parse(readFileSync(join(ANDROID, "android/app/src/main/assets/capacitor.config.json"), "utf8"));
     console.log(`\nApp loads ${synced.server.url}${opt["no-build"] ? " (last sync; APK not rebuilt)" : ""}`);
     console.log("\nNode checks");
+    if (RECORD && !canRecord()) {
+      console.warn("Screen recording needs an emulator (adb emu): recording off");
+      RECORD = false;
+    }
     const checks = await recorded("checks", () =>
-      spawnSync(process.execPath, [join(import.meta.dirname, "checks/native.mjs"), opt.only ?? ""], {
+      runAsync(process.execPath, [join(import.meta.dirname, "checks/native.mjs"), opt.only ?? ""], {
         stdio: "inherit",
       }),
     );
-    if (checks.status !== 0) failures.push("checks");
+    if (checks !== 0) failures.push("checks");
 
     for (const flow of FLOWS) {
       if (opt.only && !flow.name.includes(opt.only)) continue;
