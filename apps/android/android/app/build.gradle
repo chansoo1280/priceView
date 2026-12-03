@@ -47,6 +47,21 @@ android {
     }
 }
 
+// A release must load the deployed site, never an E2E override (docs/android-native-e2e-plan.md 2):
+// fail if the synced config's server.url is not WEB_URL from capacitor.config.ts.
+tasks.configureEach { task ->
+    if (task.name == "preReleaseBuild") {
+        task.doFirst {
+            def webUrl = (file("../../capacitor.config.ts").text =~ /WEB_URL = "([^"]+)"/)[0][1]
+            def synced = file("src/main/assets/capacitor.config.json")
+            def url = synced.exists() ? new groovy.json.JsonSlurper().parse(synced)?.server?.url : null
+            if (url != webUrl) {
+                throw new GradleException("Release needs server.url ${webUrl}, synced config has ${url}. Run `pnpm sync` without PRICEVIEW_WEB_URL.")
+            }
+        }
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
