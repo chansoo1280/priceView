@@ -1,0 +1,72 @@
+import { expect, groupTiles, openFirstGroup, saveDistrict, test } from "./fixtures";
+
+// docs/feature-proposals.md 3-1 ~ 3-5: item search, vs-usual / vs-last-year lines,
+// 12-month chart with tap-to-read and the Seoul line, 지금 싼/비싼 품목 on home.
+// As elsewhere, no price numbers are asserted: only wording, structure and navigation.
+
+const USUAL = /평소보다 \d+% (저렴|비쌈)|평소와 비슷/;
+
+test.beforeEach(async ({ page }) => {
+  await saveDistrict(page, "mapo");
+});
+
+test("품목 검색으로 찾은 품목을 누르면 그 품목군 화면으로 간다", async ({ page }) => {
+  await page.goto("/mapo");
+  // Search by the name of a group that is on the page, so renamed groups don't break this.
+  const groupName = (await groupTiles(page).first().innerText()).trim().split("·")[0]!;
+
+  const search = page.getByRole("searchbox", { name: "품목 검색" });
+  await search.fill(groupName);
+  const hit = page.getByRole("search").getByRole("link").first();
+  await expect(hit).toBeVisible();
+  await hit.click();
+  await expect(page).toHaveURL(/\/mapo\/[^/]+$/);
+});
+
+test("검색 결과가 없으면 안내 문구가 보인다", async ({ page }) => {
+  await page.goto("/mapo");
+  await page.getByRole("searchbox", { name: "품목 검색" }).fill("없는품목zz");
+  await expect(page.getByText("찾는 품목이 없어요")).toBeVisible();
+});
+
+test("홈에 평소 대비 지금 싼/비싼 품목이 나오고, 누르면 그 품목군에 평소 대비 문구가 있다", async ({ page }) => {
+  await page.goto("/mapo");
+  await expect(page.getByText("많이 내린 품목")).toHaveCount(0);
+  const lists = page.getByRole("heading", { name: /지금 (싼|비싼) 품목 · 평소 대비/ });
+  expect(await lists.count()).toBeGreaterThan(0);
+
+  const row = page.locator("section", { has: lists.first() }).getByRole("link").first();
+  await expect(row).toContainText(/\d+% (저렴|비쌈)/);
+  await row.click();
+  await expect(page).toHaveURL(/\/mapo\/[^/]+$/);
+  // The item picked on home has a usual price, so its group shows the line.
+  await expect(page.getByRole("article").getByText(USUAL).first()).toBeVisible();
+});
+
+test("구 화면 그래프는 12개월이고, 누르면 그 달 값과 서울 전체 값이 보인다", async ({ page }) => {
+  await page.goto("/mapo");
+  const row = page.locator("section", { has: page.getByRole("heading", { name: /지금 (싼|비싼) 품목/ }) })
+    .getByRole("link")
+    .first();
+  await row.click();
+
+  const toggle = page.locator("article button[aria-expanded]").first();
+  await toggle.click();
+  const card = page.getByRole("article").filter({ has: page.locator(".recharts-surface") }).first();
+  await expect(card.getByText(/최근 12개월 월평균 · 연한 선은 서울 전체/)).toBeVisible();
+
+  const chart = card.locator(".recharts-surface");
+  const box = (await chart.boundingBox())!;
+  await chart.click({ position: { x: box.width * 0.6, y: box.height * 0.6 } });
+  const tip = card.locator(".recharts-tooltip-wrapper");
+  await expect(tip).toContainText(/\d+월 ([\d,]+원|조사 없음)/);
+  await expect(tip).toContainText("서울 전체");
+});
+
+test("서울 전체 화면 그래프에는 서울 비교선 안내가 없다", async ({ page }) => {
+  await page.goto("/seoul");
+  await openFirstGroup(page);
+  await page.locator("article button[aria-expanded]").first().click();
+  await expect(page.getByText(/최근 12개월 월평균/).first()).toBeVisible();
+  await expect(page.getByText(/연한 선은 서울 전체/)).toHaveCount(0);
+});
