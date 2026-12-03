@@ -25,7 +25,41 @@ export function locateMessage(reason: keyof typeof MESSAGES): string {
   return MESSAGES[reason];
 }
 
-function getPosition(): Promise<GeolocationPosition> {
+type Coords = { coords: { latitude: number; longitude: number } };
+
+/** Capacitor's Geolocation plugin, present when this page runs inside the Android app. */
+type NativeGeolocation = {
+  requestPermissions(): Promise<{ location: string; coarseLocation: string }>;
+  getCurrentPosition(opts: { enableHighAccuracy: boolean; timeout: number; maximumAge: number }): Promise<Coords>;
+};
+
+function nativeGeolocation(): NativeGeolocation | undefined {
+  const cap = (window as { Capacitor?: { isNativePlatform?(): boolean; Plugins?: Record<string, unknown> } })
+    .Capacitor;
+  if (!cap?.isNativePlatform?.()) return undefined;
+  return cap.Plugins?.Geolocation as NativeGeolocation | undefined;
+}
+
+/** Same rejections as the browser API: `{ code: 1 }` for a denied permission. */
+async function getNativePosition(geo: NativeGeolocation): Promise<Coords> {
+  let perm: { location: string; coarseLocation: string };
+  try {
+    perm = await geo.requestPermissions();
+  } catch {
+    // Location services turned off on the device.
+    throw { code: 2 };
+  }
+  if (perm.location !== "granted" && perm.coarseLocation !== "granted") throw { code: 1 };
+  try {
+    return await geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 });
+  } catch {
+    throw { code: 2 };
+  }
+}
+
+function getPosition(): Promise<Coords> {
+  const geo = nativeGeolocation();
+  if (geo) return getNativePosition(geo);
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
       reject(new Error("unavailable"));
@@ -64,11 +98,11 @@ export function districtAt(lng: number, lat: number, features: Feature[]): Distr
 }
 
 export async function locateDistrict(): Promise<LocateResult> {
-  let position: GeolocationPosition;
+  let position: Coords;
   try {
     position = await getPosition();
   } catch (e) {
-    const code = (e as GeolocationPositionError).code;
+    const code = (e as { code?: number }).code;
     return { ok: false, reason: code === 1 ? "denied" : "unavailable" };
   }
   try {
