@@ -70,3 +70,8 @@
   color: $text-muted;
   text-align: right;
 }
+// Tapping the chart focuses it; the focus ring looks like a bug on touch.
+.chart :global(.recharts-wrapper),
+.chart :global(.recharts-surface) {
+  outline: none;
+}

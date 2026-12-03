@@ -34,7 +34,7 @@ export default function PriceChart({
   const ticks = data.filter((_, i) => (data.length - 1 - i) % 3 === 0).map((d) => d.label);
   return (
     <ResponsiveContainer width="100%" height={200}>
-      <LineChart data={data} margin={{ top: 28, right: 32, bottom: 4, left: 16 }}>
+      <LineChart data={data} margin={{ top: 20, right: 52, bottom: 4, left: 16 }}>
         <CartesianGrid vertical={false} stroke="#d6d9de" />
         <XAxis
           dataKey="label"
@@ -46,6 +46,7 @@ export default function PriceChart({
         />
         <YAxis hide domain={["dataMin - 100", "dataMax + 100"]} />
         <Tooltip
+          position={{ y: 0 }}
           cursor={{ stroke: "#9aa3ad", strokeDasharray: "3 3" }}
           isAnimationActive={false}
           content={({ active, payload }) => {
@@ -92,7 +93,10 @@ export default function PriceChart({
           connectNulls={false}
           isAnimationActive={false}
           activeDot={{ r: 6, fill: INK, stroke: "#fff", strokeWidth: 2 }}
-          dot={(props: { cx?: number; cy?: number; index?: number; payload?: { month: string } }) => {
+          dot={(props: { cx?: number; cy?: number; index?: number; payload?: Row }) => {
+            // Months without a price get no dot (Recharts would place it off the chart).
+            if (props.payload?.price === null || props.cy === undefined || Number.isNaN(props.cy))
+              return <g key={props.index} />;
             const hollow = props.payload?.month === partialMonth;
             return (
               <circle
@@ -109,13 +113,14 @@ export default function PriceChart({
         >
           <LabelList
             dataKey="price"
-            position="top"
+            position="right"
             content={(props) => {
               const { x, y, value, index } = props as { x?: number; y?: number; value?: number; index?: number };
               if (index !== lastIndex || value === null || value === undefined || x === undefined || y === undefined)
                 return null;
               return (
-                <text x={x} y={y - 10} textAnchor="middle" fontSize={12} fontWeight={700} fill="#9f2c2c">
+                // Right of the last point, clear of the line.
+                <text x={x + 8} y={y + 4} textAnchor="start" fontSize={12} fontWeight={700} fill="#9f2c2c">
                   {formatWon(value)}
                 </text>
               );
