@@ -1,0 +1,22 @@
+@use "tokens" as *;
+
+.change {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.up {
+  color: $up;
+}
+.down {
+  color: $down;
+}
+.flat {
+  color: $text-muted;
+}
+.pct {
+  font-weight: 500;
+}
+.none {
+  color: $text-muted;
+  font-size: 14px;
+}
