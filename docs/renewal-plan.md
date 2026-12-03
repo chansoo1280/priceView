@@ -87,6 +87,14 @@
 - 유휴 시 연산만 중단(scale to zero)되고 접속 시 약 1초 안에 재개, 데이터는 유지됨. Supabase처럼 1주 비활성 시 프로젝트가 정지되지 않아 주 1회 수집 구조와 맞음
 - 참고: [Neon 무료 티어 FAQ](https://neon.com/faqs/managed-postgres-databases-free-tier), [Neon vs Supabase 무료 플랜](https://neon.com/guides/neon-vs-supabase-free-plan)
 
+### 1-7. DB 백업 (2026-12-03 추가)
+- Neon 무료는 최근 6시간(변경량 1GB)까지만 시점 복구가 됨([History window](https://neon.com/docs/introduction/history-window)). 그래서 주간 수집 워크플로(`collect-weekly.yml`) 끝에 `pg_dump` 백업을 붙임
+- 방식: PostgreSQL 18 클라이언트로 custom 형식 압축 덤프(`priceview-YYYYMMDD-HHMM.dump`) → 실행 결과의 아티팩트 `db-backup-<run id>`로 30일 보관(주 1회라 4~5개 유지). 수집이 실패해도 백업은 실행해 마지막 정상 상태를 남김. 백업이 실패하면 "주간 수집 실패" 이슈로 알림
+- 용량: 비공개 저장소 무료 계정은 아티팩트+패키지 합계 500MB. 덤프는 수십 MB 예상이라 여유 있음. 결제 수단이 없으면 넘어도 과금 없이 업로드만 막힘
+- 연결: Neon pooled 주소에서 `-pooler`를 빼 직접 연결로 덤프(pgbouncer 경유 덤프 회피)
+- 복원: Actions → 해당 실행 → Artifacts에서 내려받아 압축 해제 후 `pg_restore --clean --if-exists --no-owner --no-acl -d "$DATABASE_URL(직접 연결)" priceview-....dump`. 새 Neon 브랜치에 먼저 복원해 확인한 뒤 바꾸는 것을 권장
+- 그보다 오래된 데이터는 원본을 서울시 API(2025-01~)·CSV로 다시 수집하고 집계를 재계산해 복구
+
 ## 2. 백엔드 구성
 
 ### 2-1. 형태: 별도 API 서버 없음 (수집 작업 + Next.js 서버 조회)
