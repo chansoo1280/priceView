@@ -78,6 +78,13 @@ function buildApk(webUrl) {
   run(join(ANDROID, "android", win ? "gradlew.bat" : "gradlew"), ["assembleDebug", "-q"], { cwd: join(ANDROID, "android"), env });
 }
 
+/** Package of the home screen app, e.g. com.google.android.apps.nexuslauncher. */
+function homePackage() {
+  const out = shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME");
+  const pkg = out.split(/\r?\n/).pop().split("/")[0].trim();
+  return /^[\w.]+$/.test(pkg) && pkg !== "android" ? pkg : null;
+}
+
 /** Device settings for stable runs; returns a function that puts them back. */
 function prepareDevice() {
   const keys = ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"];
@@ -94,7 +101,12 @@ function prepareDevice() {
   try {
     shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
   } catch {}
+  // Android 17 still showed "Pixel Launcher isn't responding" over the app on CI (run
+  // 47068001130). The tests never need the home screen, so the CI emulator runs without it.
+  const launcher = process.env.CI ? homePackage() : null;
+  if (launcher) shell(`pm disable-user --user 0 ${launcher}`);
   return () => {
+    if (launcher) shell(`pm enable --user 0 ${launcher}`);
     shell(`settings put global hide_error_dialogs ${hideErrors === "null" ? 0 : hideErrors}`);
     shell(`settings put secure long_press_timeout ${longPress === "null" ? 400 : longPress}`);
     keys.forEach((k, i) => shell(`settings put global ${k} ${before[i] === "null" ? 1 : before[i]}`));
