@@ -1,0 +1,8 @@
+# Fresh start, then pick 마포구 as 우리 동네 (lands on its home).
+appId: io.github.chansoo1280.priceview
+---
+- runFlow: launch.yaml
+- tapOn: "마포구"
+- extendedWaitUntil:
+    visible: "우리 동네 물가"
+    timeout: 20000

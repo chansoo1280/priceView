@@ -6,7 +6,8 @@
   "scripts": {
     "www": "node scripts/prepare-www.mjs",
     "sync": "node scripts/prepare-www.mjs && cap sync android",
-    "open": "cap open android"
+    "open": "cap open android",
+    "e2e": "node e2e/run.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

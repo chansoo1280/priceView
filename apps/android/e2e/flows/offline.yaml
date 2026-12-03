@@ -1,0 +1,59 @@
+# N-30..N-35 and N-26: the bundled offline page and the disconnect banner
+# (docs/android-native-e2e-plan.md 3-3, 3-4). Airplane mode cuts the deployed site and the
+# host's web build (10.0.2.2) alike.
+appId: io.github.chansoo1280.priceview
+name: 오프라인 화면
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# N-35: losing the connection while using the app shows the banner; it goes away on reconnect.
+- runFlow: common/home-mapo.yaml
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible: "인터넷 연결이 끊겼어요"
+    timeout: 10000
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: "인터넷 연결이 끊겼어요"
+    timeout: 20000
+
+# N-30: starting offline shows the bundled offline page.
+- tapOn: "설정"
+- assertVisible: "약관 및 정책"
+- stopApp
+- setAirplaneMode: enabled
+- launchApp
+- extendedWaitUntil:
+    visible: "인터넷에 연결되어 있지 않아요"
+    timeout: 20000
+- assertVisible: "다시 시도"
+
+# N-31: retrying while still offline says so.
+- tapOn: "다시 시도"
+- extendedWaitUntil:
+    visible: "아직 연결되지 않았어요"
+    timeout: 5000
+
+# N-32/N-33: reconnecting retries by itself and returns to the last page (설정).
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible: "약관 및 정책"
+    timeout: 30000
+
+# N-26: that page has no history behind it, so back goes to 우리 동네 home, no toast.
+- back
+- assertVisible: "우리 동네 물가"
+- assertNotVisible: "한 번 더 누르면 종료됩니다"
+
+# N-34: on the offline page back works like home: toast, then exit.
+- stopApp
+- setAirplaneMode: enabled
+- launchApp
+- extendedWaitUntil:
+    visible: "인터넷에 연결되어 있지 않아요"
+    timeout: 20000
+- back
+- assertVisible: "한 번 더 누르면 종료됩니다"
+- assertVisible: "인터넷에 연결되어 있지 않아요"
+- back
+- assertNotVisible: "인터넷에 연결되어 있지 않아요"

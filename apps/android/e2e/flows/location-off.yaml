@@ -1,0 +1,17 @@
+# N-14: location services turned off on the device (run.mjs switches them off around this flow).
+appId: io.github.chansoo1280.priceview
+name: 위치 서비스 꺼짐
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      android.permission.ACCESS_LOCAL_NETWORK: allow
+      android.permission.ACCESS_COARSE_LOCATION: allow
+- extendedWaitUntil:
+    visible: "우리 동네를 골라 주세요"
+    timeout: 30000
+- tapOn: "내 위치로 찾기"
+- extendedWaitUntil:
+    visible: "위치를 찾지 못했어요. 동네를 직접 골라 주세요."
+    timeout: 20000
