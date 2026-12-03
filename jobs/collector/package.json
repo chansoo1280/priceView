@@ -1,0 +1,22 @@
+{
+  "name": "@priceview/collector",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@priceview/db": "workspace:*",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}

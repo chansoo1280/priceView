@@ -1,0 +1,83 @@
+"use client";
+/**
+ * 내 위치 → 자치구 (docs/web-plan.md 5). The position never leaves the device: it is
+ * compared with simplified district boundaries in /geo/seoul-districts.json, loaded only
+ * when the location button is pressed.
+ */
+import { districtByName, type District } from "./districts";
+
+type Ring = [number, number][];
+type Geometry = { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] };
+type Feature = { properties: { name: string }; geometry: Geometry };
+
+export type LocateResult =
+  | { ok: true; district: District }
+  | { ok: false; reason: "denied" | "unavailable" | "outside" | "error" };
+
+const MESSAGES: Record<Exclude<LocateResult, { ok: true }>["reason"], string> = {
+  denied: "위치 권한이 없어요. 동네를 직접 골라 주세요.",
+  unavailable: "위치를 찾지 못했어요. 동네를 직접 골라 주세요.",
+  outside: "서울 안에서만 자동으로 고를 수 있어요.",
+  error: "위치로 동네를 찾지 못했어요. 직접 골라 주세요.",
+};
+
+export function locateMessage(reason: keyof typeof MESSAGES): string {
+  return MESSAGES[reason];
+}
+
+function getPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) {
+      reject(new Error("unavailable"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: false,
+      timeout: 10_000,
+      maximumAge: 10 * 60_000,
+    });
+  });
+}
+
+/** Ray casting. Rings are [lng, lat]. */
+function inRing(lng: number, lat: number, ring: Ring): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
+    if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function inPolygon(lng: number, lat: number, rings: Ring[]): boolean {
+  const [outer, ...holes] = rings;
+  return !!outer && inRing(lng, lat, outer) && !holes.some((h) => inRing(lng, lat, h));
+}
+
+export function districtAt(lng: number, lat: number, features: Feature[]): District | undefined {
+  for (const f of features) {
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    if (polys.some((p) => inPolygon(lng, lat, p))) return districtByName(f.properties.name);
+  }
+  return undefined;
+}
+
+export async function locateDistrict(): Promise<LocateResult> {
+  let position: GeolocationPosition;
+  try {
+    position = await getPosition();
+  } catch (e) {
+    const code = (e as GeolocationPositionError).code;
+    return { ok: false, reason: code === 1 ? "denied" : "unavailable" };
+  }
+  try {
+    const res = await fetch("/geo/seoul-districts.json");
+    if (!res.ok) return { ok: false, reason: "error" };
+    const { features } = (await res.json()) as { features: Feature[] };
+    const district = districtAt(position.coords.longitude, position.coords.latitude, features);
+    return district ? { ok: true, district } : { ok: false, reason: "outside" };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}

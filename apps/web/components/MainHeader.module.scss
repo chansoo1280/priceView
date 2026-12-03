@@ -1,0 +1,36 @@
+@use "tokens" as *;
+
+.header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 20px;
+  border-radius: 0 0 40px 40px;
+  background: $surface;
+  @include bar-shadow;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.title {
+  font-size: 22px;
+  font-weight: 800;
+  color: $text-strong;
+}
+.basis {
+  font-size: 13px;
+  color: $text-muted;
+}
+.summary {
+  font-size: 17px;
+  font-weight: 600;
+}
+.up {
+  color: $up;
+}
+.down {
+  color: $down;
+}

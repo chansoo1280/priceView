@@ -1,0 +1,177 @@
+/**
+ * priceView collector.
+ *
+ *   pnpm collect weekly                                   # last 4 weeks from the API (docs 1-4)
+ *   pnpm collect backfill-api --from 2025-01 --to 2026-11 # API, month by month, per district
+ *   pnpm collect import-csv data/2024.csv data/2023.csv   # yearly CSVs from the File service
+ *   pnpm collect aggregate --from 2013-01 --to 2026-12    # only re-flag outliers + rebuild aggregates
+ *   pnpm collect report                                   # read-only load summary (outliers, review lists)
+ *   pnpm collect prune                                    # delete raw prices older than the retention window
+ *
+ * Raw prices are kept for 15 months (RETENTION_MONTHS); aggregates forever. Every data
+ * command rebuilds aggregates first and prunes afterwards, so old CSV years still get
+ * their aggregates before their raw rows are dropped.
+ *
+ * Add --dry-run to any data command: fetch/read, clean and print a report, write nothing.
+ * Env: API_KEY (API commands), DATABASE_URL (unless --dry-run). Read from the repo-root .env if present.
+ */
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { config } from "dotenv";
+import { createPoolDb, type PoolDb } from "@priceview/db";
+import { flagOutliers, pruneRawPrices, recomputeAggregates, retentionStart } from "./aggregate.ts";
+import { Resolver } from "./load/resolve.ts";
+import { cleanBatch, monthSpan, storeBatch, type Report } from "./pipeline.ts";
+import { fetchMonths, monthRange, SEOUL_DISTRICTS } from "./sources/api.ts";
+import { readCsv } from "./sources/csv.ts";
+import { printItemMonth, printLoadReport } from "./report.ts";
+
+const rootEnv = resolve(import.meta.dirname, "../../../.env");
+if (existsSync(rootEnv)) config({ path: rootEnv, quiet: true });
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    from: { type: "string" },
+    to: { type: "string" },
+    district: { type: "string", multiple: true },
+    "dry-run": { type: "boolean", default: false },
+    weeks: { type: "string", default: "4" },
+  },
+});
+const [command, ...args] = positionals;
+const dryRun = values["dry-run"];
+
+function env(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} is not set`);
+  return v;
+}
+
+/** Today in Korea, as YYYY-MM-DD. */
+function kstToday(): string {
+  return new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
+function addDays(iso: string, days: number): string {
+  return new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+function printReport(r: Report) {
+  const { rejectedSamples, ...rest } = r;
+  console.log(JSON.stringify(rest));
+  for (const [reason, rows] of Object.entries(rejectedSamples)) {
+    for (const row of rows ?? []) console.log(`  rejected ${reason}: ${JSON.stringify(row)}`);
+  }
+}
+
+async function withDb<T>(fn: (db: PoolDb | null, resolver: Resolver | null) => Promise<T>): Promise<T> {
+  if (dryRun) return fn(null, null);
+  const { db, close } = createPoolDb(env("DATABASE_URL"));
+  try {
+    return await fn(db, await Resolver.load(db));
+  } finally {
+    await close();
+  }
+}
+
+async function finish(db: PoolDb | null, reports: Report[], span = monthSpan(reports)) {
+  if (!db || !span) return;
+  const retainFrom = retentionStart(kstToday());
+  const outliers = await flagOutliers(db, span[0], span[1]);
+  await recomputeAggregates(db, span[0], span[1], retainFrom);
+  const pruned = await pruneRawPrices(db, retainFrom);
+  console.log(
+    `aggregates rebuilt for ${span[0]}..${span[1]}, outliers flagged: ${outliers}, raw rows before ${retainFrom} pruned: ${pruned}`,
+  );
+}
+
+async function runApi(kind: "api_weekly" | "api_backfill", months: string[], keepFrom?: string) {
+  const apiKey = env("API_KEY");
+  const districts = values.district ?? SEOUL_DISTRICTS;
+  await withDb(async (db, resolver) => {
+    const reports: Report[] = [];
+    for await (const { ym, district, rows } of fetchMonths(apiKey, months, districts)) {
+      const batch = cleanBatch(`api ${ym} ${district}`, rows, keepFrom ? (r) => r.surveyDate >= keepFrom : undefined);
+      if (db && resolver) await storeBatch(db, resolver, kind, "api", batch);
+      printReport(batch.report);
+      reports.push(batch.report);
+    }
+    await finish(db, reports);
+  });
+}
+
+async function main() {
+  switch (command) {
+    case "weekly": {
+      // Re-collect the last N weeks (default 4) so late or corrected rows are picked up.
+      const today = kstToday();
+      const keepFrom = addDays(today, -7 * Number(values.weeks));
+      await runApi("api_weekly", monthRange(keepFrom.slice(0, 7), today.slice(0, 7)), keepFrom);
+      break;
+    }
+    case "backfill-api": {
+      if (!values.from || !values.to) throw new Error("backfill-api needs --from YYYY-MM --to YYYY-MM");
+      await runApi("api_backfill", monthRange(values.from, values.to));
+      break;
+    }
+    case "import-csv": {
+      if (args.length === 0) throw new Error("import-csv needs one or more CSV file paths");
+      await withDb(async (db, resolver) => {
+        const reports: Report[] = [];
+        for (const file of args) {
+          // `pnpm collect` runs inside jobs/collector; resolve paths from where it was typed.
+          const csv = await readCsv(resolve(process.env.INIT_CWD ?? process.cwd(), file));
+          console.log(`${csv.file}: encoding ${csv.encoding}, ${csv.rows.length} rows, unmapped columns: ${csv.unknownHeaders.join(", ") || "none"}`);
+          const batch = cleanBatch(`csv ${csv.file}`, csv.rows);
+          if (db && resolver) await storeBatch(db, resolver, "csv", "csv", batch);
+          printReport(batch.report);
+          reports.push(batch.report);
+        }
+        await finish(db, reports);
+      });
+      break;
+    }
+    case "aggregate": {
+      if (!values.from || !values.to) throw new Error("aggregate needs --from YYYY-MM --to YYYY-MM");
+      if (dryRun) throw new Error("aggregate has no dry-run");
+      const { db, close } = createPoolDb(env("DATABASE_URL"));
+      try {
+        await finish(db, [], [values.from, values.to]);
+      } finally {
+        await close();
+      }
+      break;
+    }
+    case "prune": {
+      const { db, close } = createPoolDb(env("DATABASE_URL"));
+      try {
+        const retainFrom = retentionStart(kstToday());
+        console.log(`raw rows before ${retainFrom} pruned: ${await pruneRawPrices(db, retainFrom)}`);
+      } finally {
+        await close();
+      }
+      break;
+    }
+    case "report": {
+      // Read-only. `report` or `report --from 2026-11 <item name>...` for Seoul-wide monthly averages.
+      const { db, close } = createPoolDb(env("DATABASE_URL"));
+      try {
+        if (values.from && args.length > 0) await printItemMonth(db, values.from, args);
+        else await printLoadReport(db);
+      } finally {
+        await close();
+      }
+      break;
+    }
+    default:
+      console.error("usage: collect <weekly|backfill-api|import-csv|aggregate|prune|report> [--dry-run] ...");
+      process.exitCode = 2;
+  }
+}
+
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exitCode = 1;
+});

@@ -1,0 +1,20 @@
+@use "tokens" as *;
+
+.doc {
+  padding: 0 22px 48px;
+  font-size: 15px;
+  line-height: 1.65;
+  h2 {
+    margin: 24px 0 6px;
+    font-size: 17px;
+    color: $text-strong;
+  }
+  ul {
+    padding-left: 18px;
+    list-style: disc;
+  }
+}
+.date {
+  color: $text-muted;
+  font-size: 14px;
+}

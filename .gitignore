@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+
+# monorepo
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+# downloaded raw data (CSV files from data.seoul.go.kr)
+data/*
+!data/.gitkeep
+next-env.d.ts

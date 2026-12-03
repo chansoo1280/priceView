@@ -1,0 +1,30 @@
+// Design tokens carried over from legacy/frontend (docs/web-plan.md 4-1).
+$bg: #e4e6e9;
+$surface: #ecedef;
+$tile: #e3e5e8;
+$text: #4b4b4b;
+$text-strong: #070707;
+$text-muted: #7a7a7a;
+$up: #f12222;
+$down: #2259f1;
+$active-bg: #000;
+$active-text: #fff;
+$border: #d0d9e4;
+$white: #fff;
+
+$radius-card: 24px;
+$radius-pill: 20px;
+$radius-tab: 12px;
+
+$max-width: 480px;
+
+// Soft "raised" look used on cards, tabs and tiles.
+@mixin raised {
+  box-shadow: -2px -3px 6px rgba(255, 255, 255, 1), 0 3px 6px rgba(0, 0, 0, 0.16);
+}
+@mixin raised-strong {
+  box-shadow: -2px -2px 8px rgba(255, 255, 255, 1), 2px 2px 8px rgba(0, 0, 0, 0.32);
+}
+@mixin bar-shadow {
+  box-shadow: 1px 2px 24px rgba(0, 0, 0, 0.08);
+}

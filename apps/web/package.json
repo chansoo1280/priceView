@@ -1,0 +1,30 @@
+{
+  "name": "@priceview/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc -p .",
+    "try-queries": "tsx --env-file=../../.env --conditions=react-server scripts/try-queries.ts"
+  },
+  "dependencies": {
+    "@priceview/db": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "sass": "^1.108.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}
