@@ -1,4 +1,4 @@
-# N-30..N-32, N-35: the bundled offline page and the disconnect banner
+# N-30..N-32: the bundled offline page
 # (docs/android-native-e2e-plan.md 3-3, 3-4). Airplane mode cuts the deployed site and the
 # host's web build (10.0.2.2) alike.
 appId: io.github.chansoo1280.priceview
@@ -6,16 +6,9 @@ name: 오프라인 화면
 onFlowComplete:
   - setAirplaneMode: disabled
 ---
-# N-35: losing the connection while using the app shows the banner; it goes away on reconnect.
+# N-35 (the "인터넷 연결이 끊겼어요" banner) is web behaviour already covered by the web E2E
+# (apps/web/e2e/offline.spec.ts), so it is not repeated here.
 - runFlow: common/home-mapo.yaml
-- setAirplaneMode: enabled
-- extendedWaitUntil:
-    visible: "인터넷 연결이 끊겼어요"
-    timeout: 10000
-- setAirplaneMode: disabled
-- extendedWaitUntil:
-    notVisible: "인터넷 연결이 끊겼어요"
-    timeout: 20000
 
 # N-30: starting offline shows the bundled offline page.
 - tapOn: "설정"
