@@ -107,7 +107,12 @@ function runFlow(flow) {
     const r = spawnSync(
       maestroBin(),
       ["test", join("e2e", "flows", `${flow.name}.yaml`), "--test-output-dir", join(OUTPUT, "maestro", flow.name)],
-      { cwd: ANDROID, stdio: "inherit", shell: win },
+      {
+        cwd: ANDROID,
+        stdio: "inherit",
+        shell: win,
+        env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true" },
+      },
     );
     return r.status === 0;
   } finally {
