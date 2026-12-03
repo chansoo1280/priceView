@@ -77,13 +77,16 @@ export const markets = pgTable(
   (t) => [unique("markets_name_district_uq").on(t.name, t.districtId).nullsNotDistinct()],
 );
 
-/** Canonical item (품목). `name` is the normalized display name, `unit` the sales unit. */
+/**
+ * Canonical item (품목). `name` is the normalized source name, which already holds the
+ * spec ("배(신고) 1개"). `unit` is informational only: the API fills UNIT, the CSVs leave it empty.
+ */
 export const items = pgTable(
   "items",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     name: text("name").notNull(),
-    unit: text("unit").notNull().default(""),
+    unit: text("unit"),
     /** Optional grouping for screens (채소, 과일, 육류 ...). Filled manually later. */
     category: text("category"),
     needsReview: boolean("needs_review").notNull().default(false),
@@ -92,7 +95,7 @@ export const items = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [unique("items_name_unit_uq").on(t.name, t.unit)],
+  (t) => [unique("items_name_uq").on(t.name)],
 );
 
 // ---------------------------------------------------------------------------
@@ -126,14 +129,13 @@ export const marketAliases = pgTable(
   ],
 );
 
-/** Raw (ITEM_NO, normalized ITEM_NAME, normalized UNIT) -> items.id */
+/** Raw (ITEM_NO, normalized ITEM_NAME) -> items.id */
 export const itemAliases = pgTable(
   "item_aliases",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     sourceNo: text("source_no").notNull(),
     sourceName: text("source_name").notNull(),
-    sourceUnit: text("source_unit").notNull().default(""),
     itemId: integer("item_id")
       .notNull()
       .references(() => items.id),
@@ -141,7 +143,7 @@ export const itemAliases = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    unique("item_aliases_source_uq").on(t.sourceNo, t.sourceName, t.sourceUnit),
+    unique("item_aliases_source_uq").on(t.sourceNo, t.sourceName),
     index("item_aliases_item_idx").on(t.itemId),
   ],
 );

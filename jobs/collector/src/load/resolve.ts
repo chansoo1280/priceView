@@ -18,8 +18,9 @@ type Match = "exact" | "by_number" | "new";
  *
  * Market: alias(no, name) -> same name in the same district -> same number with another
  *         name in the same district (by_number, needs review) -> new market.
- * Item:   alias(no, name, unit) -> same name and unit -> same number with another
- *         name/unit (by_number, needs review) -> new item.
+ * Item:   alias(no, name) -> same name -> same number with another name
+ *         (by_number, needs review) -> new item. UNIT is not part of the key
+ *         (the API fills it, the CSVs do not); the name already carries the spec.
  * A wrong automatic match is fixed by editing the alias row (match = 'manual').
  */
 export class Resolver {
@@ -29,7 +30,7 @@ export class Resolver {
   private marketByNameDistrict = new Map<string, number>();
   private marketsByNoDistrict = new Map<string, number>();
   private itemAlias = new Map<string, number>();
-  private itemByNameUnit = new Map<string, number>();
+  private itemByName = new Map<string, number>();
   private itemsByNo = new Map<string, number>();
   readonly created = { markets: 0, items: 0, byNumber: 0 };
 
@@ -46,9 +47,9 @@ export class Resolver {
       r.marketAlias.set(`${a.sourceNo}|${a.sourceName}`, a.marketId);
       r.marketsByNoDistrict.set(`${a.sourceNo}|${marketDistrict.get(a.marketId)}`, a.marketId);
     }
-    for (const i of await db.select().from(items)) r.itemByNameUnit.set(`${i.name}|${i.unit}`, i.id);
+    for (const i of await db.select().from(items)) r.itemByName.set(i.name, i.id);
     for (const a of await db.select().from(itemAliases)) {
-      r.itemAlias.set(`${a.sourceNo}|${a.sourceName}|${a.sourceUnit}`, a.itemId);
+      r.itemAlias.set(`${a.sourceNo}|${a.sourceName}`, a.itemId);
       r.itemsByNo.set(a.sourceNo, a.itemId);
     }
     return r;
@@ -117,12 +118,12 @@ export class Resolver {
   }
 
   async item(row: CleanRow): Promise<number> {
-    const aliasKey = `${row.itemNo}|${row.itemName}|${row.unit}`;
+    const aliasKey = `${row.itemNo}|${row.itemName}`;
     const hit = this.itemAlias.get(aliasKey);
     if (hit) return hit;
 
     let match: Match = "exact";
-    let id = this.itemByNameUnit.get(`${row.itemName}|${row.unit}`);
+    let id = this.itemByName.get(row.itemName);
     if (!id) {
       id = this.itemsByNo.get(row.itemNo);
       if (id) {
@@ -135,15 +136,15 @@ export class Resolver {
       match = "new";
       const [i] = await this.db
         .insert(items)
-        .values({ name: row.itemName, unit: row.unit })
+        .values({ name: row.itemName, unit: row.unit || null })
         .returning({ id: items.id });
       id = i!.id;
       this.created.items++;
-      this.itemByNameUnit.set(`${row.itemName}|${row.unit}`, id);
+      this.itemByName.set(row.itemName, id);
     }
     await this.db
       .insert(itemAliases)
-      .values({ sourceNo: row.itemNo, sourceName: row.itemName, sourceUnit: row.unit, itemId: id, match })
+      .values({ sourceNo: row.itemNo, sourceName: row.itemName, itemId: id, match })
       .onConflictDoNothing();
     this.itemAlias.set(aliasKey, id);
     this.itemsByNo.set(row.itemNo, id);

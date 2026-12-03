@@ -110,7 +110,8 @@ async function main() {
       await withDb(async (db, resolver) => {
         const reports: Report[] = [];
         for (const file of args) {
-          const csv = await readCsv(file);
+          // `pnpm collect` runs inside jobs/collector; resolve paths from where it was typed.
+          const csv = await readCsv(resolve(process.env.INIT_CWD ?? process.cwd(), file));
           console.log(`${csv.file}: encoding ${csv.encoding}, ${csv.rows.length} rows, unmapped columns: ${csv.unknownHeaders.join(", ") || "none"}`);
           const batch = cleanBatch(`csv ${csv.file}`, csv.rows);
           if (db && resolver) await storeBatch(db, resolver, "csv", "csv", batch);

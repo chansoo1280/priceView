@@ -72,7 +72,7 @@ export function cleanRow(raw: RawRow, today = new Date()): CleanResult {
 }
 
 export const sourceKey = (r: CleanRow) =>
-  [r.marketNo, r.marketName, r.itemNo, r.itemName, r.unit, r.surveyDate].join("\u0001");
+  [r.marketNo, r.marketName, r.itemNo, r.itemName, r.surveyDate].join("\u0001");
 
 /**
  * Drop exact repeats of the same (market, item, date). The source repeats rows

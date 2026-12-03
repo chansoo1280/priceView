@@ -1,9 +1,28 @@
 /** Pure text/number/date helpers used by the cleaning step. No I/O. */
 
-/** Full-width -> half-width, trim, collapse spaces, drop zero-width chars, tidy brackets. */
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", middot: "·" };
+
+/** "&amp;middot;" -> "&middot;" -> "·". Decodes until stable (the source double-escapes). */
+export function decodeEntities(value: string): string {
+  let prev: string;
+  let out = value;
+  do {
+    prev = out;
+    out = out.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+      if (e[0] === "#") {
+        const code = e[1] === "x" || e[1] === "X" ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1));
+        return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+      }
+      return ENTITIES[e.toLowerCase()] ?? m;
+    });
+  } while (out !== prev);
+  return out;
+}
+
+/** Decode HTML entities, full-width -> half-width, trim, collapse spaces, drop zero-width chars, tidy brackets. */
 export function normText(value: string | undefined): string {
   if (value == null) return "";
-  return value
+  return decodeEntities(value)
     .normalize("NFKC")
     .replace(/[​-‍﻿]/g, "")
     .replace(/\s+/g, " ")

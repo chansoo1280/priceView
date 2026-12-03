@@ -2,7 +2,31 @@ import type { PoolDb } from "@priceview/db";
 import { cleanRow, dedupe, type CleanRow, type RejectReason } from "./clean/clean.ts";
 import type { Resolver } from "./load/resolve.ts";
 import { finishRun, saveRejected, startRun, upsertPrices, type ImportKind, type ResolvedRow } from "./load/store.ts";
+import { normNo, normText } from "./clean/normalize.ts";
 import type { RawRow } from "./sources/fields.ts";
+
+/**
+ * Some rows carry the market number but an empty market name. Borrow the name that the
+ * same number has in the same district elsewhere in the batch (only when that is unambiguous).
+ */
+export function fillMarketNames(raws: RawRow[]): { rows: RawRow[]; filled: number } {
+  const names = new Map<string, Set<string>>();
+  for (const r of raws) {
+    const name = normText(r.marketName);
+    if (!name) continue;
+    const key = `${normNo(r.marketNo)}|${normText(r.districtName)}`;
+    (names.get(key) ?? names.set(key, new Set()).get(key)!).add(name);
+  }
+  let filled = 0;
+  const rows = raws.map((r) => {
+    if (normText(r.marketName)) return r;
+    const set = names.get(`${normNo(r.marketNo)}|${normText(r.districtName)}`);
+    if (!set || set.size !== 1) return r;
+    filled++;
+    return { ...r, marketName: [...set][0] };
+  });
+  return { rows, filled };
+}
 
 export interface Report {
   detail: string;
@@ -11,6 +35,7 @@ export interface Report {
   duplicates: number;
   duplicateConflicts: number;
   monthMismatch: number;
+  marketNamesFilled: number;
   rejected: Partial<Record<RejectReason, number>>;
   rejectedSamples: Partial<Record<RejectReason, RawRow[]>>;
   dateRange: [string, string] | null;
@@ -27,7 +52,8 @@ export interface CleanBatch {
 }
 
 /** Clean and de-duplicate one batch. Pure; does not touch the DB. */
-export function cleanBatch(detail: string, raws: RawRow[], keep?: (r: CleanRow) => boolean): CleanBatch {
+export function cleanBatch(detail: string, input: RawRow[], keep?: (r: CleanRow) => boolean): CleanBatch {
+  const { rows: raws, filled } = fillMarketNames(input);
   const ok: CleanRow[] = [];
   const rejected: { reason: RejectReason; raw: RawRow }[] = [];
   const counts: Partial<Record<RejectReason, number>> = {};
@@ -55,11 +81,12 @@ export function cleanBatch(detail: string, raws: RawRow[], keep?: (r: CleanRow) 
       duplicates,
       duplicateConflicts: conflicts,
       monthMismatch: rows.filter((r) => r.monthMismatch).length,
+      marketNamesFilled: filled,
       rejected: counts,
       rejectedSamples: samples,
       dateRange: dates.length ? [dates[0]!, dates.at(-1)!] : null,
       markets: new Set(rows.map((r) => `${r.marketNo}|${r.marketName}`)).size,
-      items: new Set(rows.map((r) => `${r.itemNo}|${r.itemName}|${r.unit}`)).size,
+      items: new Set(rows.map((r) => `${r.itemNo}|${r.itemName}`)).size,
       districts: new Set(rows.map((r) => r.districtName)).size,
     },
   };

@@ -123,3 +123,21 @@ test("decodeCsv detects UTF-8 BOM, UTF-8 and EUC-KR", () => {
 test("monthRange crosses years", () => {
   assert.deepEqual(monthRange("2025-11", "2026-02"), ["2025-11", "2025-12", "2026-01", "2026-02"]);
 });
+
+test("normText decodes (double-escaped) HTML entities", async () => {
+  assert.equal(normText("마포&amp;middot;공덕시장"), "마포·공덕시장");
+  assert.equal(normText("마포&middot;공덕시장"), "마포·공덕시장");
+  assert.equal(normText("A&#38;B"), "A&B");
+});
+
+test("fillMarketNames borrows an unambiguous name for the same number and district", async () => {
+  const { fillMarketNames } = await import("../src/pipeline.ts");
+  const { rows, filled } = fillMarketNames([
+    { marketNo: "31", marketName: "인왕시장", districtName: "서대문구" },
+    { marketNo: "31", marketName: "", districtName: "서대문구" },
+    { marketNo: "31", marketName: "", districtName: "중구" },
+  ]);
+  assert.equal(filled, 1);
+  assert.equal(rows[1]!.marketName, "인왕시장");
+  assert.equal(rows[2]!.marketName, "");
+});
