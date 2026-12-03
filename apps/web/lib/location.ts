@@ -5,6 +5,7 @@
  * when the location button is pressed.
  */
 import { districtByName, type District } from "./districts";
+import { nativePlugin } from "./native";
 
 type Ring = [number, number][];
 type Geometry = { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] };
@@ -29,27 +30,27 @@ type Coords = { coords: { latitude: number; longitude: number } };
 
 /** Capacitor's Geolocation plugin, present when this page runs inside the Android app. */
 type NativeGeolocation = {
-  requestPermissions(): Promise<{ location: string; coarseLocation: string }>;
+  requestPermissions(opts: { permissions: ("location" | "coarseLocation")[] }): Promise<{ coarseLocation: string }>;
   getCurrentPosition(opts: { enableHighAccuracy: boolean; timeout: number; maximumAge: number }): Promise<Coords>;
 };
 
 function nativeGeolocation(): NativeGeolocation | undefined {
-  const cap = (window as { Capacitor?: { isNativePlatform?(): boolean; Plugins?: Record<string, unknown> } })
-    .Capacitor;
-  if (!cap?.isNativePlatform?.()) return undefined;
-  return cap.Plugins?.Geolocation as NativeGeolocation | undefined;
+  return nativePlugin<NativeGeolocation>("Geolocation");
 }
 
 /** Same rejections as the browser API: `{ code: 1 }` for a denied permission. */
 async function getNativePosition(geo: NativeGeolocation): Promise<Coords> {
-  let perm: { location: string; coarseLocation: string };
+  let perm: { coarseLocation: string };
   try {
-    perm = await geo.requestPermissions();
+    // Approximate location is enough to find the district; the app declares only
+    // ACCESS_COARSE_LOCATION (android-e2e-plan 1-1). Older app builds that also declare
+    // FINE still get the same "approximate" request.
+    perm = await geo.requestPermissions({ permissions: ["coarseLocation"] });
   } catch {
     // Location services turned off on the device.
     throw { code: 2 };
   }
-  if (perm.location !== "granted" && perm.coarseLocation !== "granted") throw { code: 1 };
+  if (perm.coarseLocation !== "granted") throw { code: 1 };
   try {
     return await geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 });
   } catch {
