@@ -166,8 +166,10 @@ test("N-23 동네 선택 화면: 뒤로 한 번은 토스트, 2초 안 한 번 �
   await wv.waitFor(heading("우리 동네를 골라 주세요"));
   await bridgeReady(wv);
   pressBack();
-  // The toast is on the page, so the app stayed; press again at once (2s window, slow CI).
-  await wv.waitFor(toastShown, { timeout: 1_800 });
+  // Right after a cold start the slow CI emulator took over 1.8s to deliver the key and render
+  // the toast (run 47098313474). The 2s window starts when the app handles the press, i.e. when
+  // the toast appears, so waiting longer for it is safe; press again as soon as it shows.
+  await wv.waitFor(toastShown, { timeout: 5_000 });
   await expectExit(wv);
 });
 
