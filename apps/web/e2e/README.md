@@ -11,7 +11,7 @@
 | `group.spec.ts` | 5 품목군 상세(그래프, 시장 유형 유지, 즐겨찾기), 6 구별 가격 26행과 우리 동네 강조, 7 화면 안 뒤로 버튼 |
 | `settings.spec.ts` | 8 설정 외부 링크 `target="_blank"`, 도움을 주신 사람들 팝업, 개인정보처리방침 |
 | `errors.spec.ts` | 9 잘못된 주소는 404 |
-| `offline.spec.ts` | 10 오프라인 화면. 사용 중 끊김 띠와 11 safe area는 네이티브 기능 작업이 들어오면 `test.fixme`를 풀어 사용 |
+| `offline.spec.ts` | 10 오프라인 화면(다시 시도, 아직 끊김 안내), 사용 중 끊김 띠, 11 safe area (`--safe-area-inset-*`를 넣었을 때 헤더와 띠 여백) |
 
 모든 테스트는 페이지에서 잡히지 않은 오류(하이드레이션 오류 등)가 나면 실패합니다 (`fixtures.ts`).
 
