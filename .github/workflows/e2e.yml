@@ -78,10 +78,14 @@ jobs:
         if: ${{ !inputs.base_url }}
         env:
           DATABASE_URL: ${{ secrets.E2E_DATABASE_URL || secrets.DATABASE_URL }}
+          READ_ONLY_ROLE: ${{ secrets.E2E_DATABASE_URL != '' }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
             echo "::error::DATABASE_URL secret is missing (add it to the API_KEY environment)"; exit 1
           fi
+          # Which secret is in use, never its value.
+          if [ "$READ_ONLY_ROLE" = "true" ]; then echo "DB: E2E_DATABASE_URL (read-only role)"
+          else echo "::notice::DB: DATABASE_URL (owner role). Add E2E_DATABASE_URL for a read-only role (apps/web/e2e/README.md)"; fi
           pnpm build
 
       - name: E2E tests
