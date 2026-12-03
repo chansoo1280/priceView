@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const config = readFileSync(join(root, "capacitor.config.ts"), "utf8");
-const url = config.match(/WEB_URL = "([^"]+)"/)?.[1];
-if (!url) throw new Error("WEB_URL not found in capacitor.config.ts");
+const webUrl = config.match(/WEB_URL = "([^"]+)"/)?.[1];
+if (!webUrl) throw new Error("WEB_URL not found in capacitor.config.ts");
+// E2E builds may point at a local web build (capacitor.config.ts serverUrl, android-native-e2e-plan 2).
+const url = process.env.PRICEVIEW_WEB_URL?.replace(/\/+$/, "") || webUrl;
 
 const src = readFileSync(join(root, "../web/public/offline.html"), "utf8");
 const page = src.replace('var HOME = "";', `var HOME = ${JSON.stringify(url)};`);
