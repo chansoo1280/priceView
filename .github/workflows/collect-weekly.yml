@@ -21,6 +21,8 @@ on:
 
 permissions:
   contents: read
+  # To open or update the "주간 수집 실패" issue when a run fails.
+  issues: write
 
 # Never run two collections at once (they would race on new markets/items).
 concurrency:
@@ -73,3 +75,26 @@ jobs:
           if [ -z "$REVALIDATE_SECRET" ]; then echo "::error::REVALIDATE_SECRET secret is missing"; exit 1; fi
           curl -fsS --retry 3 --retry-all-errors -X POST \
             -H "Authorization: Bearer $REVALIDATE_SECRET" "${SITE_URL%/}/api/revalidate"
+
+      # Alert (docs/refactoring-report.md): a failed run opens an issue, or comments on the one
+      # already open, so it reaches the owner through GitHub notifications (app push / email).
+      # Close the issue once fixed; the next failure opens a new one.
+      - name: Open or update the failure issue
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="주간 수집 실패"
+          body="수집 워크플로가 실패했어요: $RUN_URL (실행 방식: ${{ github.event_name }}, 시각: $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST'))"
+          number=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == \"$title\")][0].number // empty")
+          if [ -n "$number" ]; then
+            gh api "repos/${{ github.repository }}/issues/$number/comments" -f body="$body" > /dev/null
+            echo "Commented on issue #$number"
+          else
+            gh api "repos/${{ github.repository }}/issues" -f title="$title" \
+              -f body="$body"$'\n\n'"원인을 고친 뒤 이 이슈를 닫아 주세요. 다음 실패 때 새 이슈가 열려요." \
+              -f "assignees[]=${{ github.repository_owner }}" > /dev/null
+            echo "Opened a new issue"
+          fi
