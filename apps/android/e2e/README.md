@@ -8,8 +8,8 @@
 | 위치 권한이 대략적 위치만 | `checks/native.mjs` | N-10 |
 | 세로 고정 | `checks/native.mjs` | N-40 |
 | 하드웨어 뒤로, 두 번 눌러 종료 | `flows/back.yaml` (Maestro) | N-20~N-25 |
-| 오프라인 화면, 자동 재시도, 마지막 화면 복귀, 연결 끊김 띠 | `flows/offline.yaml` | N-26, N-30~N-35 |
-| 내 위치로 찾기 (권한 창, 거부, 다시 묻지 않음, 서울 밖, 홈 버튼) | `flows/location.yaml` | N-11~N-13, N-15, N-16 |
+| 오프라인 화면, 다시 시도, 자동 재시도, 연결 끊김 띠 | `flows/offline.yaml` | N-30~N-32, N-35 |
+| 내 위치로 찾기 (대략적 위치만 묻는 권한 창, 허용, 거부, 홈 버튼) | `flows/location.yaml` | N-11, N-12, N-16 |
 | 위치 서비스 꺼짐 | `flows/location-off.yaml` (러너가 위치 서비스를 끄고 켬) | N-14 |
 
 ## 준비 (Windows, 한 번만)
@@ -29,6 +29,8 @@ pnpm --filter @priceview/android e2e --only back     # 이름에 back이 들어�
 - 실패하면 스크린샷과 Maestro 로그가 `e2e/output/`에 남음
 - 실행 중에 애니메이션을 끄고 화면 꺼짐을 막았다가 끝나면 되돌림. 비행기 모드, 위치 서비스, 다크 모드, 회전도 원래대로 되돌림
 - 앱 화면 상태 확인용: `node e2e/lib/probe.mjs` (현재 주소, viewport, 주입된 inset)
+
+빠진 시나리오(N-13, N-15, N-26, N-33, N-34)와 이유는 계획서 "테스트가 찾은 앱 문제"에 있음.
 
 ## 판정 기준 (checks)
 - 상태바 영역(시스템이 알려주는 높이) 픽셀의 75% 이상이 헤더 색 `#ecedef`(동네 선택 화면은 `#e4e6e9`), 어두운 픽셀 150개 이상, 흰 픽셀은 어두운 픽셀의 1/4 미만

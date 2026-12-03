@@ -72,7 +72,10 @@ function buildApk(webUrl) {
   if (webUrl) env.PRICEVIEW_WEB_URL = webUrl;
   else delete env.PRICEVIEW_WEB_URL;
   run("pnpm", ["sync"], { env });
-  run(win ? "gradlew.bat" : "./gradlew", ["assembleDebug", "-q"], { cwd: join(ANDROID, "android") });
+  // Android Studio's default SDK location when ANDROID_HOME isn't set.
+  const sdk = win && process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Android", "Sdk");
+  if (!env.ANDROID_HOME && sdk && existsSync(sdk)) env.ANDROID_HOME = sdk;
+  run(join(ANDROID, "android", win ? "gradlew.bat" : "gradlew"), ["assembleDebug", "-q"], { cwd: join(ANDROID, "android"), env });
 }
 
 /** Device settings for stable runs; returns a function that puts them back. */
