@@ -35,6 +35,14 @@ export default function SettingsPage() {
               </a>
             </li>
             <li className={s.item}>
+              품목 아이콘
+              <a className={s.value} href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noreferrer">
+                Microsoft Fluent Emoji
+                <br />
+                (MIT License)
+              </a>
+            </li>
+            <li className={s.item}>
               갱신 주기
               <span className={s.value}>매주 수요일</span>
             </li>

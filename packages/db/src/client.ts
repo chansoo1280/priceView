@@ -24,5 +24,16 @@ export function createPoolDb(url?: string) {
   return { db, close: () => pool.end() };
 }
 
+/**
+ * Small WebSocket pool for the Next.js app. Not HTTP: Next caches `fetch` responses in its
+ * data cache (also across builds), so HTTP queries could serve old rows after the data
+ * changed. Pages are cached as a whole instead and rebuilt by /api/revalidate.
+ * Idle connections close on their own and never keep the process alive.
+ */
+export function createWebDb(url?: string) {
+  const pool = new Pool({ connectionString: requireUrl(url), max: 3, idleTimeoutMillis: 5_000, allowExitOnIdle: true });
+  return drizzlePool({ client: pool, schema });
+}
+
 export type HttpDb = ReturnType<typeof createHttpDb>;
 export type PoolDb = ReturnType<typeof createPoolDb>["db"];

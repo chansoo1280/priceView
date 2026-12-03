@@ -7,11 +7,11 @@
  */
 import "server-only";
 import { cache } from "react";
-import { createHttpDb } from "@priceview/db";
+import { createWebDb } from "@priceview/db";
 import { sql, type SQL } from "drizzle-orm";
 import { CATEGORIES, DISTRICTS, districtByName, type MarketKey } from "./districts";
 
-const db = createHttpDb();
+const db = createWebDb();
 
 async function rows<T>(query: SQL): Promise<T[]> {
   const result = await db.execute(query);
@@ -107,7 +107,7 @@ export type CatalogGroup = {
 };
 export type Category = { key: string; name: string; groups: CatalogGroup[] };
 
-const ETC = { slug: "etc", name: "기타", category: "etc", icon: "📦" };
+const ETC = { slug: "etc", name: "기타", category: "etc", icon: "/icons/groups/etc.svg" };
 
 /** Groups with at least one item that has a Seoul-wide price in the current window. */
 export const getCatalog = cache(async (): Promise<{ groups: CatalogGroup[]; categories: Category[] }> => {

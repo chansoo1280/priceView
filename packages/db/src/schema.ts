@@ -88,7 +88,7 @@ export const itemGroups = pgTable("item_groups", {
   name: text("name").notNull(),
   /** vegetable | fruit | meat | fish | grocery | household */
   category: text("category").notNull(),
-  /** Emoji, or a path under apps/web/public (starts with "/"). */
+  /** Path under apps/web/public: legacy SVG (meat/egg) or Fluent Emoji flat SVG. */
   icon: text("icon").notNull(),
   sortOrder: smallint("sort_order").notNull().default(0),
   createdAt: createdAt(),
