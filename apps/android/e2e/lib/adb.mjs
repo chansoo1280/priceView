@@ -72,6 +72,18 @@ export function statusBarHeight() {
   return Number(m[1]);
 }
 
+/**
+ * Turns airplane mode on or off and waits (up to 30s) until the default network is gone or
+ * back. Without the wait, a slow CI emulator still had no network when the next test launched
+ * the app, so it showed the offline page (run 47083294185, N-23 after N-05c).
+ */
 export function setAirplane(on) {
   shell(`cmd connectivity airplane-mode ${on ? "enable" : "disable"}`);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const active = /Active default network: (?!none)/.test(shell("dumpsys connectivity | grep -i 'active default network'"));
+    if (active !== on) return;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); // sync sleep: callers don't await
+  }
+  console.warn(`airplane mode ${on ? "on" : "off"}: network state did not follow within 30s`);
 }
