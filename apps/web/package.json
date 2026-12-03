@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p .",
-    "try-queries": "tsx --env-file=../../.env --conditions=react-server scripts/try-queries.ts"
+    "try-queries": "tsx --env-file=../../.env --conditions=react-server scripts/try-queries.ts",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@priceview/db": "workspace:*",
@@ -20,6 +22,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
