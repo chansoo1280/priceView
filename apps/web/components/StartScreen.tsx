@@ -37,7 +37,7 @@ export function StartScreen() {
 
   return (
     <main className={s.start}>
-      <img src="/icons/logo.svg" alt="" width={72} height={72} className={s.logo} />
+      <img src="/icons/logo.svg" alt="알고싶은 물가" width={150} height={44} className={s.logo} />
       <h1 className={s.title}>우리 동네를 골라 주세요</h1>
       <p className={s.lead}>고른 동네의 생필품 물가를 먼저 보여 드려요. 언제든 바꿀 수 있어요.</p>
       <button type="button" className={s.locate} onClick={locate} disabled={busy}>

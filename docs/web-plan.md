@@ -49,7 +49,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 
 - `[gu]`: 로마자 슬러그 (`gangnam`, `mapo` ... 와 서울 전체 `seoul`). 한글 경로는 인코딩되어 공유 링크가 지저분해지므로 사용하지 않음. 슬러그 ↔ `districts.name` 대응은 `apps/web/lib/districts.ts` 상수 (25개, 바뀔 일 없음)
 - `[group]`: 품목군 슬러그 (1-3 `item_groups.slug`)
-- `[itemId]`: `items.id` 숫자. 구별 가격은 자치구와 무관하므로 경로에 구를 넣지 않음. 우리 동네 강조는 localStorage를 읽는 클라이언트 처리, 어느 구에서 왔는지는 `?from=mapo`로 받아 "돌아가기"와 강조에 사용 (화면 표시만 바뀌고 페이지는 하나)
+- `[itemId]`: `items.id` 숫자. 구별 가격은 자치구와 무관하므로 경로에 구를 넣지 않음. 우리 동네 강조는 localStorage를 읽는 클라이언트 처리. 뒤로 버튼은 브라우저 기록으로 돌아가고, 기록이 없으면 우리 동네의 품목군 상세로 이동 (쿼리를 쓰지 않아 페이지는 정적으로 유지)
 - 잘못된 `[gu]`, `[group]`, `[itemId]`는 `notFound()`
 - 시장 유형 탭(전체/전통시장/대형마트)은 경로에 넣지 않음. 세 유형 데이터를 페이지에 모두 담고 클라이언트에서 전환 (데이터가 작고 페이지 수가 3배로 늘지 않음). 선택값은 localStorage에 기억
 
@@ -238,6 +238,13 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 10. **갱신 API** `/api/revalidate` + `generateStaticParams`/`dynamicParams` 정리, 로컬 `next build && next start`로 갱신 동작 확인
 11. **Vercel 배포**: 6-2 순서, sin1 확인, 휴대폰 브라우저로 확인
 12. **수집 워크플로 연결**: 주간 수집 작업 쪽에 2-3의 갱신 단계 추가 요청, 다음 수요일 수집 후 화면이 바뀌는지 확인
+
+진행 기록 (2026-12-03, 브랜치 `claude/project-thread-o7mfhs`)
+- 1~10단계 완료. `next build` 결과: 홈 26개, 서울 품목군 46개, 설정·개인정보·시작 화면이 정적 생성. 구별 품목군·구별 가격은 첫 방문 때 생성 후 캐시(MISS → HIT 확인), `/api/revalidate` 호출 후 다시 MISS → HIT 확인
+- 품목군: 141개 품목을 51개 품목군으로 묶음(`fixes/2026-12-03-item-groups.sql`), 최근 4주에 값이 있는 115개 품목·46개 품목군이 화면에 나옴
+- 구 경계: southkorea/seoul-maps `seoul_municipalities_geo_simple.json`(통계청 2013, Apache-2.0)을 이름만 남기고 줄여 `public/geo/seoul-districts.json`(31KB). 5% 단순화라 구 경계 바로 근처(예: 서울시청은 종로구로 판별)는 이웃 구로 나올 수 있음. 직접 고치면 되므로 그대로 둠
+- 개인정보처리방침의 문의처는 `NEXT_PUBLIC_CONTACT_EMAIL`이 있으면 그 주소, 없으면 GitHub 프로필 링크
+- 남은 일: 11단계 Vercel 배포, 12단계 수집 워크플로에 갱신 호출 추가
 
 이후 (이번 단계 밖)
 - 가장 싼 곳 표시: 집계 테이블에 최저가 시장(`min_market_id`) 추가가 필요해 수집기 변경과 함께 진행. 4주 기준이면 "최근 4주 중 가장 싸게 조사된 곳"으로 정의
