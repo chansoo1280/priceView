@@ -160,7 +160,15 @@ async function main() {
   try {
     if (!opt["no-build"]) buildApk(web?.url);
     if (!opt["no-build"] || opt.install) {
-      adb(["install", "-r", join(ANDROID, "android/app/build/outputs/apk/debug/app-debug.apk")]);
+      // Uninstall first: a cold boot of a cached AVD can still hold the app signed with an
+      // earlier CI run's throwaway debug key, and `install -r` refuses a different signature
+      // (INSTALL_FAILED_UPDATE_INCOMPATIBLE). Nothing on the device needs to survive.
+      try {
+        adb(["uninstall", PKG]);
+      } catch {
+        // not installed
+      }
+      adb(["install", join(ANDROID, "android/app/build/outputs/apk/debug/app-debug.apk")]);
     }
     grantLocalNetwork();
     restoreDevice = prepareDevice();
