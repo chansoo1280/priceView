@@ -42,15 +42,33 @@ export async function flagOutliers(db: PoolDb, fromMonth: string, toMonth: strin
 }
 
 /**
- * Raw prices are kept for RETENTION_MONTHS whole months before the current (KST) month;
- * aggregates are kept forever. With today = 2026-12-03 the cutoff is 2025-09-01.
+ * Raw prices are kept for RETENTION_MONTHS whole months before the current (KST) month.
+ * With today = 2026-12-03 the cutoff is 2025-09-01.
  */
 export const RETENTION_MONTHS = 15;
 
-export function retentionStart(todayKst: string): string {
+/**
+ * Aggregates are kept a bit longer than the screens read them (docs/refactoring-report.md P8),
+ * so the Neon free tier (0.5 GB) never fills up. Deleted rows cannot be rebuilt once their
+ * raw prices are gone, so keep a margin when lowering these.
+ * - Weekly: the web reads back to the same 4 weeks a year ago (about 13 months). Keep 18.
+ * - Monthly: the web reads the last 12 months (chart, usual price). Keep 36 for later screens.
+ */
+export const WEEKLY_AGG_RETENTION_MONTHS = 18;
+export const MONTHLY_AGG_RETENTION_MONTHS = 36;
+
+/** First day of the month `months` whole months before the current (KST) month. */
+export function retentionStart(todayKst: string, months = RETENTION_MONTHS): string {
   const [y, m] = todayKst.split("-").map(Number) as [number, number];
-  const d = new Date(Date.UTC(y, m - 1 - RETENTION_MONTHS, 1));
+  const d = new Date(Date.UTC(y, m - 1 - months, 1));
   return d.toISOString().slice(0, 10);
+}
+
+/** Delete weekly aggregates whose week starts before `weeklyFrom` and monthly ones before `monthlyFrom`. */
+export async function pruneAggregates(db: PoolDb, weeklyFrom: string, monthlyFrom: string) {
+  const weekly = await db.execute(sql`delete from agg_weekly_prices where week < ${weeklyFrom}::date`);
+  const monthly = await db.execute(sql`delete from agg_monthly_prices where month < ${monthlyFrom}::date`);
+  return { weekly: weekly.rowCount ?? 0, monthly: monthly.rowCount ?? 0 };
 }
 
 /** Delete raw prices older than the retention start. Aggregates are not touched. */

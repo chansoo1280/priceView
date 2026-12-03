@@ -6,11 +6,11 @@
  *   pnpm collect import-csv data/2024.csv data/2023.csv   # yearly CSVs from the File service
  *   pnpm collect aggregate --from 2013-01 --to 2026-12    # only re-flag outliers + rebuild aggregates
  *   pnpm collect report                                   # read-only load summary (outliers, review lists)
- *   pnpm collect prune                                    # delete raw prices older than the retention window
+ *   pnpm collect prune                                    # delete raw prices and aggregates past their retention
  *
- * Raw prices are kept for 15 months (RETENTION_MONTHS); aggregates forever. Every data
- * command rebuilds aggregates first and prunes afterwards, so old CSV years still get
- * their aggregates before their raw rows are dropped.
+ * Raw prices are kept for 15 months (RETENTION_MONTHS), weekly aggregates for 18 and
+ * monthly aggregates for 36 (aggregate.ts). Every data command rebuilds aggregates first
+ * and prunes afterwards.
  *
  * Add --dry-run to any data command: fetch/read, clean and print a report, write nothing.
  * Env: API_KEY (API commands), DATABASE_URL (unless --dry-run). Read from the repo-root .env if present.
@@ -20,7 +20,15 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { config } from "dotenv";
 import { createPoolDb, type PoolDb } from "@priceview/db";
-import { flagOutliers, pruneRawPrices, recomputeAggregates, retentionStart } from "./aggregate.ts";
+import {
+  flagOutliers,
+  MONTHLY_AGG_RETENTION_MONTHS,
+  pruneAggregates,
+  pruneRawPrices,
+  recomputeAggregates,
+  retentionStart,
+  WEEKLY_AGG_RETENTION_MONTHS,
+} from "./aggregate.ts";
 import { Resolver } from "./load/resolve.ts";
 import { cleanBatch, monthSpan, storeBatch, type Report } from "./pipeline.ts";
 import { fetchMonths, monthRange, SEOUL_DISTRICTS } from "./sources/api.ts";
@@ -76,15 +84,25 @@ async function withDb<T>(fn: (db: PoolDb | null, resolver: Resolver | null) => P
   }
 }
 
+/** Delete raw prices and aggregates past their retention, and say how many went. */
+async function prune(db: PoolDb, retainFrom = retentionStart(kstToday())) {
+  const today = kstToday();
+  const weeklyFrom = retentionStart(today, WEEKLY_AGG_RETENTION_MONTHS);
+  const monthlyFrom = retentionStart(today, MONTHLY_AGG_RETENTION_MONTHS);
+  const raw = await pruneRawPrices(db, retainFrom);
+  const agg = await pruneAggregates(db, weeklyFrom, monthlyFrom);
+  console.log(
+    `pruned: raw rows before ${retainFrom}: ${raw}, weekly aggregates before ${weeklyFrom}: ${agg.weekly}, monthly aggregates before ${monthlyFrom}: ${agg.monthly}`,
+  );
+}
+
 async function finish(db: PoolDb | null, reports: Report[], span = monthSpan(reports)) {
   if (!db || !span) return;
   const retainFrom = retentionStart(kstToday());
   const outliers = await flagOutliers(db, span[0], span[1]);
   await recomputeAggregates(db, span[0], span[1], retainFrom);
-  const pruned = await pruneRawPrices(db, retainFrom);
-  console.log(
-    `aggregates rebuilt for ${span[0]}..${span[1]}, outliers flagged: ${outliers}, raw rows before ${retainFrom} pruned: ${pruned}`,
-  );
+  console.log(`aggregates rebuilt for ${span[0]}..${span[1]}, outliers flagged: ${outliers}`);
+  await prune(db, retainFrom);
 }
 
 async function runApi(kind: "api_weekly" | "api_backfill", months: string[], keepFrom?: string) {
@@ -147,8 +165,7 @@ async function main() {
     case "prune": {
       const { db, close } = createPoolDb(env("DATABASE_URL"));
       try {
-        const retainFrom = retentionStart(kstToday());
-        console.log(`raw rows before ${retainFrom} pruned: ${await pruneRawPrices(db, retainFrom)}`);
+        await prune(db);
       } finally {
         await close();
       }

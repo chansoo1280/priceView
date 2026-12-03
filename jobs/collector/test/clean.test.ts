@@ -147,3 +147,9 @@ test("retentionStart keeps 15 whole months before the current month", async () =
   assert.equal(retentionStart("2026-12-03"), "2025-09-01");
   assert.equal(retentionStart("2026-03-31"), "2024-12-01");
 });
+
+test("aggregate retention keeps 18 weekly and 36 monthly whole months", async () => {
+  const { retentionStart, WEEKLY_AGG_RETENTION_MONTHS, MONTHLY_AGG_RETENTION_MONTHS } = await import("../src/aggregate.ts");
+  assert.equal(retentionStart("2026-12-03", WEEKLY_AGG_RETENTION_MONTHS), "2025-06-01");
+  assert.equal(retentionStart("2026-12-03", MONTHLY_AGG_RETENTION_MONTHS), "2023-12-01");
+});
