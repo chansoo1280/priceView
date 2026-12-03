@@ -55,9 +55,14 @@ test("구 화면 그래프는 12개월이고, 누르면 그 달 값과 서울 �
   const card = page.getByRole("article").filter({ has: page.locator(".recharts-surface") }).first();
   await expect(card.getByText(/최근 12개월 월평균 · 연한 선은 서울 전체/)).toBeVisible();
 
-  const chart = card.locator(".recharts-surface");
+  // Recharts follows pointer movement, so slide across the plot and then tap.
+  const chart = card.locator(".recharts-wrapper");
+  await chart.scrollIntoViewIfNeeded();
   const box = (await chart.boundingBox())!;
-  await chart.click({ position: { x: box.width * 0.6, y: box.height * 0.6 } });
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.3, y);
+  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 5 });
+  await page.mouse.click(box.x + box.width * 0.6, y);
   const tip = card.locator(".recharts-tooltip-wrapper");
   await expect(tip).toContainText(/\d+월 ([\d,]+원|조사 없음)/);
   await expect(tip).toContainText("서울 전체");
