@@ -78,6 +78,23 @@ export const markets = pgTable(
 );
 
 /**
+ * Item group (품목군) shown as one icon on the home screen, e.g. 사과 = 부사, 홍로, 홍옥.
+ * Filled by hand (packages/db/fixes/). `category` is the home tab the group sits under.
+ */
+export const itemGroups = pgTable("item_groups", {
+  id: smallint("id").primaryKey().generatedAlwaysAsIdentity(),
+  /** URL segment, e.g. "apple". */
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  /** vegetable | fruit | meat | fish | grocery | household */
+  category: text("category").notNull(),
+  /** Emoji, or a path under apps/web/public (starts with "/"). */
+  icon: text("icon").notNull(),
+  sortOrder: smallint("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/**
  * Canonical item (품목). `name` is the normalized source name, which already holds the
  * spec ("배(신고) 1개"). `unit` is informational only: the API fills UNIT, the CSVs leave it empty.
  */
@@ -89,6 +106,8 @@ export const items = pgTable(
     unit: text("unit"),
     /** Optional grouping for screens (채소, 과일, 육류 ...). Filled manually later. */
     category: text("category"),
+    /** 품목군. NULL = not grouped yet (the web shows it under "기타"). */
+    groupId: smallint("group_id").references(() => itemGroups.id),
     needsReview: boolean("needs_review").notNull().default(false),
     /** Hidden items stay in the DB but are left out of aggregates and screens. */
     hidden: boolean("hidden").notNull().default(false),

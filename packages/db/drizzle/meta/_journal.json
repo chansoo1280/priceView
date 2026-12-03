@@ -15,6 +15,13 @@
       "when": 1796259493453,
       "tag": "0001_clumsy_red_ghost",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796262724921,
+      "tag": "0002_item_groups",
+      "breakpoints": true
     }
   ]
 }
