@@ -59,3 +59,17 @@ jobs:
           fi
           echo "::add-mask::$API_KEY"
           pnpm collect weekly --weeks "$WEEKS" $DRY_RUN
+
+      # Rebuild the cached web pages so they show the new week (docs/web-plan.md 2-3).
+      # Needs secret REVALIDATE_SECRET (same value as on Vercel) and SITE_URL (variable or secret)
+      # in the "API_KEY" environment; skipped while SITE_URL is unset.
+      - name: Revalidate web pages
+        if: ${{ !inputs.dry_run }}
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then echo "::warning::SITE_URL is not set, skipping revalidate"; exit 0; fi
+          if [ -z "$REVALIDATE_SECRET" ]; then echo "::error::REVALIDATE_SECRET secret is missing"; exit 1; fi
+          curl -fsS --retry 3 --retry-all-errors -X POST \
+            -H "Authorization: Bearer $REVALIDATE_SECRET" "${SITE_URL%/}/api/revalidate"
