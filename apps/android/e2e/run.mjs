@@ -84,7 +84,15 @@ function prepareDevice() {
   const before = keys.map((k) => shell(`settings get global ${k}`));
   for (const k of keys) shell(`settings put global ${k} 0`);
   shell("svc power stayon true");
+  // A slow CI emulator shows "System UI isn't responding" over the app (run 47055918073);
+  // hide ANR dialogs and close one that is already up.
+  const hideErrors = shell("settings get global hide_error_dialogs");
+  shell("settings put global hide_error_dialogs 1");
+  try {
+    shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
+  } catch {}
   return () => {
+    shell(`settings put global hide_error_dialogs ${hideErrors === "null" ? 0 : hideErrors}`);
     keys.forEach((k, i) => shell(`settings put global ${k} ${before[i] === "null" ? 1 : before[i]}`));
     shell("svc power stayon false");
     setAirplane(false);
