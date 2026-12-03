@@ -82,10 +82,19 @@
     try { return window[kind]; } catch (e) { return null; }
   }
 
-  // Back to the page that failed to load (remembered by the web app), else home.
-  function target() {
+  // Back to the page that failed to load, else home. In the Android app this page runs at the
+  // app's own origin, so the app hands over the last path (MainActivity, window.PriceViewApp);
+  // on the web it is the same origin and the web app remembered it in localStorage.
+  function lastPath() {
+    try {
+      if (window.PriceViewApp && window.PriceViewApp.lastPath) return window.PriceViewApp.lastPath();
+    } catch (e) { /* fall back to storage */ }
     var local = storage("localStorage");
-    var path = local && local.getItem("pv.lastPath");
+    return local && local.getItem("pv.lastPath");
+  }
+
+  function target() {
+    var path = lastPath();
     if (!path || path.charAt(0) !== "/" || path.charAt(1) === "/" || path.indexOf("/offline") === 0) path = "/";
     return HOME + path;
   }
@@ -122,21 +131,14 @@
   // Retry by itself as soon as the connection comes back.
   window.addEventListener("online", retry);
 
-  // Android back: press twice within 2s to close the app (android-e2e-plan 1-4).
-  var cap = window.Capacitor;
-  var app = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.App;
-  if (app) {
-    var lastPress = 0;
-    var hideTimer;
-    app.addListener("backButton", function () {
-      var now = Date.now();
-      if (now - lastPress < 2000) { app.exitApp(); return; }
-      lastPress = now;
-      toast.hidden = false;
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(function () { toast.hidden = true; }, 2000);
-    });
-  }
+  // Android back on this page is handled by the app (MainActivity): it closes on a second
+  // press within 2s and calls this on the first one (android-e2e-plan 1-4).
+  var hideTimer;
+  window.pvShowExitToast = function () {
+    toast.hidden = false;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () { toast.hidden = true; }, 2000);
+  };
 })();
 </script>
 </body>
