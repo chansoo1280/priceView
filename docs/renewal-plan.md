@@ -232,7 +232,7 @@
 2. 모노레포 뼈대 + `packages/db` 스키마(Drizzle) + Neon 프로젝트 생성
 3. `jobs/collector` 백필 스크립트로 전체 기간 적재, 집계 테이블 계산
 4. GitHub Actions 주간 수집 워크플로 + 수집 후 on-demand revalidate 호출
-5. `apps/web` 화면 재작성 (기존 디자인 유지, CSS Modules, Recharts) 후 Vercel 배포
+5. `apps/web` 화면 재작성 (기존 디자인 유지, CSS Modules, Recharts) 후 Vercel 배포 (세부 계획: `docs/web-plan.md`)
 6. Capacitor 안드로이드 앱 (원격 URL, 오프라인 화면, 위치 기능)
 7. Play 개발자 계정 재등록, 비공개 테스트 14일, 프로덕션 출시
 8. 기존 `frontend/`, `backend/`, `application/` 폴더와 Jenkinsfile 등 정리
