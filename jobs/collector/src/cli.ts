@@ -20,6 +20,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { config } from "dotenv";
 import { createPoolDb, type PoolDb } from "@priceview/db";
+import { assignItemGroups } from "@priceview/db/seed";
 import {
   flagOutliers,
   MONTHLY_AGG_RETENTION_MONTHS,
@@ -91,6 +92,10 @@ async function prune(db: PoolDb, retainFrom = retentionStart(kstToday())) {
 async function finish(db: PoolDb | null, reports: Report[], span = monthSpan(reports)) {
   if (!db || !span) return;
   const retainFrom = retentionStart(kstToday());
+  // New items that match a 품목군 pattern get their group; the rest show under "기타" and
+  // are listed by `pnpm collect report`.
+  const grouped = await assignItemGroups(db, { onlyUngrouped: true });
+  if (grouped) console.log(`items assigned to a group: ${grouped}`);
   const outliers = await flagOutliers(db, span[0], span[1]);
   await recomputeAggregates(db, span[0], span[1], retainFrom);
   console.log(`aggregates rebuilt for ${span[0]}..${span[1]}, outliers flagged: ${outliers}`);

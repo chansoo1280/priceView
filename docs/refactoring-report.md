@@ -30,8 +30,8 @@
 | 1 | ~~PR마다 타입 검사·단위 테스트 자동 실행~~ (적용함, `check.yml`) | 지금은 화면 E2E만 돌고, 만들어 둔 수집기 테스트와 타입 검사는 CI에서 안 돕니다 | 작음 |
 | 2 | ~~"4주", "1% 이상이면 오름" 같은 판단 기준을 한 파일로~~ (적용함, `lib/rules.ts`) | 같은 기준이 여러 파일에 흩어져 있어, 하나만 바꾸면 화면끼리 말이 달라질 수 있습니다 | 작음 |
 | 3 | ~~웹의 데이터 조회 파일(`queries.ts`, 437줄) 나누기~~ (적용함, `lib/data/`, `lib/compute.ts`) | 한 파일에 DB 연결·계산·화면용 가공이 섞여 있어 테스트와 수정이 어렵습니다 | 중간 |
-| 4 | ~~수집기와 웹이 각자 가진 자치구 목록·날짜 계산을 공용으로~~ (적용함, `packages/shared`. 분류 CHECK 제약은 남음) | 같은 내용을 두 번 적어 두어, 한쪽만 고치면 어긋납니다 | 중간 |
-| 5 | 품목군(아이콘 묶음) 데이터를 "수동 SQL"에서 "정식 초기 데이터"로 | DB를 새로 만들 때 빠뜨리기 쉽습니다 | 중간 |
+| 4 | ~~수집기와 웹이 각자 가진 자치구 목록·날짜 계산을 공용으로~~ (적용함, `packages/shared`, 분류 CHECK 제약은 P5에서) | 같은 내용을 두 번 적어 두어, 한쪽만 고치면 어긋납니다 | 중간 |
+| 5 | ~~품목군(아이콘 묶음) 데이터를 "수동 SQL"에서 "정식 초기 데이터"로~~ (적용함, 운영 DB 마이그레이션은 확인 후) | DB를 새로 만들 때 빠뜨리기 쉽습니다 | 중간 |
 | 6 | ~~컴포넌트 정리(위치 찾기 중복, 그래프 색 하드코딩 등)~~ (적용함, 스타일 항목은 P9에서) | 디자인을 바꿀 때 한곳만 고치면 되도록 | 작음 |
 | 7 | ~~옛 서버 배포 파일(`Jenkinsfile`, `.dockerignore`) 정리~~ (적용함, `legacy/`로 이동) | 더 이상 쓰지 않는데 저장소 맨 위에 남아 있습니다 | 아주 작음 |
 | 8 | ~~평균표(주·월 집계)에도 보존 기간 정하기~~ (적용함) | 주 18개월, 월 36개월로 정해 이 브랜치에 반영 | 작음 |
@@ -205,7 +205,7 @@ app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크�
 
 ### P4. 수집기와 웹의 중복 정리 → 작은 공용 패키지 (적용함, 2026-12-03)
 
-> 적용: `packages/shared`(`districts.ts`: 자치구·시장 유형·분류와 `marketKeyByName`, `dates.ts`: `kstToday`, `kstMonthStart`, `addDays`, `addMonths`, `monthRange`, `monthsBack`, 단위 테스트 5개). 웹 `lib/districts.ts`는 이를 다시 내보내기만 하고, 수집기의 `SEOUL_DISTRICTS`·날짜 함수·`retentionStart`도 이를 씁니다. 남은 것: `item_groups.category` CHECK 제약(DB 마이그레이션이라 따로).
+> 적용: `packages/shared`(`districts.ts`: 자치구·시장 유형·분류와 `marketKeyByName`, `dates.ts`: `kstToday`, `kstMonthStart`, `addDays`, `addMonths`, `monthRange`, `monthsBack`, 단위 테스트 5개). 웹 `lib/districts.ts`는 이를 다시 내보내기만 하고, 수집기의 `SEOUL_DISTRICTS`·날짜 함수·`retentionStart`도 이를 씁니다. `item_groups.category` CHECK 제약은 P5와 함께 적용(마이그레이션 0003).
 
 - **현재 중복**
   - 자치구 목록: 웹 `lib/districts.ts`의 `DISTRICTS`(slug+이름, 26개)와 수집기 `sources/api.ts`의 `SEOUL_DISTRICTS`(이름 25개)
@@ -215,7 +215,10 @@ app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크�
 - **효과**: 구 이름 표기가 바뀌거나 분류를 추가할 때 한 번만 고치면 됩니다.
 - **위험**: 낮음~중간. 패키지가 하나 늘어나 `transpilePackages`와 워크플로의 `--filter`에 추가해야 합니다. 부담스러우면 `packages/db` 안에 `src/shared/`로 두는 것도 방법입니다.
 
-### P5. 품목군 데이터와 미사용 컬럼 정리 (중간)
+### P5. 품목군 데이터와 미사용 컬럼 정리 (적용함, 2026-12-03, 운영 DB 적용은 확인 후)
+
+> 적용: 품목군 목록·이름 패턴을 `packages/db/src/seed/itemGroups.ts`로 옮기고 `pnpm db:seed`로 다시 실행 가능하게(그룹은 slug 기준 갱신, 품목은 패턴으로 재지정). 주간 수집은 `group_id`가 빈 새 품목만 패턴으로 자동 지정하고(손으로 바꾼 품목은 건드리지 않음), `pnpm collect report`에 "items without a group" 목록 추가. 마이그레이션 `0003_item_groups_cleanup`: `items.category` 삭제 + `item_groups.category` CHECK(분류 6개, `@priceview/shared`의 `CATEGORIES`에서 생성). 옛 `fixes/2026-12-03-item-groups.sql`은 삭제. 테스트 3개(슬러그 중복, 분류 범위, 아이콘·패턴). 운영 적용 순서: 코드가 master에 병합·배포된 뒤 `pnpm db:migrate`(옛 코드가 `items` 전체 컬럼을 읽을 수 있어서), 이어서 `pnpm db:seed`.
+
 
 - **현재**: 품목군 목록과 품목 매핑(이름 패턴)은 `packages/db/fixes/2026-12-03-item-groups.sql`(손으로 실행하는 SQL)에 있습니다. Drizzle 마이그레이션 기록에 없어서, 새 DB(테스트용 브랜치 DB 등)를 만들면 빠집니다. 또 `items.category` 컬럼은 `item_groups.category`로 대체되어 어디서도 쓰지 않습니다.
 - **제안**
@@ -297,8 +300,6 @@ renewal-plan 3-2에서 "후속 검토"로 남겼던 항목을 적용하기로 �
 
 ## 5. 진행 순서 제안
 
-이미 적용: P1, P2, P3, P4(제약 제외), P6, P7, P8, P9, P10.
-
-1. **P5**와 분류 CHECK 제약: 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
+이미 적용: P1~P10 전부. P5의 마이그레이션(0003)만 운영 DB에 아직 적용 전이며, 코드 병합·배포 뒤 시점을 확인해 적용합니다.
 
 각 PR은 기존 흐름대로 작업 브랜치 → `develop` → `master`로 올립니다.

@@ -102,7 +102,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - `packages/db`에 테이블 추가: `item_groups (id, slug, name, category, icon, sort_order)`, `items.group_id` (NULL 허용)
 - 분류(`category`): 채소, 과일, 육류·계란, 수산, 쌀·가공식품, 생활용품 (+ 화면에서만 있는 즐겨찾기)
 - 묶는 예: 사과 = 사과(부사)·사과(홍로)·사과(홍옥), 배추 = 배추(가을)·배추(여름)·배추(월동), 쌀 = 이천쌀·오대쌀 4/10/20kg 6개, 갈치 = 생물·냉동 × 대·중·소 6개, 라면 = 라면·컵라면. 품목군은 약 40개 예상
-- 채우는 방법: `packages/db/fixes/`에 SQL로 남김 (기존 데이터 수정 방식과 같음)
+- 채우는 방법: `packages/db/src/seed/itemGroups.ts`(품목군 + 이름 패턴), `pnpm db:seed`로 반영. 주간 수집은 그룹이 빈 새 품목만 자동 지정 (2026-12-03, 처음엔 `fixes/` SQL이었음)
 - 새 품목이 수집되어 `group_id`가 비면 화면에서는 각 분류 끝의 "기타" 품목군에 표시하고, 수집기 `report`에서 미분류 품목으로 알려 줌 (수집기 쪽 변경은 주간 수집 작업과 조율)
 - 아이콘: 기존 SVG 4개(돼지고기, 소고기, 닭고기, 달걀)는 그대로 쓰고, 나머지 품목군은 Microsoft Fluent Emoji 플랫 SVG(MIT)로 통일 (`public/icons/groups/<slug>.svg`, 라이선스 `LICENSE.txt`). 이모지 글자는 쓰지 않음 (기기마다 그림이 달라서). `item_groups.icon`에 SVG 경로를 저장
 - 즐겨찾기: 품목군 슬러그 목록을 localStorage에 저장. 즐겨찾기 탭은 홈 페이지에 이미 있는 품목군 목록에서 클라이언트로 골라 표시
@@ -243,7 +243,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 
 진행 기록 (2026-12-03, 브랜치 `claude/project-thread-o7mfhs`)
 - 1~10단계 완료. `next build` 결과: 홈 26개, 서울 품목군 46개, 설정·개인정보·시작 화면이 정적 생성. 구별 품목군·구별 가격은 첫 방문 때 생성 후 캐시(MISS → HIT 확인), `/api/revalidate` 호출 후 다시 MISS → HIT 확인
-- 품목군: 141개 품목을 51개 품목군으로 묶음(`fixes/2026-12-03-item-groups.sql`), 최근 4주에 값이 있는 115개 품목·46개 품목군이 화면에 나옴
+- 품목군: 141개 품목을 51개 품목군으로 묶음(처음엔 `fixes/2026-12-03-item-groups.sql`, 지금은 `packages/db/src/seed/itemGroups.ts`), 최근 4주에 값이 있는 115개 품목·46개 품목군이 화면에 나옴
 - 구 경계: southkorea/seoul-maps `seoul_municipalities_geo_simple.json`(통계청 2013, Apache-2.0)을 이름만 남기고 줄여 `public/geo/seoul-districts.json`(31KB). 5% 단순화라 구 경계 바로 근처(예: 서울시청은 종로구로 판별)는 이웃 구로 나올 수 있음. 직접 고치면 되므로 그대로 둠
 - 개인정보처리방침의 문의처는 `NEXT_PUBLIC_CONTACT_EMAIL`이 있으면 그 주소, 없으면 GitHub 프로필 링크
 - 남은 일: 11단계 Vercel 배포, 12단계 수집 워크플로에 갱신 호출 추가

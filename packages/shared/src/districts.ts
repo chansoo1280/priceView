@@ -70,3 +70,5 @@ export const CATEGORIES = [
   { key: "grocery", name: "쌀·가공식품" },
   { key: "household", name: "생활용품" },
 ] as const;
+
+export type CategoryKey = (typeof CATEGORIES)[number]["key"];
