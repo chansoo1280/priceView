@@ -157,6 +157,8 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 
 ## 4. 기존 디자인 이전 (SCSS → CSS Modules)
 
+> 2026-12-03: 이후 Tailwind CSS v4로 전환했어요. 토큰은 `app/globals.css`의 `@theme`에 있고, 아래 Sass 관련 내용은 당시 기록이에요 (`docs/refactoring-report.md` P9).
+
 ### 4-1. 스타일 기반
 - `sass` 의존성 추가, `apps/web/styles/_tokens.scss`에 기존 값을 변수로 옮김
   - 배경 `#e4e6e9`, 헤더·탭 배경 `#ecedef`, 본문 글자 `#4b4b4b`, 오름 `#f12222`, 내림 `#2259f1`, 선택 탭 `#000`/`#fff`, 테두리 `#d0d9e4`

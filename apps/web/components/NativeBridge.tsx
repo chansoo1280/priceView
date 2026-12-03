@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { DISTRICTS } from "@/lib/districts";
 import { isNativeApp, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/lib/native";
 import { KEYS, readStored, writeStored } from "@/lib/storage";
-import s from "./NativeBridge.module.scss";
 
 /** How long the "press again" window stays open (android-e2e-plan 1-4). */
 const EXIT_WINDOW_MS = 2000;
@@ -73,7 +72,11 @@ export function NativeBridge() {
 
   if (!toast) return null;
   return (
-    <div className={s.toast} role="status">
+    // Both sit above the navigation/gesture bar (safe area, android-e2e-plan 1-3).
+    <div
+      className="pointer-events-none fixed bottom-[calc(72px+var(--sab))] left-1/2 z-101 max-w-[calc(100%-40px)] -translate-x-1/2 rounded-pill bg-black/80 px-5 py-3 text-15 font-semibold whitespace-nowrap text-on-active shadow-toast"
+      role="status"
+    >
       한 번 더 누르면 종료됩니다
     </div>
   );
@@ -97,7 +100,10 @@ export function ConnectionBanner() {
   }, []);
   if (!offline) return null;
   return (
-    <div className={s.banner} role="alert">
+    <div
+      className="fixed bottom-0 left-1/2 z-100 w-full max-w-app -translate-x-1/2 bg-ink px-5 pt-3 pb-[calc(12px+var(--sab))] text-center text-15 font-semibold text-on-active"
+      role="alert"
+    >
       인터넷 연결이 끊겼어요
     </div>
   );

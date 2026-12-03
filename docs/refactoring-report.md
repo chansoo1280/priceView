@@ -21,7 +21,7 @@
 
 - 데이터를 읽고 화면 뼈대를 만드는 부분은 서버에서 한 번만 실행됩니다(방문자마다 DB에 접속하지 않음).
 - 탭 전환, 즐겨찾기, 위치 찾기, 그래프처럼 손으로 만지는 부분만 브라우저에서 실행됩니다.
-- 스타일은 화면 조각마다 전용 스타일 파일을 하나씩 두고, 색·모서리 같은 공통 값은 한 파일(`_tokens.scss`)에 모아 둡니다.
+- 스타일은 Tailwind CSS 클래스로 각 화면 조각 코드 안에 바로 적고, 색·글자 크기·모서리·그림자 같은 공통 값은 한 파일(`app/globals.css`의 `@theme`)에 모아 둡니다. (2026-12-03 전환, 이전에는 조각마다 Sass 스타일 파일)
 
 **손볼 곳 (중요한 순서)**
 
@@ -32,10 +32,10 @@
 | 3 | ~~웹의 데이터 조회 파일(`queries.ts`, 437줄) 나누기~~ (적용함, `lib/data/`, `lib/compute.ts`) | 한 파일에 DB 연결·계산·화면용 가공이 섞여 있어 테스트와 수정이 어렵습니다 | 중간 |
 | 4 | ~~수집기와 웹이 각자 가진 자치구 목록·날짜 계산을 공용으로~~ (적용함, `packages/shared`. 분류 CHECK 제약은 남음) | 같은 내용을 두 번 적어 두어, 한쪽만 고치면 어긋납니다 | 중간 |
 | 5 | 품목군(아이콘 묶음) 데이터를 "수동 SQL"에서 "정식 초기 데이터"로 | DB를 새로 만들 때 빠뜨리기 쉽습니다 | 중간 |
-| 6 | 컴포넌트 정리(위치 찾기 중복, 그래프 색 하드코딩 등). 중복 정리는 적용함, 스타일 항목은 P9로 | 디자인을 바꿀 때 한곳만 고치면 되도록 | 작음 |
+| 6 | ~~컴포넌트 정리(위치 찾기 중복, 그래프 색 하드코딩 등)~~ (적용함, 스타일 항목은 P9에서) | 디자인을 바꿀 때 한곳만 고치면 되도록 | 작음 |
 | 7 | ~~옛 서버 배포 파일(`Jenkinsfile`, `.dockerignore`) 정리~~ (적용함, `legacy/`로 이동) | 더 이상 쓰지 않는데 저장소 맨 위에 남아 있습니다 | 아주 작음 |
 | 8 | ~~평균표(주·월 집계)에도 보존 기간 정하기~~ (적용함) | 주 18개월, 월 36개월로 정해 이 브랜치에 반영 | 작음 |
-| 9 | 스타일을 Tailwind CSS로 전환 (적용 예정, 2026-12-03 결정) | 스타일 파일 21개를 화면 코드 안의 클래스로 옮겨, 색·간격을 한 체계로 관리하고 그래프 색도 같은 값을 쓰게 합니다 | 중간~큼 |
+| 9 | ~~스타일을 Tailwind CSS로 전환~~ (적용함, 2026-12-03) | 스타일 파일 21개를 화면 코드 안의 클래스로 옮겨, 색·간격을 한 체계로 관리하고 그래프 색도 같은 값을 쓰게 합니다 | 중간~큼 |
 | 10 | ~~수집 실패 알림~~ (적용함) | 주간 수집이 실패하거나 0건이면 GitHub 이슈가 열려 앱 알림·이메일로 옵니다 | 작음 |
 
 1~2는 한 번에 반나절 정도, 3~5는 각각 하루 안팎으로 예상합니다. 화면 모습과 데이터 결과는 바뀌지 않아야 하며, 기존 E2E 테스트가 그 안전망입니다.
@@ -129,9 +129,9 @@ app/                      라우트(서버 컴포넌트). 데이터 조회 + 화
   [gu]/[group]/page.tsx   품목군 화면
   items/[itemId]/districts/page.tsx  품목 구별 비교
   settings, privacy, api/revalidate
-components/               22개 컴포넌트가 한 폴더에 평평하게. 컴포넌트마다 같은 이름의 .module.scss
+components/               컴포넌트가 한 폴더에 평평하게. 스타일은 Tailwind 클래스로 컴포넌트 안에
 lib/                      data/(서버 전용 조회), compute·rules·types·format·districts(공용), storage·location·native(브라우저 전용)
-styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 loadPaths로 어디서나 @use "tokens"
+app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크기·모서리·그림자), 기본 스타일
 ```
 
 ### 3-2. 서버/클라이언트 경계
@@ -150,9 +150,10 @@ styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 l
 
 ### 3-3. 스타일
 
-- CSS Modules + Sass. 컴포넌트마다 1:1 파일이라 이름 충돌이 없습니다. (Tailwind CSS로 전환 예정, 4장 P9)
-- 공통 값은 `_tokens.scss`의 Sass 변수와 mixin(`raised`, `bar-shadow` 등).
-- 예외: `MainHeader.module.scss`, `SettingList.module.scss`는 짝이 되는 컴포넌트 없이 페이지가 직접 가져다 씁니다. `PriceChart`는 Recharts 특성상 색을 TS 상수와 인라인 스타일로 직접 적고 있습니다.
+- **Tailwind CSS v4** (2026-12-03 전환, 4장 P9). 스타일 파일 없이 `className`에 유틸리티 클래스를 씁니다.
+- 공통 값은 `app/globals.css`의 `@theme` 하나뿐입니다. 기본 색상표와 글자 크기표는 지우고 이 프로젝트 값만 남겼습니다. 예: `text-ink`, `bg-surface`, `text-up`/`text-down`, `text-13`(13px), `rounded-card`, `shadow-raised`.
+- 조건부 클래스는 `lib/cx.ts`의 `cx()`로 합칩니다. 설정 화면 목록처럼 여러 곳에서 쓰는 클래스 묶음은 `components/settingList.ts`에 둡니다.
+- 그래프(`PriceChart`)는 `var(--color-chart-line)`처럼 같은 토큰을 SVG 속성으로 읽습니다(`@theme static`).
 
 ---
 
@@ -252,12 +253,18 @@ styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 l
 - **예상 크기**: 원본 약 85MB + 주 집계 약 53MB + 월 집계 몇 MB로 약 150MB 안팎에서 멈춥니다(무료 0.5GB의 30% 정도).
 - **주의**: 지운 집계는 원본도 없어서 되살릴 수 없습니다. 첫 실행 때 2023-12 이전 월 집계(과거 CSV 연도분)와 2025-06 이전 주 집계가 지워집니다.
 
-### P9. Tailwind CSS 전환 (적용 예정, 2026-12-03 결정)
+### P9. Tailwind CSS 전환 (적용함, 2026-12-03)
+
+> 적용: Tailwind CSS 4.3(`tailwindcss`, `@tailwindcss/postcss`, `postcss.config.mjs`). `app/globals.scss` → `app/globals.css`(`@theme` 토큰, 기본 스타일), 스타일 파일 21개와 `styles/_tokens.scss`, `sass` 의존성 삭제. 글자 크기는 `text-13`처럼 px 이름의 토큰으로 두어 줄 간격을 바꾸지 않았습니다(Tailwind 기본 `text-sm` 등은 줄 간격까지 바꿈).
+>
+> 확인: 가짜 DB로 전환 전후를 같은 조건에서 13개 화면(시작, 홈, 즐겨찾기 탭, 검색, 품목군, 그래프 툴팁, 대형마트 탭, 서울 전체 품목군, 구별 비교, 설정, 크레딧 팝업, 개인정보처리방침, 오프라인 배너) 캡처해 비교했습니다. 12개는 픽셀까지 같고, 구별 비교는 그림자 경계 몇 픽셀이 밝기 2/255 차이였습니다. 웹 E2E 43개도 모두 통과했습니다.
+>
+> 옮기면서 맞춘 점: Tailwind의 기본 리셋(Preflight)은 제목을 보통 굵기로, 이미지를 `height: auto`로, 모든 요소의 여백을 0으로 만듭니다. 그래서 제목 굵기는 기본 스타일에서 되돌렸고, 로고 높이는 `h-11`로 고정했으며, 크레딧 팝업은 가운데 정렬(`m-auto`)을 직접 줬습니다.
 
 renewal-plan 3-2에서 "후속 검토"로 남겼던 항목을 적용하기로 했습니다.
 
 - **현재**: CSS Modules + Sass. 스타일 파일 21개(약 850줄), 공통 값은 `styles/_tokens.scss`의 Sass 변수·mixin, 전역은 `app/globals.scss`. `next.config.ts`의 `sassOptions.loadPaths`로 `@use "tokens"`.
-- **대상 버전**: Tailwind CSS v4 계열(현재 4.2대). Next.js에서는 `tailwindcss` + `@tailwindcss/postcss`와 `postcss.config.mjs`만 추가하면 되고, 설정은 CSS 안의 `@theme`에 씁니다(`tailwind.config.js` 불필요).
+- **대상 버전**: Tailwind CSS v4 계열(전환 시점 4.3). Next.js에서는 `tailwindcss` + `@tailwindcss/postcss`와 `postcss.config.mjs`만 추가하면 되고, 설정은 CSS 안의 `@theme`에 씁니다(`tailwind.config.js` 불필요).
 - **알아 둘 제약**: v4는 Sass와 함께 쓰는 것을 지원하지 않습니다. 같은 파일에서 `@use`와 Tailwind를 섞을 수 없으므로, 전환 기간에는 Tailwind 쪽 CSS는 `.css`, 남은 모듈은 `.module.scss`로 나란히 두고 마지막에 `sass`를 제거합니다. CSS Module 안에서 `@apply`를 쓰려면 파일마다 `@reference`가 필요해서, 모듈에 `@apply`를 쓰기보다 컴포넌트의 `className`으로 옮기는 쪽을 기본으로 합니다.
 - **진행 순서**
   1. **기반**: `app/globals.scss` → `app/globals.css`로 바꾸고 `@import "tailwindcss";` 추가. `_tokens.scss`의 값을 `@theme`로 옮김(예: `--color-bg`, `--color-surface`, `--color-up`, `--color-down`, `--radius-card`). 기존 리셋은 Tailwind Preflight와 겹치는 부분만 정리. `raised`·`raised-strong`·`bar-shadow` mixin은 `@utility raised { ... }`처럼 사용자 유틸리티로.
@@ -290,9 +297,8 @@ renewal-plan 3-2에서 "후속 검토"로 남겼던 항목을 적용하기로 �
 
 ## 5. 진행 순서 제안
 
-이미 적용: P1, P2, P3, P4(제약 제외), P6(중복 정리), P7, P8, P10.
+이미 적용: P1, P2, P3, P4(제약 제외), P6, P7, P8, P9, P10.
 
-1. **P9** Tailwind 전환: 기반 PR 1개 + 컴포넌트 묶음 PR 몇 개. P6의 스타일 항목도 함께
-2. **P5**와 분류 CHECK 제약: 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
+1. **P5**와 분류 CHECK 제약: 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
 
 각 PR은 기존 흐름대로 작업 브랜치 → `develop` → `master`로 올립니다.

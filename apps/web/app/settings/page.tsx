@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
 import { CreditsItem } from "@/components/CreditsItem";
 import { Header } from "@/components/Header";
-import s from "@/components/SettingList.module.scss";
+import { settingList as s } from "@/components/settingList";
 
 export const metadata: Metadata = { title: "설정" };
 

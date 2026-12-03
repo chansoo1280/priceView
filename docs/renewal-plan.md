@@ -129,7 +129,7 @@
 - 기존 `style.scss`의 색상, 간격, 폰트 등을 SCSS 변수로 그대로 가져와 기본 디자인 유지
 - 빌드 시점에 CSS가 만들어져 서버 컴포넌트와 잘 맞음
 - styled-components는 사용하지 않음 (서버 컴포넌트 미지원, 유지보수 모드)
-- 후속 과제: Tailwind CSS(v4)로 전환하기로 결정(2026-12-03). 진행 계획은 `docs/refactoring-report.md` P9
+- 이후 Tailwind CSS(v4)로 전환함(2026-12-03). 내용은 `docs/refactoring-report.md` P9
 
 ### 3-3. 상태 관리 (기본값으로 정함)
 - Redux, redux-persist 등은 사용하지 않음. 데이터는 서버 컴포넌트에서 받고, 선택값(자치구, 품목 등)은 URL 쿼리, 사용자 설정은 localStorage로 관리
@@ -252,7 +252,7 @@
 | 2-2 | 코드 구성 | TypeScript 모노레포 (apps/web, jobs/collector, packages/db), pnpm | 2026-12-03 결정 |
 | 2-3 | DB 접근 도구 | Drizzle ORM | 2026-12-03 결정, TypeORM/Prisma 제외 |
 | 3-1 | 렌더링 | App Router + 정적 생성, 수집 후 on-demand revalidate | 2026-12-03 결정, 무한 조합 조회만 동적 |
-| 3-2 | 스타일 | SCSS → CSS Modules, styled-components 제거 | 2026-12-03 결정, 이후 Tailwind CSS 전환 결정(refactoring-report P9) |
+| 3-2 | 스타일 | SCSS → CSS Modules, styled-components 제거 | 2026-12-03 결정, 이후 Tailwind CSS로 전환(refactoring-report P9) |
 | 3-4 | 그래프 | Recharts (c3/d3 제거) | 2026-12-03 결정 |
 | 3-5 | 광고 | AdMob 제거 | 2026-12-03 결정, Vercel Hobby 비상업 조건 |
 | 3-6 | 안드로이드 앱 | Capacitor | 2026-12-03 결정 |
@@ -263,7 +263,7 @@
 
 ## 후속 과제
 
-- Tailwind CSS 전환 (3-2, 계획: refactoring-report P9)
+- ~~Tailwind CSS 전환~~ (3-2, 2026-12-03 완료: refactoring-report P9)
 - Play 개발자 계정 재등록 (등록비 25달러, 본인 인증) (3-9)
 - ~~새 패키지명 확정~~ (`io.github.chansoo1280.priceview`), 새 서명 키 생성 및 보관 (3-9)
 - 비공개 테스트 테스터 12명 모집, 14일 테스트 후 프로덕션 신청 (3-9)

@@ -3,8 +3,14 @@ import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip
 import { formatWon, monthLabel } from "@/lib/format";
 import type { MonthPoint } from "@/lib/types";
 
-const INK = "#2c3e50";
-const SEOUL = "#a9b1ba";
+// Theme colours from app/globals.css (`@theme static`), read by the SVG attributes.
+const LINE = "var(--color-chart-line)";
+const SEOUL = "var(--color-chart-seoul)";
+const GRID = "var(--color-chart-grid)";
+const CURSOR = "var(--color-chart-cursor)";
+const LABEL = "var(--color-chart-label)";
+const TEXT = "var(--color-ink)";
+const DOT_FILL = "var(--color-white)";
 
 type Row = { label: string; month: string; price: number | null; seoul: number | null };
 
@@ -35,19 +41,19 @@ export default function PriceChart({
   return (
     <ResponsiveContainer width="100%" height={200}>
       <LineChart data={data} margin={{ top: 20, right: 52, bottom: 4, left: 16 }}>
-        <CartesianGrid vertical={false} stroke="#d6d9de" />
+        <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis
           dataKey="label"
           ticks={ticks}
           interval={0}
           axisLine={false}
           tickLine={false}
-          tick={{ fontSize: 12, fill: "#4b4b4b" }}
+          tick={{ fontSize: 12, fill: TEXT }}
         />
         <YAxis hide domain={["dataMin - 100", "dataMax + 100"]} />
         <Tooltip
           position={{ y: 0 }}
-          cursor={{ stroke: "#9aa3ad", strokeDasharray: "3 3" }}
+          cursor={{ stroke: CURSOR, strokeDasharray: "3 3" }}
           isAnimationActive={false}
           content={({ active, label }) => {
             // Look the month up by label: Recharts sends no payload for a month with no values,
@@ -55,21 +61,11 @@ export default function PriceChart({
             const row = data.find((d) => d.label === label);
             if (!active || !row) return null;
             return (
-              <div
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 10,
-                  background: "#fff",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
-                  fontSize: 13,
-                  lineHeight: 1.5,
-                  color: "#4b4b4b",
-                }}
-              >
+              <div className="rounded-badge bg-white px-2.5 py-1.5 text-13 leading-normal text-ink shadow-tooltip">
                 <strong>{row.label}</strong>{" "}
                 {row.price === null ? "조사 없음" : `${formatWon(row.price)}원`}
                 {seoul && row.seoul !== null && (
-                  <div style={{ color: "#7a7a7a" }}>서울 전체 {formatWon(row.seoul)}원</div>
+                  <div className="text-muted">서울 전체 {formatWon(row.seoul)}원</div>
                 )}
               </div>
             );
@@ -90,11 +86,11 @@ export default function PriceChart({
         <Line
           type="monotone"
           dataKey="price"
-          stroke={INK}
+          stroke={LINE}
           strokeWidth={3}
           connectNulls={false}
           isAnimationActive={false}
-          activeDot={{ r: 6, fill: INK, stroke: "#fff", strokeWidth: 2 }}
+          activeDot={{ r: 6, fill: LINE, stroke: DOT_FILL, strokeWidth: 2 }}
           dot={(props: { cx?: number; cy?: number; index?: number; payload?: Row }) => {
             // Months without a price get no dot (Recharts would place it off the chart).
             if (props.payload?.price === null || props.cy === undefined || Number.isNaN(props.cy))
@@ -106,9 +102,9 @@ export default function PriceChart({
                 cx={props.cx}
                 cy={props.cy}
                 r={3}
-                stroke={INK}
+                stroke={LINE}
                 strokeWidth={2}
-                fill={hollow ? "#fff" : INK}
+                fill={hollow ? DOT_FILL : LINE}
               />
             );
           }}
@@ -122,7 +118,7 @@ export default function PriceChart({
                 return null;
               return (
                 // Right of the last point, clear of the line.
-                <text x={x + 8} y={y + 4} textAnchor="start" fontSize={12} fontWeight={700} fill="#9f2c2c">
+                <text x={x + 8} y={y + 4} textAnchor="start" fontSize={12} fontWeight={700} fill={LABEL}>
                   {formatWon(value)}
                 </text>
               );
