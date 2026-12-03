@@ -1,0 +1,90 @@
+import type { PoolDb } from "@priceview/db";
+import { sql, type SQL } from "drizzle-orm";
+
+/**
+ * A price is an outlier when it is more than OUTLIER_RATIO times above or below the
+ * median of the same item in the same month (all markets), given at least
+ * OUTLIER_MIN_SAMPLES prices. Typical cause: a typo (3500 -> 35000) or a wrong unit.
+ * Outliers stay in `prices` (flag = 'outlier') and are left out of aggregates.
+ */
+export const OUTLIER_RATIO = 5;
+export const OUTLIER_MIN_SAMPLES = 5;
+/** Weekly aggregates only from here: before 2025 the source holds one survey per month. */
+export const WEEKLY_FROM = "2025-01-01";
+
+/** Months are YYYY-MM, inclusive. */
+export async function flagOutliers(db: PoolDb, fromMonth: string, toMonth: string) {
+  const from = `${fromMonth}-01`;
+  const to = sql`(date ${`${toMonth}-01`} + interval '1 month')`;
+  const res = await db.execute(sql`
+    with med as (
+      select item_id, date_trunc('month', survey_date)::date as month,
+             percentile_cont(0.5) within group (order by price) as median, count(*) as n
+      from prices
+      where survey_date >= ${from}::date and survey_date < ${to}
+        and (flag is null or flag = 'outlier')
+      group by 1, 2
+    )
+    update prices p
+    set flag = case
+          when m.n >= ${OUTLIER_MIN_SAMPLES}
+           and (p.price > m.median * ${OUTLIER_RATIO} or p.price * ${OUTLIER_RATIO} < m.median)
+          then 'outlier'::price_flag
+          else null end
+    from med m
+    where p.item_id = m.item_id
+      and date_trunc('month', p.survey_date)::date = m.month
+      and (p.flag is null or p.flag = 'outlier')
+      and p.survey_date >= ${from}::date and p.survey_date < ${to}
+    returning p.flag
+  `);
+  return res.rows.filter((r) => r.flag === "outlier").length;
+}
+
+/** Rebuild monthly and weekly aggregates for the given month range in one transaction. */
+export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth: string) {
+  const from = `${fromMonth}-01`;
+  const to = sql`(date ${`${toMonth}-01`} + interval '1 month')`;
+  // Whole weeks only: widen to the Monday on/before the start and the Sunday on/after the end.
+  const weekFrom = sql`date_trunc('week', ${from > WEEKLY_FROM ? from : WEEKLY_FROM}::date)::date`;
+  const weekTo = sql`(date_trunc('week', ${to} - interval '1 day') + interval '7 days')::date`;
+
+  // Base set: unflagged prices of visible items, with each market's district and type.
+  const base = (start: SQL, end: SQL) => sql`
+    select p.item_id, p.survey_date, p.price, m.district_id, m.market_type_id
+    from prices p
+    join markets m on m.id = p.market_id
+    join items i on i.id = p.item_id
+    where p.flag is null and not i.hidden
+      and p.survey_date >= ${start} and p.survey_date < ${end}`;
+
+  // Every combination of "all" / per district / per market type.
+  const sets = (period: string) => sql.raw(`grouping sets (
+      (item_id, ${period}),
+      (item_id, ${period}, district_id),
+      (item_id, ${period}, market_type_id),
+      (item_id, ${period}, district_id, market_type_id))
+    -- a market without district/type would otherwise collide with the "all" row
+    having not (grouping(district_id) = 0 and district_id is null)
+       and not (grouping(market_type_id) = 0 and market_type_id is null)`);
+
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`delete from agg_monthly_prices where month >= ${from}::date and month < ${to}`);
+    await tx.execute(sql`
+      insert into agg_monthly_prices
+        (item_id, month, district_id, market_type_id, avg_price, min_price, max_price, sample_count)
+      select item_id, month, district_id, market_type_id,
+             round(avg(price), 2), min(price), max(price), count(*)
+      from (select *, date_trunc('month', survey_date)::date as month from (${base(sql`${from}::date`, to)}) b) x
+      group by ${sets("month")}`);
+
+    await tx.execute(sql`delete from agg_weekly_prices where week >= ${weekFrom} and week < ${weekTo}`);
+    await tx.execute(sql`
+      insert into agg_weekly_prices
+        (item_id, week, district_id, market_type_id, avg_price, min_price, max_price, sample_count)
+      select item_id, week, district_id, market_type_id,
+             round(avg(price), 2), min(price), max(price), count(*)
+      from (select *, date_trunc('week', survey_date)::date as week from (${base(weekFrom, weekTo)}) b) x
+      group by ${sets("week")}`);
+  });
+}
