@@ -1,0 +1,68 @@
+name: Check Seoul open API reachability
+
+# Step 1 of docs/renewal-plan.md: can a GitHub-hosted runner reach the Seoul open API?
+# workflow_dispatch only shows up once this file is on the default branch,
+# so it also runs on pushes to develop that touch this file.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - .github/workflows/check-seoul-api.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The key is stored as a secret of the "API_KEY" environment, not as a repository secret.
+    environment: API_KEY
+    steps:
+      - name: Runner info
+        run: |
+          echo "Runner public IP: $(curl -s --max-time 10 https://api.ipify.org || echo unknown)"
+
+      - name: DNS and TCP probe (no key involved)
+        run: |
+          getent hosts openapi.seoul.go.kr || echo "DNS lookup failed"
+          if timeout 10 bash -c 'exec 3<>/dev/tcp/openapi.seoul.go.kr/8088'; then
+            echo "TCP 8088: open"
+          else
+            echo "TCP 8088: failed or timed out"
+          fi
+
+      - name: Call ListNecessariesPricesService (OA-1170)
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          set +x
+          if [ -z "$API_KEY" ]; then
+            echo "::error::API_KEY secret is empty or not available"
+            exit 1
+          fi
+          echo "::add-mask::$API_KEY"
+          url="http://openapi.seoul.go.kr:8088/${API_KEY}/json/ListNecessariesPricesService/1/5/"
+          set +e
+          meta=$(curl -sS -o body.json --max-time 30 \
+            -w '%{http_code} %{time_connect} %{time_total}' "$url" 2>curl_err.txt)
+          rc=$?
+          set -e
+          # curl error text can contain the URL; strip the key just in case
+          sed "s/${API_KEY}/***/g" curl_err.txt || true
+          echo "curl exit code: $rc"
+          read -r status t_connect t_total <<< "$meta"
+          echo "HTTP status: ${status:-none}"
+          echo "Connect time: ${t_connect:-n/a}s, total time: ${t_total:-n/a}s"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::Request failed (curl exit $rc)"
+            exit 1
+          fi
+          root=ListNecessariesPricesService
+          echo "Result code: $(jq -r ".${root}.RESULT.CODE // .RESULT.CODE // \"n/a\"" body.json 2>/dev/null)"
+          echo "Result message: $(jq -r ".${root}.RESULT.MESSAGE // .RESULT.MESSAGE // \"n/a\"" body.json 2>/dev/null)"
+          echo "list_total_count: $(jq -r ".${root}.list_total_count // \"n/a\"" body.json 2>/dev/null)"
+          echo "Rows returned: $(jq -r ".${root}.row | length" body.json 2>/dev/null || echo 0)"
+          echo "First row (sample):"
+          jq -c ".${root}.row[0] // empty" body.json 2>/dev/null || head -c 500 body.json
