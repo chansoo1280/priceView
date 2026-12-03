@@ -49,8 +49,10 @@ export default function PriceChart({
           position={{ y: 0 }}
           cursor={{ stroke: "#9aa3ad", strokeDasharray: "3 3" }}
           isAnimationActive={false}
-          content={({ active, payload }) => {
-            const row = payload?.[0]?.payload as Row | undefined;
+          content={({ active, label }) => {
+            // Look the month up by label: Recharts sends no payload for a month with no values,
+            // and that month should still say "조사 없음".
+            const row = data.find((d) => d.label === label);
             if (!active || !row) return null;
             return (
               <div

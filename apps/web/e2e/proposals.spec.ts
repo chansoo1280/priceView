@@ -61,8 +61,9 @@ test("구 화면 그래프는 12개월이고, 누르면 그 달 값과 서울 �
   const box = (await chart.boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width * 0.3, y);
-  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 5 });
-  await page.mouse.click(box.x + box.width * 0.6, y);
+  // Near the right end: the newest months have data even for seasonal items.
+  await page.mouse.move(box.x + box.width * 0.85, y, { steps: 5 });
+  await page.mouse.click(box.x + box.width * 0.85, y);
   const tip = card.locator(".recharts-tooltip-wrapper");
   await expect(tip).toContainText(/\d+월 ([\d,]+원|조사 없음)/);
   await expect(tip).toContainText("서울 전체");
