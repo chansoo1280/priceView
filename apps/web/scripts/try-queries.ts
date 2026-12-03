@@ -11,3 +11,4 @@ const g = await q.getGroupDetail("mapo", "apple");
 console.log("apple", g?.partialMonth, JSON.stringify(g?.items[0], null, 0));
 const d = await q.getItemByDistricts(g!.items[0]!.id);
 console.log(d?.rows.slice(0, 4).map((r) => `${r.name} ${r.stats.all.price} ${r.stats.all.pct}`));
+export {};
