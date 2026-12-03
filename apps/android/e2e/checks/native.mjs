@@ -166,9 +166,12 @@ async function expectExit(wv) {
     () => false,
   );
   if (!closed) {
-    assert(await wv.evaluate(toastShown).catch(() => false), "app stayed open without the exit toast");
-    console.warn("       second back press landed after the 2s window, pressing again");
-    pressBack();
+    // No toast means the press was taken as the second one and the app is still closing (the
+    // slow CI emulator took over 3s on the offline page, run 47227104583): keep waiting.
+    if (await wv.evaluate(toastShown).catch(() => false)) {
+      console.warn("       second back press landed after the 2s window, pressing again");
+      pressBack();
+    }
     await waitFor(() => !isForeground(), { timeout: 5_000, what: "app to close on the second back press" });
   }
   wv.close();
