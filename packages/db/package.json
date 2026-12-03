@@ -12,7 +12,8 @@
     "migrate": "drizzle-kit migrate",
     "check": "drizzle-kit check",
     "typecheck": "tsc -p .",
-    "tables": "tsx scripts/list-tables.ts"
+    "tables": "tsx scripts/list-tables.ts",
+    "sql": "tsx scripts/run-sql.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

@@ -141,3 +141,9 @@ test("fillMarketNames borrows an unambiguous name for the same number and distri
   assert.equal(rows[1]!.marketName, "인왕시장");
   assert.equal(rows[2]!.marketName, "");
 });
+
+test("retentionStart keeps 15 whole months before the current month", async () => {
+  const { retentionStart } = await import("../src/aggregate.ts");
+  assert.equal(retentionStart("2026-12-03"), "2025-09-01");
+  assert.equal(retentionStart("2026-03-31"), "2024-12-01");
+});

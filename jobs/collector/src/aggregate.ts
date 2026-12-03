@@ -15,7 +15,7 @@ export const WEEKLY_FROM = "2025-01-01";
 /** Months are YYYY-MM, inclusive. */
 export async function flagOutliers(db: PoolDb, fromMonth: string, toMonth: string) {
   const from = `${fromMonth}-01`;
-  const to = sql`(date ${`${toMonth}-01`} + interval '1 month')`;
+  const to = sql`(${`${toMonth}-01`}::date + interval '1 month')`;
   const res = await db.execute(sql`
     with med as (
       select item_id, date_trunc('month', survey_date)::date as month,
@@ -41,10 +41,33 @@ export async function flagOutliers(db: PoolDb, fromMonth: string, toMonth: strin
   return res.rows.filter((r) => r.flag === "outlier").length;
 }
 
-/** Rebuild monthly and weekly aggregates for the given month range in one transaction. */
-export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth: string) {
+/**
+ * Raw prices are kept for RETENTION_MONTHS whole months before the current (KST) month;
+ * aggregates are kept forever. With today = 2026-12-03 the cutoff is 2025-09-01.
+ */
+export const RETENTION_MONTHS = 15;
+
+export function retentionStart(todayKst: string): string {
+  const [y, m] = todayKst.split("-").map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 - RETENTION_MONTHS, 1));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Delete raw prices older than the retention start. Aggregates are not touched. */
+export async function pruneRawPrices(db: PoolDb, retainFrom: string) {
+  const res = await db.execute(sql`delete from prices where survey_date < ${retainFrom}::date`);
+  return res.rowCount ?? 0;
+}
+
+/**
+ * Rebuild monthly and weekly aggregates for the given month range in one transaction.
+ * Only periods that still have raw prices are rebuilt, so months whose raw rows were
+ * pruned keep their stored aggregates. A week cut in two by the retention start is
+ * skipped once the older half has been pruned.
+ */
+export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth: string, retainFrom: string) {
   const from = `${fromMonth}-01`;
-  const to = sql`(date ${`${toMonth}-01`} + interval '1 month')`;
+  const to = sql`(${`${toMonth}-01`}::date + interval '1 month')`;
   // Whole weeks only: widen to the Monday on/before the start and the Sunday on/after the end.
   const weekFrom = sql`date_trunc('week', ${from > WEEKLY_FROM ? from : WEEKLY_FROM}::date)::date`;
   const weekTo = sql`(date_trunc('week', ${to} - interval '1 day') + interval '7 days')::date`;
@@ -68,8 +91,19 @@ export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth
     having not (grouping(district_id) = 0 and district_id is null)
        and not (grouping(market_type_id) = 0 and market_type_id is null)`);
 
+  const monthTargets = sql`
+    select distinct date_trunc('month', survey_date)::date from prices
+    where survey_date >= ${from}::date and survey_date < ${to}`;
+  const pruned = (
+    await db.execute(sql`select not exists (select 1 from prices where survey_date < ${retainFrom}::date) as pruned`)
+  ).rows[0]?.pruned === true;
+  const weekTargets = sql`
+    select distinct date_trunc('week', survey_date)::date as week from prices
+    where survey_date >= ${weekFrom} and survey_date < ${weekTo}
+      and not (${pruned} and date_trunc('week', survey_date) < ${retainFrom}::date)`;
+
   await db.transaction(async (tx) => {
-    await tx.execute(sql`delete from agg_monthly_prices where month >= ${from}::date and month < ${to}`);
+    await tx.execute(sql`delete from agg_monthly_prices where month in (${monthTargets})`);
     await tx.execute(sql`
       insert into agg_monthly_prices
         (item_id, month, district_id, market_type_id, avg_price, min_price, max_price, sample_count)
@@ -78,13 +112,14 @@ export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth
       from (select *, date_trunc('month', survey_date)::date as month from (${base(sql`${from}::date`, to)}) b) x
       group by ${sets("month")}`);
 
-    await tx.execute(sql`delete from agg_weekly_prices where week >= ${weekFrom} and week < ${weekTo}`);
+    await tx.execute(sql`delete from agg_weekly_prices where week in (${weekTargets})`);
     await tx.execute(sql`
       insert into agg_weekly_prices
         (item_id, week, district_id, market_type_id, avg_price, min_price, max_price, sample_count)
       select item_id, week, district_id, market_type_id,
              round(avg(price), 2), min(price), max(price), count(*)
       from (select *, date_trunc('week', survey_date)::date as week from (${base(weekFrom, weekTo)}) b) x
+      where week in (${weekTargets})
       group by ${sets("week")}`);
   });
 }
