@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
+import { CreditsItem } from "@/components/CreditsItem";
 import { Header } from "@/components/Header";
 import s from "@/components/SettingList.module.scss";
 
@@ -37,16 +38,7 @@ export default function SettingsPage() {
               갱신 주기
               <span className={s.value}>매주 수요일</span>
             </li>
-            <li className={s.item}>
-              개발
-              <a className={s.value} href="https://github.com/chansoo1280" target="_blank" rel="noreferrer">
-                김찬수
-              </a>
-            </li>
-            <li className={s.item}>
-              디자인
-              <span className={s.value}>박진구</span>
-            </li>
+            <CreditsItem />
           </ul>
         </section>
         <section className={s.section}>
