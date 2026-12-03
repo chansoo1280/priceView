@@ -1,0 +1,35 @@
+@use "tokens" as *;
+
+// Both sit above the navigation/gesture bar (safe area, android-e2e-plan 1-3).
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(72px + var(--sab));
+  z-index: 101;
+  transform: translateX(-50%);
+  max-width: calc(100% - 40px);
+  padding: 12px 20px;
+  border-radius: $radius-pill;
+  background: rgba(0, 0, 0, 0.8);
+  color: $active-text;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.24);
+}
+.banner {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 100;
+  width: 100%;
+  max-width: $max-width;
+  transform: translateX(-50%);
+  padding: 12px 20px calc(12px + var(--sab));
+  background: $text;
+  color: $active-text;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}

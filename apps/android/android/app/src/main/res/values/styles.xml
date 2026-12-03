@@ -12,6 +12,10 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Behind the system bars when the WebView can't draw there (WebView < 140 gets
+             native padding instead): the web header colour, with dark bar icons. -->
+        <item name="android:windowBackground">@color/system_bars</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <!-- Launch screen: app icon on the icon green (Android 12+ SplashScreen API, compat below) -->

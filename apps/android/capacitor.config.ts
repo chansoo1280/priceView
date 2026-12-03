@@ -13,8 +13,19 @@ const config: CapacitorConfig = {
     errorPath: "offline.html",
     androidScheme: "https",
   },
+  // Web page background, shown instead of white until the remote page paints (android-e2e-plan 1-5).
+  backgroundColor: "#e4e6e9",
   android: {
     allowMixedContent: false,
+  },
+  plugins: {
+    // Edge-to-edge (android-e2e-plan 1-3): the web pads itself with --safe-area-inset-*
+    // and paints its header colour behind the status bar. LIGHT = dark icons on a light bar.
+    SystemBars: {
+      insetsHandling: "css",
+      initialViewportFitValueHint: "cover",
+      style: "LIGHT",
+    },
   },
 };
 
