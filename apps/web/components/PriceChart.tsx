@@ -1,28 +1,97 @@
 "use client";
-import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatWon, monthLabel } from "@/lib/format";
 import type { MonthPoint } from "@/lib/queries";
 
+const INK = "#2c3e50";
+const SEOUL = "#a9b1ba";
+
+type Row = { label: string; month: string; price: number | null; seoul: number | null };
+
 /**
- * 6-month line (docs/web-plan.md 3): thick line, last value in bold, no tooltip, no y axis.
+ * 12-month line (feature-proposals 3-3). Too narrow on a phone for a price on every point,
+ * so only the last month is labelled, months are named every 3rd, and a tap shows that
+ * month's value. On district pages the Seoul-wide average is a light second line.
  * A month still being collected gets a hollow dot.
  */
-export default function PriceChart({ points, partialMonth }: { points: MonthPoint[]; partialMonth: string | null }) {
-  const data = points.map((p) => ({ label: monthLabel(p.month), month: p.month, price: p.price }));
+export default function PriceChart({
+  points,
+  seoul,
+  partialMonth,
+}: {
+  points: MonthPoint[];
+  seoul: MonthPoint[] | null;
+  partialMonth: string | null;
+}) {
+  const data: Row[] = points.map((p, i) => ({
+    label: monthLabel(p.month),
+    month: p.month,
+    price: p.price,
+    seoul: seoul?.[i]?.price ?? null,
+  }));
   const lastIndex = data.findLastIndex((d) => d.price !== null);
+  // Name every 3rd month, counted back from the last so the newest month is always named.
+  const ticks = data.filter((_, i) => (data.length - 1 - i) % 3 === 0).map((d) => d.label);
   return (
     <ResponsiveContainer width="100%" height={200}>
-      <LineChart data={data} margin={{ top: 28, right: 28, bottom: 4, left: 28 }}>
+      <LineChart data={data} margin={{ top: 28, right: 32, bottom: 4, left: 16 }}>
         <CartesianGrid vertical={false} stroke="#d6d9de" />
-        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#4b4b4b" }} />
+        <XAxis
+          dataKey="label"
+          ticks={ticks}
+          interval={0}
+          axisLine={false}
+          tickLine={false}
+          tick={{ fontSize: 12, fill: "#4b4b4b" }}
+        />
         <YAxis hide domain={["dataMin - 100", "dataMax + 100"]} />
+        <Tooltip
+          cursor={{ stroke: "#9aa3ad", strokeDasharray: "3 3" }}
+          isAnimationActive={false}
+          content={({ active, payload }) => {
+            const row = payload?.[0]?.payload as Row | undefined;
+            if (!active || !row) return null;
+            return (
+              <div
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: 10,
+                  background: "#fff",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+                  fontSize: 13,
+                  lineHeight: 1.5,
+                  color: "#4b4b4b",
+                }}
+              >
+                <strong>{row.label}</strong>{" "}
+                {row.price === null ? "조사 없음" : `${formatWon(row.price)}원`}
+                {seoul && row.seoul !== null && (
+                  <div style={{ color: "#7a7a7a" }}>서울 전체 {formatWon(row.seoul)}원</div>
+                )}
+              </div>
+            );
+          }}
+        />
+        {seoul && (
+          <Line
+            type="monotone"
+            dataKey="seoul"
+            stroke={SEOUL}
+            strokeWidth={2}
+            dot={false}
+            activeDot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+        )}
         <Line
           type="monotone"
           dataKey="price"
-          stroke="#2c3e50"
+          stroke={INK}
           strokeWidth={3}
           connectNulls={false}
           isAnimationActive={false}
+          activeDot={{ r: 6, fill: INK, stroke: "#fff", strokeWidth: 2 }}
           dot={(props: { cx?: number; cy?: number; index?: number; payload?: { month: string } }) => {
             const hollow = props.payload?.month === partialMonth;
             return (
@@ -30,10 +99,10 @@ export default function PriceChart({ points, partialMonth }: { points: MonthPoin
                 key={props.index}
                 cx={props.cx}
                 cy={props.cy}
-                r={4}
-                stroke="#2c3e50"
+                r={3}
+                stroke={INK}
                 strokeWidth={2}
-                fill={hollow ? "#fff" : "#2c3e50"}
+                fill={hollow ? "#fff" : INK}
               />
             );
           }}
@@ -43,17 +112,10 @@ export default function PriceChart({ points, partialMonth }: { points: MonthPoin
             position="top"
             content={(props) => {
               const { x, y, value, index } = props as { x?: number; y?: number; value?: number; index?: number };
-              if (value === null || value === undefined || x === undefined || y === undefined) return null;
-              const last = index === lastIndex;
+              if (index !== lastIndex || value === null || value === undefined || x === undefined || y === undefined)
+                return null;
               return (
-                <text
-                  x={x}
-                  y={y - 10}
-                  textAnchor="middle"
-                  fontSize={12}
-                  fontWeight={last ? 700 : 400}
-                  fill={last ? "#9f2c2c" : "#4b4b4b"}
-                >
+                <text x={x} y={y - 10} textAnchor="middle" fontSize={12} fontWeight={700} fill="#9f2c2c">
                   {formatWon(value)}
                 </text>
               );

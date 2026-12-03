@@ -4,6 +4,7 @@ import { basisText } from "@/components/BasisLabel";
 import { CategoryBrowser } from "@/components/CategoryBrowser";
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { IconButton } from "@/components/IconButton";
+import { ItemSearch } from "@/components/ItemSearch";
 import h from "@/components/MainHeader.module.scss";
 import { MoversList } from "@/components/MoversList";
 import { RememberDistrict } from "@/components/RememberDistrict";
@@ -30,7 +31,10 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
   const { gu } = await params;
   const district = districtBySlug(gu);
   if (!district) notFound();
-  const [home, basis, { categories }] = await Promise.all([getHome(gu), getBasis(), getCatalog()]);
+  const [home, basis, { categories, groups }] = await Promise.all([getHome(gu), getBasis(), getCatalog()]);
+  const searchItems = groups.flatMap((g) =>
+    g.items.map((i) => ({ id: i.id, name: i.name, groupSlug: g.slug, groupName: g.name })),
+  );
 
   return (
     <>
@@ -41,6 +45,7 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
           <IconButton icon="/icons/setting.svg" label="설정" href="/settings" />
         </div>
         <DistrictPicker current={gu} suffix="" saveAsHome />
+        <ItemSearch gu={gu} items={searchItems} />
         <p className={h.basis}>{basisText(basis)} · 직전 4주 대비</p>
         <p className={h.summary}>
           오른 품목 <span className={h.up}>{home.up}개</span> · 내린 품목 <span className={h.down}>{home.down}개</span>
@@ -48,8 +53,8 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
       </header>
       <main>
         <div className={s.movers}>
-          <MoversList gu={gu} title="많이 내린 품목" movers={home.fallers} />
-          <MoversList gu={gu} title="많이 오른 품목" movers={home.risers} />
+          <MoversList gu={gu} title="지금 싼 품목 · 평소 대비" movers={home.cheap} />
+          <MoversList gu={gu} title="지금 비싼 품목 · 평소 대비" movers={home.pricey} />
         </div>
         <CategoryBrowser
           gu={gu}

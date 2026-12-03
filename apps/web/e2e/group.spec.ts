@@ -21,7 +21,7 @@ test("품목군 카드를 누르면 상세 화면에 가격 카드와 그래프�
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("article .recharts-surface").first()).toBeVisible();
-  await expect(page.getByText(/최근 6개월 월평균/).first()).toBeVisible();
+  await expect(page.getByText(/최근 12개월 월평균/).first()).toBeVisible();
 });
 
 test("시장 유형 탭은 새로고침과 다른 화면에서도 유지된다", async ({ page }) => {

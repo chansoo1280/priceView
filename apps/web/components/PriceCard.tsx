@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatWon } from "@/lib/format";
 import type { MonthPoint, Stat } from "@/lib/queries";
 import { Change } from "./Change";
+import { UsualLine } from "./UsualLine";
 import s from "./PriceCard.module.scss";
 
 const PriceChart = dynamic(() => import("./PriceChart"), {
@@ -16,12 +17,13 @@ type Props = {
   name: string;
   stat: Stat;
   months: MonthPoint[];
+  seoulMonths: MonthPoint[] | null;
   partialMonth: string | null;
   districtsHref: string;
 };
 
-/** One item: 4-week average, change, "구별 가격 보기", 6-month chart when opened (legacy PriceCard). */
-export function PriceCard({ name, stat, months, partialMonth, districtsHref }: Props) {
+/** One item: 4-week average, change, vs usual / last year, "구별 가격 보기", 12-month chart when opened. */
+export function PriceCard({ name, stat, months, seoulMonths, partialMonth, districtsHref }: Props) {
   const [open, setOpen] = useState(false);
   const hasPrice = stat.price !== null;
   const hasMonths = months.some((m) => m.price !== null);
@@ -43,6 +45,7 @@ export function PriceCard({ name, stat, months, partialMonth, districtsHref }: P
                 <span className={s.won}>원</span>
               </strong>
               <Change stat={stat} />
+              <UsualLine stat={stat} />
             </>
           ) : (
             <strong className={s.empty}>조사 없음</strong>
@@ -54,9 +57,9 @@ export function PriceCard({ name, stat, months, partialMonth, districtsHref }: P
       </button>
       {open && (
         <div className={s.chart}>
-          <PriceChart points={months} partialMonth={partialMonth} />
+          <PriceChart points={months} seoul={seoulMonths} partialMonth={partialMonth} />
           <p className={s.chartNote}>
-            최근 6개월 월평균{partialMonth ? " · 이번 달은 집계 중" : ""}
+            최근 12개월 월평균{seoulMonths ? " · 연한 선은 서울 전체" : ""}{partialMonth ? " · 이번 달은 집계 중" : ""} · 누르면 값 표시
           </p>
         </div>
       )}
