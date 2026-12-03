@@ -1,0 +1,252 @@
+# 코드 구조와 리팩토링 보고서
+
+작성일: 2026-12-03 · 기준: `develop` (PR #26~#31 병합 후, 커밋 `0168d9c`)
+이 문서는 코드를 바꾸지 않고 현재 상태를 설명하고, 손볼 곳을 우선순위와 함께 제안합니다.
+
+---
+
+## 0. 요약 (비개발자용)
+
+**한 줄로:** 구조는 단순하고 방향이 맞습니다. 급하게 고칠 위험한 곳은 없고, 앞으로 기능이 늘 때 헷갈리지 않도록 "규칙과 숫자를 한곳에 모으기"와 "자동 검사 추가"를 먼저 하면 좋습니다.
+
+**데이터는 이렇게 흘러갑니다.**
+
+1. 매주 수요일 새벽 4시, GitHub가 수집 프로그램을 돌려 서울시 API에서 최근 4주치 가격을 가져옵니다.
+2. 이상한 행(가격 없음, 날짜 오류 등)은 따로 보관하고, 같은 시장·품목이 이름만 바뀐 경우는 하나로 묶어 DB(Neon)에 저장합니다.
+3. 저장 직후 "월 평균표"와 "주 평균표"를 미리 계산해 둡니다. 화면은 이 표만 읽어서 빠릅니다.
+4. 원본 가격은 15개월치만 남기고 지우며, 평균표는 계속 보관합니다.
+5. 마지막으로 웹사이트에 "새 데이터가 왔다"고 알리면, 각 화면이 다음 방문 때 한 번 새로 만들어져 다음 주까지 그대로 쓰입니다.
+
+**화면(컴포넌트)은 이렇게 나뉩니다.**
+
+- 데이터를 읽고 화면 뼈대를 만드는 부분은 서버에서 한 번만 실행됩니다(방문자마다 DB에 접속하지 않음).
+- 탭 전환, 즐겨찾기, 위치 찾기, 그래프처럼 손으로 만지는 부분만 브라우저에서 실행됩니다.
+- 스타일은 화면 조각마다 전용 스타일 파일을 하나씩 두고, 색·모서리 같은 공통 값은 한 파일(`_tokens.scss`)에 모아 둡니다.
+
+**손볼 곳 (중요한 순서)**
+
+| 순위 | 무엇을 | 왜 | 크기 |
+| --- | --- | --- | --- |
+| 1 | PR마다 타입 검사·단위 테스트 자동 실행 | 지금은 화면 E2E만 돌고, 만들어 둔 수집기 테스트와 타입 검사는 CI에서 안 돕니다 | 작음 |
+| 2 | "4주", "1% 이상이면 오름" 같은 판단 기준을 한 파일로 | 같은 기준이 여러 파일에 흩어져 있어, 하나만 바꾸면 화면끼리 말이 달라질 수 있습니다 | 작음 |
+| 3 | 웹의 데이터 조회 파일(`queries.ts`, 437줄) 나누기 | 한 파일에 DB 연결·계산·화면용 가공이 섞여 있어 테스트와 수정이 어렵습니다 | 중간 |
+| 4 | 수집기와 웹이 각자 가진 자치구 목록·날짜 계산을 공용으로 | 같은 내용을 두 번 적어 두어, 한쪽만 고치면 어긋납니다 | 중간 |
+| 5 | 품목군(아이콘 묶음) 데이터를 "수동 SQL"에서 "정식 초기 데이터"로 | DB를 새로 만들 때 빠뜨리기 쉽습니다 | 중간 |
+| 6 | 컴포넌트 정리(위치 찾기 중복, 그래프 색 하드코딩 등) | 디자인을 바꿀 때 한곳만 고치면 되도록 | 작음 |
+| 7 | 옛 서버 배포 파일(`Jenkinsfile`, `.dockerignore`) 정리 | 더 이상 쓰지 않는데 저장소 맨 위에 남아 있습니다 | 아주 작음 |
+
+1~2는 한 번에 반나절 정도, 3~5는 각각 하루 안팎으로 예상합니다. 화면 모습과 데이터 결과는 바뀌지 않아야 하며, 기존 E2E 테스트가 그 안전망입니다.
+
+---
+
+## 1. 전체 구조
+
+```
+apps/web         Next.js(App Router) 웹. Vercel에 배포, 앱도 이 주소를 띄움
+apps/android     Capacitor 껍데기 + 오프라인 화면 + Maestro E2E
+jobs/collector   수집기 CLI (GitHub Actions에서 실행)
+packages/db      Drizzle 스키마, 마이그레이션, DB 접속 함수
+legacy/          2021년 NestJS·Next 11·React Native 코드 (참고용)
+```
+
+패키지 의존 방향은 `apps/web → packages/db ← jobs/collector` 한 방향이라 깔끔합니다. 웹과 수집기는 서로를 모릅니다.
+
+```mermaid
+flowchart LR
+  API[서울시 OA-1170] -->|매주 수 04:00| C[jobs/collector]
+  CSV[연도별 CSV] -->|import-csv| C
+  C -->|upsert| P[(prices 원본 15개월)]
+  C --> R[(rejected_rows)]
+  P -->|recomputeAggregates| A[(agg_weekly / agg_monthly)]
+  C -->|POST /api/revalidate| W[apps/web]
+  A -->|정적 생성 시에만 조회| W
+  W --> B[브라우저 / 안드로이드 앱]
+```
+
+---
+
+## 2. 데이터 관리: 지금 어떻게 되어 있나
+
+### 2-1. DB 스키마 (`packages/db/src/schema.ts`)
+
+다섯 층으로 나뉘어 있고 주석이 잘 되어 있습니다.
+
+| 층 | 테이블 | 역할 |
+| --- | --- | --- |
+| 기준 정보 | `districts`, `market_types`, `markets`, `item_groups`, `items` | 이름은 여기 한 번만. 가격 표는 작은 정수 id만 가짐(무료 용량 절약) |
+| 별칭 | `market_aliases`, `item_aliases` | 원본의 (번호, 이름) 조합 → 정식 시장·품목. 이름 오타·번호 변경을 여기서 흡수. `match`로 자동/수동 구분 |
+| 원본 가격 | `prices` | (시장, 품목, 조사일)당 1행. 이상치는 지우지 않고 `flag`로 표시 |
+| 기록 | `import_runs`, `rejected_rows` | 수집 1회당 기록, 정제 실패 행은 원본 그대로 보관 |
+| 집계 | `agg_weekly_prices`, `agg_monthly_prices` | (품목, 기간, 구, 시장 유형)별 평균·최저·최고·표본 수. `NULL` = 전체 |
+
+좋은 점
+
+- 원본과 집계를 분리해 화면은 미리 계산된 표만 읽습니다.
+- `NULLS NOT DISTINCT` 유니크로 "전체" 행이 중복되지 않습니다.
+- `needs_review`, `match = 'by_number'`처럼 자동 판단을 나중에 사람이 검토할 수 있는 장치가 있습니다.
+
+### 2-2. 수집기 (`jobs/collector`)
+
+단계별로 폴더가 나뉘어 있습니다.
+
+| 단계 | 파일 | 하는 일 |
+| --- | --- | --- |
+| 가져오기 | `sources/api.ts`, `sources/csv.ts`, `sources/fields.ts` | API는 월×구 단위로 1,000건씩 페이지 조회, 재시도 4회. 필수 필드가 빠지면 즉시 실패(스키마 변경 감지) |
+| 정제 | `clean/normalize.ts`, `clean/clean.ts`, `pipeline.ts`의 `cleanBatch` | 순수 함수. DB를 건드리지 않아 `--dry-run`과 단위 테스트가 가능 |
+| 매핑 | `load/resolve.ts`의 `Resolver` | 기준 정보를 메모리에 올려 두고 별칭 → 이름 → 번호 순으로 매칭, 없으면 새로 만듦 |
+| 저장 | `load/store.ts` | 1,000행씩 upsert. 재수집 시 가격 덮어쓰고 `outlier` 표시는 지우되 `manual`은 유지 |
+| 집계·정리 | `aggregate.ts` | 월별 중앙값의 5배 밖이면 이상치 표시 → 월·주 집계를 한 트랜잭션에서 다시 계산 → 15개월 지난 원본 삭제 |
+| 진입점 | `cli.ts` | `weekly`, `backfill-api`, `import-csv`, `aggregate`, `prune`, `report` |
+
+좋은 점: 정제가 순수 함수로 분리되어 있고, 집계는 "지운 뒤 다시 넣기"를 트랜잭션으로 묶어 중간 상태가 화면에 보이지 않습니다. 원본이 지워진 달의 집계는 건드리지 않는 처리도 들어 있습니다.
+
+### 2-3. 웹의 조회·캐시·갱신 (`apps/web`)
+
+- **조회는 한 파일**: `lib/queries.ts`가 DB를 읽는 유일한 곳입니다. `server-only`로 막혀 있어 브라우저 번들에 들어가지 않습니다.
+- **기준 주 결정**: `getBasis()`가 가장 최근 "완성된 주"를 고릅니다(직전 4주 중앙값의 80% 이상 행이 있는 주). 그 주까지 4주 평균을 그 전 4주와 비교합니다.
+- **통계 계산**: `recentStats()` SQL 하나가 현재 4주, 이전 4주, 작년 같은 4주, 최근 12개월 평균(평소 가격)을 표본 수 가중 평균으로 한 번에 구합니다.
+- **같은 요청 안 중복 제거**: `getBasis`, `getLookups`, `getCatalog`는 React `cache()`로 감싸 한 페이지를 만들 때 한 번만 실행됩니다.
+- **캐시 정책**: 모든 페이지가 `revalidate = false`(시간으로 만료 안 됨) + `dynamicParams = true`.
+  - 홈 26개(25개 구 + 서울 전체)와 서울 전체 품목군 화면은 빌드 때 미리 만듦
+  - 구별 품목군 화면, 품목별 구 비교 화면은 첫 방문 때 만들고 저장
+  - 수집 워크플로가 `POST /api/revalidate` → `revalidatePath("/", "layout")`로 사이트 전체를 한 번에 무효화
+- **DB 접속 방식**: 웹은 HTTP가 아닌 WebSocket 풀(`createWebDb`)을 씁니다. Next가 `fetch` 응답을 따로 캐시해서 갱신 후에도 옛 값이 나올 수 있기 때문이라고 주석에 이유가 적혀 있습니다.
+
+정리하면, 방문자 요청마다 DB를 치지 않고 "주 1회 데이터 → 주 1회 페이지 재생성" 구조라 무료 한도 안에서 안정적입니다.
+
+---
+
+## 3. 컴포넌트 관리: 지금 어떻게 되어 있나
+
+### 3-1. 폴더와 역할
+
+```
+app/                      라우트(서버 컴포넌트). 데이터 조회 + 화면 조립만
+  [gu]/page.tsx           홈
+  [gu]/[group]/page.tsx   품목군 화면
+  items/[itemId]/districts/page.tsx  품목 구별 비교
+  settings, privacy, api/revalidate
+components/               22개 컴포넌트가 한 폴더에 평평하게. 컴포넌트마다 같은 이름의 .module.scss
+lib/                      queries(서버 전용), storage·location·native(브라우저 전용), format·districts(공용)
+styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 loadPaths로 어디서나 @use "tokens"
+```
+
+### 3-2. 서버/클라이언트 경계
+
+| 서버 컴포넌트 (HTML로만 전달) | 클라이언트 컴포넌트 (`"use client"`) |
+| --- | --- |
+| 페이지 4개, `Header`, `MoversList` (+ 양쪽에서 쓰는 공용 `IconButton`, `Change`, `UsualLine`, `GroupIcon`) | `GroupView`, `PriceCard`, `PriceChart`, `DistrictPriceList`, `MarketTypeTabs`, `CategoryBrowser`, `DistrictPicker`, `ItemSearch`, `FavoriteButton`, `BackButton`, `StartScreen`, `RememberDistrict`, `NativeBridge`, `CreditsItem` |
+
+원칙은 "페이지가 서버에서 데이터를 다 준비해 props로 넘기고, 상호작용이 필요한 조각만 클라이언트"입니다. 잘 지켜지고 있습니다.
+
+- 시장 유형 탭은 화면에서 바뀌므로, 품목군 화면은 세 가지(전체·전통시장·대형마트) 데이터를 모두 내려보내고 브라우저에서 고릅니다. 서버 요청이 다시 일어나지 않습니다.
+- `PriceChart`(Recharts)는 `dynamic(..., { ssr: false })`로 카드를 펼칠 때만 불러와 첫 화면이 가볍습니다.
+- `DistrictPicker`를 서버 페이지에서 만들어 클라이언트 `GroupView`에 `picker` prop으로 끼워 넣는 방식도 올바른 패턴입니다.
+- 저장값(우리 동네, 즐겨찾기, 시장 유형)은 `lib/storage.ts`의 `useSyncExternalStore` 훅 하나로 관리해, 정적 HTML과 하이드레이션이 어긋나지 않습니다.
+- 앱 전용 동작(뒤로 가기 두 번 종료, 마지막 경로 기억)은 `NativeBridge` 하나에 모여 있고, 일반 브라우저에서는 아무것도 하지 않습니다.
+
+### 3-3. 스타일
+
+- CSS Modules + Sass. 컴포넌트마다 1:1 파일이라 이름 충돌이 없습니다.
+- 공통 값은 `_tokens.scss`의 Sass 변수와 mixin(`raised`, `bar-shadow` 등).
+- 예외: `MainHeader.module.scss`, `SettingList.module.scss`는 짝이 되는 컴포넌트 없이 페이지가 직접 가져다 씁니다. `PriceChart`는 Recharts 특성상 색을 TS 상수와 인라인 스타일로 직접 적고 있습니다.
+
+---
+
+## 4. 리팩토링 제안 (우선순위 순)
+
+각 항목은 "현재 → 제안 → 효과 → 위험"으로 적었습니다. 모두 화면 결과는 그대로 두는 것이 전제입니다.
+
+### P1. CI에 타입 검사와 단위 테스트 추가 (작음, 가장 먼저)
+
+- **현재**: 워크플로는 `collect-weekly`, `check-seoul-api`, `e2e`(웹 Playwright), `android-e2e`뿐입니다. 루트에 `pnpm typecheck`, `pnpm test`가 있고 수집기에 `test/clean.test.ts`(149줄)가 있지만 CI에서 돌지 않습니다. E2E는 DB 시크릿이 필요해서 포크 PR에선 건너뜁니다.
+- **제안**: `.github/workflows/check.yml` 하나를 추가해 PR마다 `pnpm -r typecheck`와 `pnpm -r test`를 실행. DB가 필요 없어 1~2분이면 끝납니다.
+- **효과**: 아래 P2~P4 리팩토링을 안전하게 할 수 있는 바탕이 됩니다.
+- **위험**: 없음. GitHub Actions 무료 한도 안입니다.
+
+### P2. 판단 기준 숫자를 한곳에 모으기 (작음)
+
+- **현재**: "가격이 몇 %면 오름/내림인가" 같은 규칙이 흩어져 있습니다.
+  - 1% 기준: `lib/format.ts`의 `trend()`, `formatUsual()`, `lib/queries.ts`의 `getHome()`(오른/내린 품목 수, 싼/비싼 품목), `UsualLine.tsx`에서 각각 `1`을 따로 씀
+  - 4주·8주·52주 창: `recentStats()` SQL 안에 `28`, `56`, `364`, `392`가 직접 들어감
+  - 그 밖에 `USUAL_MIN_MONTHS = 10`, `MOVER_MIN_SAMPLES = 4`, 완성 주 판단 `0.8`, `CHART_MONTHS = 12`, 수집기 쪽 `OUTLIER_RATIO`, `RETENTION_MONTHS`, `WEEKLY_FROM`
+- **제안**: `apps/web/lib/rules.ts`(웹 화면 규칙)와 수집기 `aggregate.ts` 상단(이미 상수화됨)으로 정리. 웹 쪽은 `FLAT_PCT = 1`, `WINDOW_DAYS = 28` 등으로 이름을 붙이고, 각 숫자 옆에 근거 문서(web-plan, feature-proposals) 항목을 주석으로.
+- **효과**: "1%를 2%로 바꾸자" 같은 결정이 한 줄 수정이 되고, 홈 요약 숫자와 카드 색이 서로 다른 기준을 쓰는 사고를 막습니다.
+- **위험**: 낮음. 값은 그대로 두고 이름만 붙입니다.
+
+### P3. `lib/queries.ts` 나누기 (중간)
+
+- **현재**: 437줄 한 파일에 (1) 모듈을 불러오는 순간 DB 풀 생성, (2) 기준 주 계산, (3) 카탈로그, (4) 통계 SQL, (5) 화면별 가공(`getHome`, `getGroupDetail`, `getItemByDistricts`), (6) 날짜 유틸과 타입이 모두 들어 있습니다. 가공 로직(`toStat`, 기준 주 고르기, 12개월 시리즈 채우기)은 순수 계산인데 DB가 있는 파일 안에 있어 단위 테스트를 못 합니다. 클라이언트 컴포넌트도 타입을 이 파일에서 가져옵니다(`import type`이라 동작에는 문제없음).
+- **제안**
+  ```
+  lib/data/db.ts         createWebDb()와 rows() 헬퍼 (server-only)
+  lib/data/basis.ts      getBasis
+  lib/data/catalog.ts    getLookups, getCatalog, getGroup
+  lib/data/stats.ts      recentStats SQL
+  lib/data/pages.ts      getHome, getGroupDetail, getItemByDistricts
+  lib/compute.ts         toStat, pickBasisWeek, monthsBack, buildSeries 등 순수 함수 (DB 없음, 테스트 대상)
+  lib/types.ts           Stat, ByMarket, ItemDetail 등 화면과 공유하는 타입
+  ```
+  그리고 `lib/compute.ts`에 `node --test` 단위 테스트를 붙입니다(P1의 CI가 실행).
+- **덤으로 손볼 것**
+  - `getGroupDetail`의 시리즈 채우기가 `months.map` 안에서 `from.find`를 반복합니다. 지금 규모(품목군당 수 개 × 12개월)에선 문제없지만 `Map`으로 바꾸면 읽기도 쉬워집니다.
+  - DB에서 온 `numeric`/`count`가 문자열이라 곳곳에서 `Number(...)`를 합니다. `rows()` 직후 한 번만 변환하도록 모으면 실수를 줄입니다.
+  - 시장 유형을 이름 문자열(`"전통시장"`, `"대형마트"`)로 찾습니다. `market_types.code`로 찾거나, 최소한 `MARKET_TYPES`의 `name`을 재사용하도록.
+- **효과**: 계산 규칙을 테스트로 고정할 수 있고, 화면 하나를 고칠 때 볼 범위가 줄어듭니다.
+- **위험**: 중간. SQL은 건드리지 않고 옮기기만 하며, 기존 E2E가 화면 결과를 확인합니다.
+
+### P4. 수집기와 웹의 중복 정리 → 작은 공용 패키지 (중간)
+
+- **현재 중복**
+  - 자치구 목록: 웹 `lib/districts.ts`의 `DISTRICTS`(slug+이름, 26개)와 수집기 `sources/api.ts`의 `SEOUL_DISTRICTS`(이름 25개)
+  - 날짜: `addDays`가 `cli.ts`와 `queries.ts`에 각각, KST 오늘/이번 달 계산이 `cli.ts`의 `kstToday`와 `queries.ts`의 `currentMonthKst`에, 월 목록이 `monthRange`(수집기)와 `monthsBack`(웹)에
+  - 분류(category): 웹 `CATEGORIES` 상수와 DB `item_groups.category`(그냥 text, 제약 없음)
+- **제안**: `packages/shared`(이름 예시)에 `districts.ts`, `dates.ts`, `categories.ts`를 두고 둘 다 가져다 쓰기. DB 쪽은 `item_groups.category`에 CHECK 제약(또는 enum)을 추가해 오타 분류가 들어오지 않게.
+- **효과**: 구 이름 표기가 바뀌거나 분류를 추가할 때 한 번만 고치면 됩니다.
+- **위험**: 낮음~중간. 패키지가 하나 늘어나 `transpilePackages`와 워크플로의 `--filter`에 추가해야 합니다. 부담스러우면 `packages/db` 안에 `src/shared/`로 두는 것도 방법입니다.
+
+### P5. 품목군 데이터와 미사용 컬럼 정리 (중간)
+
+- **현재**: 품목군 목록과 품목 매핑(이름 패턴)은 `packages/db/fixes/2026-12-03-item-groups.sql`(손으로 실행하는 SQL)에 있습니다. Drizzle 마이그레이션 기록에 없어서, 새 DB(테스트용 브랜치 DB 등)를 만들면 빠집니다. 또 `items.category` 컬럼은 `item_groups.category`로 대체되어 어디서도 쓰지 않습니다.
+- **제안**
+  1. 품목군 시드를 `packages/db/seed/item-groups.ts`(또는 마이그레이션)로 옮겨 `pnpm db:seed`로 재실행 가능하게(이미 있으면 갱신).
+  2. 새 품목이 수집되면 `group_id`가 비어 "기타"로 갑니다. `pnpm collect report`는 지금 검토 필요(`needs_review`) 품목·시장은 보여 주지만 미분류(`group_id` 없음) 품목은 보여 주지 않으니 목록을 추가.
+  3. `items.category` 삭제 마이그레이션.
+- **효과**: DB를 새로 만들어도 화면이 같게 나오고, 미분류 품목을 놓치지 않습니다.
+- **위험**: 중간. 운영 DB에 마이그레이션이 들어가므로 적용 전 확인이 필요합니다.
+
+### P6. 컴포넌트 다듬기 (작음, 하나씩 가능)
+
+| 항목 | 현재 | 제안 |
+| --- | --- | --- |
+| 위치 찾기 중복 | `DistrictPicker`와 `StartScreen`이 `busy`·`message`·`locate()`를 똑같이 구현 | `useLocateDistrict()` 훅으로 |
+| 짝 없는 스타일 | 홈 페이지가 `MainHeader.module.scss`를, 설정 페이지가 `SettingList.module.scss`를 직접 import | `MainHeader` 컴포넌트로 감싸거나, 페이지 옆(`app/[gu]/`, `app/settings/`)으로 이동 |
+| 컴포넌트 아닌 것 | `BasisLabel.tsx`는 문자열 함수 `basisText`만 내보냄 | `lib/format.ts`로 이동 |
+| 훅 위치 | `useMarketType`이 `MarketTypeTabs.tsx` 안에 | `lib/storage.ts`(다른 저장값 훅과 같은 곳)로 |
+| 그래프 색 | `PriceChart`에 `#2c3e50`, `#a9b1ba`, `#9f2c2c` 등과 인라인 툴팁 스타일 | 토큰을 CSS 변수(`:root { --ink: ... }`)로도 내보내 그래프가 같은 값을 쓰게, 툴팁은 `.module.scss`로 |
+| 하드코딩 색 | `CategoryBrowser`, `DistrictPicker`, `DistrictPriceList` 스타일에 hex 값 몇 개 | 토큰으로 교체 |
+| 폴더 | `components/` 22개 평평 | 지금 규모에선 유지 권장. 30개를 넘으면 `components/ui/`(IconButton, Header, Change, GroupIcon)와 화면별 폴더로 나누기 |
+
+### P7. 옛 배포 파일 정리 (아주 작음)
+
+- **현재**: 저장소 맨 위에 `Jenkinsfile`(옛 AWS ECR·EC2 배포)과 `.dockerignore`가 남아 있습니다. 지금 배포는 Vercel과 GitHub Actions라 쓰이지 않습니다. `Jenkinsfile`에는 옛 AWS 계정 번호와 ECR 주소가 들어 있습니다.
+- **제안**: `legacy/`로 옮기거나 삭제.
+
+### 하지 않아도 되는 것 (검토했지만 권장하지 않음)
+
+- **Drizzle 쿼리 빌더로 SQL 바꾸기**: 집계·통계 SQL은 `grouping sets`, `filter`, `percentile_cont`처럼 쿼리 빌더로 쓰면 오히려 읽기 어렵습니다. 지금의 `sql` 템플릿이 맞습니다.
+- **페이지별 캐시 태그(`revalidateTag`, `"use cache"`)**: 데이터가 주 1회 한꺼번에 바뀌어서, 사이트 전체를 한 번에 무효화하는 지금 방식이 가장 단순하고 정확합니다.
+- **수집기 매핑(`Resolver`)의 행 단위 await 병렬화**: 주간 수집은 수천 행 수준이라 충분히 빠릅니다. 몇 년치 백필을 다시 할 일이 생길 때만 고려.
+- **상태 관리 라이브러리 도입**: 저장값이 3개뿐이고 `useSyncExternalStore`로 충분합니다.
+
+---
+
+## 5. 진행 순서 제안
+
+1. **P1 + P7** 한 PR (CI 추가, 옛 파일 정리)
+2. **P2** 한 PR (규칙 상수화, 값 변화 없음)
+3. **P3** 한 PR (queries 분리 + 순수 함수 단위 테스트)
+4. **P6** 작은 PR 몇 개 (디자인 변경과 함께 해도 됨)
+5. **P4, P5** 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
+
+각 PR은 기존 흐름대로 작업 브랜치 → `develop` → `master`로 올립니다.
