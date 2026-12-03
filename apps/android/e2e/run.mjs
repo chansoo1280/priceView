@@ -4,12 +4,13 @@
 //   pnpm e2e --web local     build and serve apps/web on this machine (needs DATABASE_URL, from
 //                            the environment or the repo-root .env) and point the app at it
 //   pnpm e2e --no-build      reuse the installed APK (and the existing web build with --web local)
+//   pnpm e2e --no-build --install   install the APK built earlier (CI builds before the emulator starts)
 //   pnpm e2e --only back     run only checks/flows whose name contains "back"
 //
 // Needs: one emulator or device on adb (ANDROID_SERIAL to choose), ANDROID_HOME for the Gradle
 // build, and the Maestro CLI (on PATH, ~/.maestro/bin, or MAESTRO_BIN).
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -20,6 +21,7 @@ const { values: opt } = parseArgs({
   options: {
     web: { type: "string", default: "deployed" },
     "no-build": { type: "boolean", default: false },
+    install: { type: "boolean", default: false },
     only: { type: "string" },
     retries: { type: "string", default: process.env.CI ? "1" : "0" },
   },
@@ -114,6 +116,8 @@ function runFlow(flow) {
 }
 
 async function main() {
+  rmSync(OUTPUT, { recursive: true, force: true });
+  mkdirSync(OUTPUT, { recursive: true });
   const serial = adb(["get-state"]).trim();
   if (serial !== "device") throw new Error("No device on adb: start the emulator first");
 
@@ -122,12 +126,14 @@ async function main() {
   let restoreDevice = () => {};
   const failures = [];
   try {
-    if (!opt["no-build"]) {
-      buildApk(web?.url);
+    if (!opt["no-build"]) buildApk(web?.url);
+    if (!opt["no-build"] || opt.install) {
       adb(["install", "-r", join(ANDROID, "android/app/build/outputs/apk/debug/app-debug.apk")]);
     }
     grantLocalNetwork();
     restoreDevice = prepareDevice();
+    // Marks that the device was usable and tests ran (CI retries a run only without it).
+    writeFileSync(join(OUTPUT, "ran"), new Date().toISOString());
 
     const synced = JSON.parse(readFileSync(join(ANDROID, "android/app/src/main/assets/capacitor.config.json"), "utf8"));
     console.log(`\nApp loads ${synced.server.url}${opt["no-build"] ? " (last sync; APK not rebuilt)" : ""}`);

@@ -196,11 +196,17 @@ apps/android/e2e/
 | # | 항목 | 결정 | 비고 |
 |---|------|------|------|
 | 1 | 테스트 도구 | Maestro + Node 판정 스크립트 (상태바 픽셀, 앱 종료, 권한 목록) | 2026-12-03 사용자 결정 |
-| 2 | 테스트 때 앱이 띄우는 웹 | 로컬 실행은 운영 주소(a), CI는 로컬 웹 빌드를 `adb reverse`로 연결(b). E2E 빌드에서만 `server.url` 덮어쓰기와 평문 HTTP 허용 | 2026-12-03 사용자 결정 |
+| 2 | 테스트 때 앱이 띄우는 웹 | 로컬 실행은 운영 주소(a), CI는 로컬 웹 빌드(b). E2E 빌드에서만 `server.url` 덮어쓰기와 평문 HTTP 허용 | 2026-12-03 사용자 결정. 구현 메모 참고 |
 | 3 | CI 실행 시점 | ① PR + 경로 필터(앱, `offline.html`, `NativeBridge`, `native.ts`, `location.ts`, 워크플로 파일) + 수동 실행. 흔들림 대비로 실패한 흐름만 1회 재실행, 에뮬레이터 부팅 실패도 1회 재시도 | 2026-12-03 사용자 결정 |
 | 4 | 에뮬레이터 범위 | 로컬 Pixel 9 하나 + CI에 Google APIs x86_64 이미지(API 35 또는 36, Pixel 프로필) 하나. 최소 API는 릴리스 전 수동 체크리스트로 | 2026-12-03 사용자 결정 |
 | 5 | 상태바 확인 방법 | 스크린샷 픽셀 판정 스크립트 (배경 `#ecedef`, 어두운 아이콘, 헤더 좌표 비교). 기준 스크린샷 비교는 안 함 | 2026-12-03 사용자 결정 |
 | 6 | 릴리스(R8) 빌드 자동 테스트 | 지금은 안 함 (디버그 빌드만). 릴리스 빌드는 업로드 전 수동 체크리스트로 확인, 업로드 키는 CI에 넣지 않음 | 2026-12-03 사용자 결정 |
+
+## 구현 메모 (2026-12-03)
+- 로컬 웹 연결은 `adb reverse` 대신 `http://10.0.2.2:3200`(에뮬레이터에서 본 이 PC)을 씀. `adb reverse`로 연결한 localhost는 비행기 모드에서도 끊기지 않아 오프라인 시나리오를 확인할 수 없었음. 10.0.2.2는 Android 17(API 37)에서 로컬 네트워크로 취급되어 WebView가 `ERR_LOCAL_NETWORK_PERMISSION_MISSING`으로 막으므로, **디버그 빌드에만** `ACCESS_LOCAL_NETWORK` 권한과 평문 HTTP를 넣고 러너가 권한을 줌 (`apps/android/android/app/src/debug`). 릴리스 빌드는 동기화된 `server.url`이 `WEB_URL`이 아니면 빌드가 실패함
+- 상태바, safe area 판정은 스크린샷 픽셀과 함께 WebView DevTools(디버그 빌드)로 `--safe-area-inset-top`, 헤더 위치를 직접 읽음 (`apps/android/e2e/checks/native.mjs`). 권한 목록(N-10), 세로 고정(N-40)도 같은 스크립트. 앱 종료(N-21)는 Maestro에서 앱 화면 글자가 사라졌는지로 판정
+- 2026-12-03 현재 운영 사이트에는 develop의 앱용 웹 변경(`viewport-fit=cover`, `NativeBridge`)이 배포되지 않아, 운영 주소로 돌리면 상태바와 뒤로 버튼 시나리오가 실패함. develop을 master로 배포하기 전까지 로컬에서도 `--web local`로 확인
+- CI: `.github/workflows/android-e2e.yml`, API 36 Google APIs x86_64 이미지, `pixel_9` 프로필
 
 ## 7. 위험과 확인할 것
 - Maestro가 웹뷰 안 토스트(`role="status"` div)를 접근성 트리로 잡는지: 안 되면 `androidWebViewHierarchy: devtools` 설정
