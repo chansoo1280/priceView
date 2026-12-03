@@ -38,10 +38,14 @@ export default function SettingsPage() {
               <span className={s.value}>매주 수요일</span>
             </li>
             <li className={s.item}>
-              만든 사람
+              개발
               <a className={s.value} href="https://github.com/chansoo1280" target="_blank" rel="noreferrer">
-                chansoo1280
+                김찬수
               </a>
+            </li>
+            <li className={s.item}>
+              디자인
+              <span className={s.value}>박진구</span>
             </li>
           </ul>
         </section>
