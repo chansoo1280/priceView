@@ -28,6 +28,7 @@ pnpm --filter @priceview/android e2e --only back     # 이름에 back이 들어�
 - 앱의 뒤로 버튼, safe area 처리는 웹 코드라서, 웹 변경이 아직 배포되지 않았으면 `--web local`로 확인함
 - `--web local`: 웹을 포트 3200에서 띄우고 앱을 `http://10.0.2.2:3200`(에뮬레이터에서 본 이 PC)으로 빌드함. 비행기 모드가 실제 연결처럼 끊음. 디버그 빌드만 평문 HTTP와 Android 17 로컬 네트워크 권한을 가짐 (`android/app/src/debug`). 이 설정으로 동기화된 상태에서는 릴리스 빌드가 실패함: 릴리스 전에 `pnpm sync`를 다시 실행
 - 실패하면 스크린샷과 Maestro 로그가 `e2e/output/`에 남음
+- 화면 녹화: CI에서는 기본으로, 로컬에서는 `--record`로 켬. Node checks 묶음과 Maestro 플로마다(재시도 포함) 영상이 `e2e/output/videos/NN-이름-PP.mp4`로 남음 (`adb screenrecord`가 3분마다 끊겨 PP 순서로 이어 봄). CI 실행 페이지의 Artifacts에서 `android-e2e-videos`(7일 보관)를 받으면 됨. 실패한 Maestro 플로는 실패 직후 화면이 `e2e/output/maestro/<플로>/failure.png`에 남음. 끄려면 `--no-record`
 - 실행 중에 애니메이션을 끄고 화면 꺼짐을 막았다가 끝나면 되돌림. 비행기 모드, 위치 서비스, 다크 모드, 회전도 원래대로 되돌림
 - 앱 화면 상태 확인용: `node e2e/lib/probe.mjs` (현재 주소, viewport, 주입된 inset)
 

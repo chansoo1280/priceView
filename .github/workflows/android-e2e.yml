@@ -171,10 +171,23 @@ jobs:
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') != '' }}
         run: exit 1
 
+      # One video per check group / Maestro flow (and per retry), recorded by run.mjs. Kept on
+      # every run so a passing run can be watched too; short retention keeps storage small.
+      - name: Upload screen recordings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-e2e-videos
+          path: apps/android/e2e/output/videos/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload screenshots and Maestro logs
         if: ${{ failure() || steps.e2e.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
           name: android-e2e-output
-          path: apps/android/e2e/output/
+          path: |
+            apps/android/e2e/output/
+            !apps/android/e2e/output/videos/
           retention-days: 14

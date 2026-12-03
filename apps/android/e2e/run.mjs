@@ -6,6 +6,8 @@
 //   pnpm e2e --no-build      reuse the installed APK (and the existing web build with --web local)
 //   pnpm e2e --no-build --install   install the APK built earlier (CI builds before the emulator starts)
 //   pnpm e2e --only back     run only checks/flows whose name contains "back"
+//   pnpm e2e --record        record the screen per check group / flow into e2e/output/videos/
+//                            (on by default in CI; --no-record turns it off)
 //
 // Needs: one emulator or device on adb (ANDROID_SERIAL to choose), ANDROID_HOME for the Gradle
 // build, and the Maestro CLI (on PATH, ~/.maestro/bin, or MAESTRO_BIN).
@@ -14,8 +16,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { adb, grantLocalNetwork, PKG, setAirplane, shell, waitFor } from "./lib/adb.mjs";
+import { adb, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
 import { OUTPUT } from "./lib/harness.mjs";
+import { startRecording } from "./lib/record.mjs";
 
 const { values: opt } = parseArgs({
   options: {
@@ -24,8 +27,24 @@ const { values: opt } = parseArgs({
     install: { type: "boolean", default: false },
     only: { type: "string" },
     retries: { type: "string", default: process.env.CI ? "1" : "0" },
+    record: { type: "boolean", default: false },
+    "no-record": { type: "boolean", default: false },
   },
 });
+const RECORD = !opt["no-record"] && (opt.record || Boolean(process.env.CI));
+const VIDEOS = join(OUTPUT, "videos");
+let recordings = 0;
+
+/** Runs `fn` while recording the screen as videos/NN-label-PP.mp4 (when recording is on). */
+async function recorded(label, fn) {
+  if (!RECORD) return fn();
+  const stop = startRecording(`${String(recordings++).padStart(2, "0")}-${label}`, VIDEOS);
+  try {
+    return await fn();
+  } finally {
+    await stop();
+  }
+}
 
 const ANDROID = join(import.meta.dirname, "..");
 const REPO = join(ANDROID, "../..");
@@ -128,12 +147,14 @@ const FLOWS = [
   },
 ];
 
-function runFlow(flow) {
+/** Runs one Maestro flow; `attempt` is "" for the first try, "retry1", ... after that. */
+function runFlow(flow, attempt) {
+  const outDir = join(OUTPUT, "maestro", attempt ? `${flow.name}-${attempt}` : flow.name);
   flow.before?.();
   try {
     const r = spawnSync(
       maestroBin(),
-      ["test", join("e2e", "flows", `${flow.name}.yaml`), "--test-output-dir", join(OUTPUT, "maestro", flow.name)],
+      ["test", join("e2e", "flows", `${flow.name}.yaml`), "--test-output-dir", outDir],
       {
         cwd: ANDROID,
         stdio: "inherit",
@@ -141,6 +162,15 @@ function runFlow(flow) {
         env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: "1", MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true" },
       },
     );
+    if (r.status !== 0) {
+      // Screen right after the failure, before `after` puts device settings back.
+      try {
+        mkdirSync(outDir, { recursive: true });
+        writeFileSync(join(outDir, "failure.png"), screencap());
+      } catch {
+        // No device: nothing to save.
+      }
+    }
     return r.status === 0;
   } finally {
     flow.after?.();
@@ -178,18 +208,20 @@ async function main() {
     const synced = JSON.parse(readFileSync(join(ANDROID, "android/app/src/main/assets/capacitor.config.json"), "utf8"));
     console.log(`\nApp loads ${synced.server.url}${opt["no-build"] ? " (last sync; APK not rebuilt)" : ""}`);
     console.log("\nNode checks");
-    const checks = spawnSync(process.execPath, [join(import.meta.dirname, "checks/native.mjs"), opt.only ?? ""], {
-      stdio: "inherit",
-    });
+    const checks = await recorded("checks", () =>
+      spawnSync(process.execPath, [join(import.meta.dirname, "checks/native.mjs"), opt.only ?? ""], {
+        stdio: "inherit",
+      }),
+    );
     if (checks.status !== 0) failures.push("checks");
 
     for (const flow of FLOWS) {
       if (opt.only && !flow.name.includes(opt.only)) continue;
       console.log(`\nMaestro: ${flow.name}`);
-      let ok = runFlow(flow);
+      let ok = await recorded(flow.name, () => runFlow(flow, ""));
       for (let i = 0; !ok && i < Number(opt.retries); i++) {
         console.log(`Retrying ${flow.name} (${i + 1}/${opt.retries})`);
-        ok = runFlow(flow);
+        ok = await recorded(`${flow.name}-retry${i + 1}`, () => runFlow(flow, `retry${i + 1}`));
       }
       if (!ok) failures.push(flow.name);
     }
