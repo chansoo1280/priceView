@@ -32,3 +32,15 @@ export function trend(pct: number | null): "up" | "down" | "flat" {
   if (pct === null || Math.abs(pct) < 1) return "flat";
   return pct > 0 ? "up" : "down";
 }
+
+/** vs the usual price (feature-proposals 3-1): "평소보다 8% 저렴" / "평소보다 5% 비쌈" / "평소와 비슷" */
+export function formatUsual(pct: number): string {
+  if (Math.abs(pct) < 1) return "평소와 비슷";
+  return `평소보다 ${Math.abs(pct)}% ${pct < 0 ? "저렴" : "비쌈"}`;
+}
+
+/** "+12%" / "-3%" / "0%", whole numbers */
+export function formatWholePct(value: number): string {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${Math.abs(value)}%`;
+}

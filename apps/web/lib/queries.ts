@@ -168,6 +168,10 @@ export type Stat = {
   /** Samples in the current / previous window. */
   n: number;
   prevN: number;
+  /** % vs the usual price (mean of the last 12 monthly averages), whole number. */
+  usualPct: number | null;
+  /** % vs the same 4 weeks a year ago, whole number. */
+  yoyPct: number | null;
 };
 
 type StatRow = {
@@ -178,9 +182,19 @@ type StatRow = {
   cur_n: string;
   prev: string | null;
   prev_n: string;
+  yoy: string | null;
+  usual: string | null;
+  usual_n: string | null;
 };
 
-const EMPTY: Stat = { price: null, change: null, pct: null, n: 0, prevN: 0 };
+const EMPTY: Stat = { price: null, change: null, pct: null, n: 0, prevN: 0, usualPct: null, yoyPct: null };
+
+/** The usual price needs at least this many of the 12 months (seasonal items drop out). */
+const USUAL_MIN_MONTHS = 10;
+
+function pctOf(cur: number, base: number | null): number | null {
+  return base === null || base === 0 ? null : Math.round(((cur - base) / base) * 100);
+}
 
 function toStat(r: StatRow | undefined): Stat {
   if (!r || r.cur === null) return EMPTY;
@@ -193,23 +207,47 @@ function toStat(r: StatRow | undefined): Stat {
     pct: change === null || prev === 0 ? null : Math.round((change / prev!) * 1000) / 10,
     n: Number(r.cur_n),
     prevN: Number(r.prev_n),
+    usualPct: Number(r.usual_n ?? 0) >= USUAL_MIN_MONTHS ? pctOf(cur, Number(r.usual)) : null,
+    yoyPct: pctOf(cur, r.yoy === null ? null : Number(r.yoy)),
   };
 }
 
-/** Weighted averages for the current and previous 4 weeks, one row per (item, district, type). */
+/**
+ * Weighted averages for the current and previous 4 weeks and the same 4 weeks a year ago
+ * (feature-proposals 3-2), plus the usual price: the mean of the last 12 monthly averages
+ * (3-1). One row per (item, district, type).
+ */
 async function recentStats(filter: SQL): Promise<StatRow[]> {
-  const { week } = await getBasis();
+  const { week, to } = await getBasis();
+  const lastMonth = `${to.slice(0, 7)}-01`;
   return rows<StatRow>(sql`
-    select item_id, district_id, market_type_id,
-      sum(avg_price * sample_count) filter (where week > ${week}::date - 28)
-        / nullif(sum(sample_count) filter (where week > ${week}::date - 28), 0) as cur,
-      coalesce(sum(sample_count) filter (where week > ${week}::date - 28), 0) as cur_n,
-      sum(avg_price * sample_count) filter (where week <= ${week}::date - 28)
-        / nullif(sum(sample_count) filter (where week <= ${week}::date - 28), 0) as prev,
-      coalesce(sum(sample_count) filter (where week <= ${week}::date - 28), 0) as prev_n
-    from agg_weekly_prices
-    where week > ${week}::date - 56 and week <= ${week}::date and ${filter}
-    group by item_id, district_id, market_type_id`);
+    with w as (
+      select item_id, district_id, market_type_id,
+        sum(avg_price * sample_count) filter (where week > ${week}::date - 28)
+          / nullif(sum(sample_count) filter (where week > ${week}::date - 28), 0) as cur,
+        coalesce(sum(sample_count) filter (where week > ${week}::date - 28), 0) as cur_n,
+        sum(avg_price * sample_count) filter (where week > ${week}::date - 56 and week <= ${week}::date - 28)
+          / nullif(sum(sample_count) filter (where week > ${week}::date - 56 and week <= ${week}::date - 28), 0) as prev,
+        coalesce(sum(sample_count) filter (where week > ${week}::date - 56 and week <= ${week}::date - 28), 0) as prev_n,
+        sum(avg_price * sample_count) filter (where week <= ${week}::date - 364)
+          / nullif(sum(sample_count) filter (where week <= ${week}::date - 364), 0) as yoy
+      from agg_weekly_prices
+      where ((week > ${week}::date - 56 and week <= ${week}::date)
+          or (week > ${week}::date - 392 and week <= ${week}::date - 364))
+        and ${filter}
+      group by item_id, district_id, market_type_id
+    ), m as (
+      select item_id, district_id, market_type_id, avg(avg_price) as usual, count(*) as usual_n
+      from agg_monthly_prices
+      where month > ${lastMonth}::date - interval '12 months' and month <= ${lastMonth}::date and ${filter}
+      group by item_id, district_id, market_type_id
+    )
+    select w.*, m.usual, m.usual_n
+    from w
+    left join m on m.item_id = w.item_id
+      and m.district_id is not distinct from w.district_id
+      and m.market_type_id is not distinct from w.market_type_id
+    where w.cur_n > 0 or w.prev_n > 0`);
 }
 
 function districtFilter(districtId: number | null): SQL {
@@ -240,7 +278,8 @@ async function resolveDistrict(slug: string): Promise<number | null> {
 // ---------------------------------------------------------------------------
 
 export type Mover = { itemId: number; name: string; groupSlug: string; stat: Stat };
-export type HomeData = { up: number; down: number; risers: Mover[]; fallers: Mover[] };
+/** cheap/pricey: furthest below/above the usual price (feature-proposals 3-5). */
+export type HomeData = { up: number; down: number; cheap: Mover[]; pricey: Mover[] };
 
 /** Movers need at least this many samples in each window, so one odd market can't lead. */
 const MOVER_MIN_SAMPLES = 4;
@@ -256,19 +295,19 @@ export async function getHome(gu: string): Promise<HomeData> {
   const movers: Mover[] = [];
   for (const item of items) {
     const stat = byItem.get(item.id);
-    if (!stat || stat.pct === null) continue;
-    if (stat.pct >= 1) up++;
-    else if (stat.pct <= -1) down++;
-    if (stat.n >= MOVER_MIN_SAMPLES && stat.prevN >= MOVER_MIN_SAMPLES && Math.abs(stat.pct) >= 1) {
+    if (!stat) continue;
+    if (stat.pct !== null && stat.pct >= 1) up++;
+    else if (stat.pct !== null && stat.pct <= -1) down++;
+    if (stat.n >= MOVER_MIN_SAMPLES && stat.usualPct !== null && Math.abs(stat.usualPct) >= 1) {
       movers.push({ itemId: item.id, name: item.name, groupSlug: item.groupSlug, stat });
     }
   }
-  movers.sort((a, b) => b.stat.pct! - a.stat.pct!);
+  movers.sort((a, b) => a.stat.usualPct! - b.stat.usualPct!);
   return {
     up,
     down,
-    risers: movers.filter((m) => m.stat.pct! > 0).slice(0, 3),
-    fallers: movers.filter((m) => m.stat.pct! < 0).reverse().slice(0, 3),
+    cheap: movers.filter((m) => m.stat.usualPct! < 0).slice(0, 3),
+    pricey: movers.filter((m) => m.stat.usualPct! > 0).reverse().slice(0, 3),
   };
 }
 
@@ -282,7 +321,12 @@ export type ItemDetail = {
   name: string;
   stats: ByMarket;
   months: Record<MarketKey, MonthPoint[]>;
+  /** Seoul-wide line for the same months; only on district pages. */
+  seoulMonths: Record<MarketKey, MonthPoint[]> | null;
 };
+
+/** Months in the trend chart (feature-proposals 3-3). */
+export const CHART_MONTHS = 12;
 export type GroupDetail = { group: CatalogGroup; items: ItemDetail[]; partialMonth: string | null };
 
 function monthsBack(lastMonth: string, count: number): string[] {
@@ -315,22 +359,31 @@ export async function getGroupDetail(gu: string, slug: string): Promise<GroupDet
     sql`, `,
   );
   const lastMonth = `${basis.to.slice(0, 7)}-01`;
-  const months = monthsBack(lastMonth, 6);
+  const months = monthsBack(lastMonth, CHART_MONTHS);
+  const withSeoul =
+    districtId === null ? sql`district_id is null` : sql`(district_id = ${districtId} or district_id is null)`;
 
   const [stats, monthly] = await Promise.all([
     recentStats(sql`${districtFilter(districtId)} and item_id in (${idList})`),
-    rows<{ item_id: number; market_type_id: number | null; month: string; avg_price: string }>(sql`
-      select item_id, market_type_id, month::text as month, avg_price
+    rows<{
+      item_id: number;
+      district_id: number | null;
+      market_type_id: number | null;
+      month: string;
+      avg_price: string;
+    }>(sql`
+      select item_id, district_id, market_type_id, month::text as month, avg_price
       from agg_monthly_prices
-      where ${districtFilter(districtId)} and item_id in (${idList})
+      where ${withSeoul} and item_id in (${idList})
         and month >= ${months[0]!}::date and month <= ${lastMonth}::date`),
   ]);
 
   const items: ItemDetail[] = group.items.map((item) => {
-    const own = monthly.filter((r) => r.item_id === item.id);
-    const series = (key: MarketKey): MonthPoint[] =>
+    const own = monthly.filter((r) => r.item_id === item.id && r.district_id === districtId);
+    const seoul = monthly.filter((r) => r.item_id === item.id && r.district_id === null);
+    const series = (key: MarketKey, from = own): MonthPoint[] =>
       months.map((month) => {
-        const hit = own.find(
+        const hit = from.find(
           (r) =>
             r.month === month &&
             (key === "all" ? r.market_type_id === null : marketKey.get(r.market_type_id ?? -1) === key),
@@ -345,6 +398,14 @@ export async function getGroupDetail(gu: string, slug: string): Promise<GroupDet
         marketKey,
       ),
       months: { all: series("all"), traditional: series("traditional"), mart: series("mart") },
+      seoulMonths:
+        districtId === null
+          ? null
+          : {
+              all: series("all", seoul),
+              traditional: series("traditional", seoul),
+              mart: series("mart", seoul),
+            },
     };
   });
   const current = currentMonthKst();
