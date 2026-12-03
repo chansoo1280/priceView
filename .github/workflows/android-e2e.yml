@@ -41,6 +41,16 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       DATABASE_URL: ${{ secrets.E2E_DATABASE_URL || secrets.DATABASE_URL }}
     steps:
+      # The emulator needs ~7 GB for its userdata partition and refuses to start below that
+      # (first CI run: "Not enough space to create userdata partition", 6.4 GB free). Drop
+      # preinstalled toolchains this job never uses.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk /usr/share/swift /usr/local/share/powershell
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -101,7 +111,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_9
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_9-4g
 
       - name: Create AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -112,6 +122,7 @@ jobs:
           arch: x86_64
           profile: pixel_9
           force-avd-creation: false
+          disk-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: echo "AVD snapshot created"
@@ -126,6 +137,7 @@ jobs:
           arch: x86_64
           profile: pixel_9
           force-avd-creation: false
+          disk-size: 4096M
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: apps/android
@@ -141,6 +153,7 @@ jobs:
           arch: x86_64
           profile: pixel_9
           force-avd-creation: false
+          disk-size: 4096M
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: apps/android
