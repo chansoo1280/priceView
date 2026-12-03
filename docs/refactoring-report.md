@@ -35,6 +35,7 @@
 | 6 | 컴포넌트 정리(위치 찾기 중복, 그래프 색 하드코딩 등) | 디자인을 바꿀 때 한곳만 고치면 되도록 | 작음 |
 | 7 | 옛 서버 배포 파일(`Jenkinsfile`, `.dockerignore`) 정리 | 더 이상 쓰지 않는데 저장소 맨 위에 남아 있습니다 | 아주 작음 |
 | 8 | ~~평균표(주·월 집계)에도 보존 기간 정하기~~ (적용함) | 주 18개월, 월 36개월로 정해 이 브랜치에 반영 | 작음 |
+| 9 | 스타일을 Tailwind CSS로 전환 (적용 예정, 2026-12-03 결정) | 스타일 파일 21개를 화면 코드 안의 클래스로 옮겨, 색·간격을 한 체계로 관리하고 그래프 색도 같은 값을 쓰게 합니다 | 중간~큼 |
 
 1~2는 한 번에 반나절 정도, 3~5는 각각 하루 안팎으로 예상합니다. 화면 모습과 데이터 결과는 바뀌지 않아야 하며, 기존 E2E 테스트가 그 안전망입니다.
 
@@ -148,7 +149,7 @@ styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 l
 
 ### 3-3. 스타일
 
-- CSS Modules + Sass. 컴포넌트마다 1:1 파일이라 이름 충돌이 없습니다.
+- CSS Modules + Sass. 컴포넌트마다 1:1 파일이라 이름 충돌이 없습니다. (Tailwind CSS로 전환 예정, 4장 P9)
 - 공통 값은 `_tokens.scss`의 Sass 변수와 mixin(`raised`, `bar-shadow` 등).
 - 예외: `MainHeader.module.scss`, `SettingList.module.scss`는 짝이 되는 컴포넌트 없이 페이지가 직접 가져다 씁니다. `PriceChart`는 Recharts 특성상 색을 TS 상수와 인라인 스타일로 직접 적고 있습니다.
 
@@ -242,6 +243,24 @@ styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 l
 - **예상 크기**: 원본 약 85MB + 주 집계 약 53MB + 월 집계 몇 MB로 약 150MB 안팎에서 멈춥니다(무료 0.5GB의 30% 정도).
 - **주의**: 지운 집계는 원본도 없어서 되살릴 수 없습니다. 첫 실행 때 2023-12 이전 월 집계(과거 CSV 연도분)와 2025-06 이전 주 집계가 지워집니다.
 
+### P9. Tailwind CSS 전환 (적용 예정, 2026-12-03 결정)
+
+renewal-plan 3-2에서 "후속 검토"로 남겼던 항목을 적용하기로 했습니다.
+
+- **현재**: CSS Modules + Sass. 스타일 파일 21개(약 850줄), 공통 값은 `styles/_tokens.scss`의 Sass 변수·mixin, 전역은 `app/globals.scss`. `next.config.ts`의 `sassOptions.loadPaths`로 `@use "tokens"`.
+- **대상 버전**: Tailwind CSS v4 계열(현재 4.2대). Next.js에서는 `tailwindcss` + `@tailwindcss/postcss`와 `postcss.config.mjs`만 추가하면 되고, 설정은 CSS 안의 `@theme`에 씁니다(`tailwind.config.js` 불필요).
+- **알아 둘 제약**: v4는 Sass와 함께 쓰는 것을 지원하지 않습니다. 같은 파일에서 `@use`와 Tailwind를 섞을 수 없으므로, 전환 기간에는 Tailwind 쪽 CSS는 `.css`, 남은 모듈은 `.module.scss`로 나란히 두고 마지막에 `sass`를 제거합니다. CSS Module 안에서 `@apply`를 쓰려면 파일마다 `@reference`가 필요해서, 모듈에 `@apply`를 쓰기보다 컴포넌트의 `className`으로 옮기는 쪽을 기본으로 합니다.
+- **진행 순서**
+  1. **기반**: `app/globals.scss` → `app/globals.css`로 바꾸고 `@import "tailwindcss";` 추가. `_tokens.scss`의 값을 `@theme`로 옮김(예: `--color-bg`, `--color-surface`, `--color-up`, `--color-down`, `--radius-card`). 기존 리셋은 Tailwind Preflight와 겹치는 부분만 정리. `raised`·`raised-strong`·`bar-shadow` mixin은 `@utility raised { ... }`처럼 사용자 유틸리티로.
+  2. **작은 공용 컴포넌트부터**: `IconButton`, `Header`, `Change`, `UsualLine`, `GroupIcon`, `BasisLabel`. 한 PR에 몇 개씩, 각 PR마다 E2E와 화면 캡처 비교.
+  3. **화면 컴포넌트**: `MoversList`, `PriceCard`, `GroupView`, `DistrictPriceList`, `MarketTypeTabs`, `CategoryBrowser`(scroll-snap), `DistrictPicker`, `StartScreen`, `ItemSearch`, `NativeBridge` 토스트·연결 배너, 설정·개인정보 화면. 짝 없는 `MainHeader.module.scss`, `SettingList.module.scss`도 이때 정리.
+  4. **그래프**: `PriceChart`의 하드코딩 색(`#2c3e50` 등)과 인라인 툴팁 스타일을 `@theme` 변수(`var(--color-ink)`)와 Tailwind 클래스로. P6의 그래프 색 항목은 여기서 해결됩니다.
+  5. **마무리**: `.module.scss`가 0개가 되면 `sass` 의존성, `sassOptions`, `styles/_tokens.scss` 삭제. `clsx` 같은 클래스 결합 도구는 꼭 필요할 때만 추가.
+- **원칙**: 화면 모습은 그대로(renewal-plan "기존 앱 디자인과 거의 같게"). 임의 값(`w-[37px]` 같은)은 되도록 피하고, 반복되는 값은 `@theme`에 이름을 붙여 둡니다.
+- **확인 방법**: 기존 웹 E2E(Playwright)와 안드로이드 E2E가 동작을 지키고, 주요 화면(시작, 홈, 품목군, 구별 비교, 설정)은 전환 전후 캡처를 나란히 비교합니다.
+- **다른 항목과의 관계**: P6의 스타일 관련 항목(짝 없는 스타일 파일, 그래프 색, 하드코딩 색)은 P9로 흡수됩니다. P6의 나머지(위치 찾기 훅, `basisText` 이동, `useMarketType` 위치)는 그대로 유효합니다.
+- **위험**: 중간. 코드량이 많지만 기능 변경이 없고 컴포넌트 단위로 나눠 진행할 수 있습니다. Tailwind는 무료(MIT)라 비용은 없습니다.
+
 ### 하지 않아도 되는 것 (검토했지만 권장하지 않음)
 
 - **Drizzle 쿼리 빌더로 SQL 바꾸기**: 집계·통계 SQL은 `grouping sets`, `filter`, `percentile_cont`처럼 쿼리 빌더로 쓰면 오히려 읽기 어렵습니다. 지금의 `sql` 템플릿이 맞습니다.
@@ -256,7 +275,8 @@ styles/_tokens.scss       색·모서리·그림자 공통 값. next.config의 l
 1. **P1 + P7** 한 PR (CI 추가, 옛 파일 정리)
 2. **P2** 한 PR (규칙 상수화, 값 변화 없음)
 3. **P3** 한 PR (queries 분리 + 순수 함수 단위 테스트)
-4. **P6** 작은 PR 몇 개 (디자인 변경과 함께 해도 됨)
-5. **P4, P5** 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
+4. **P9** Tailwind 전환: 기반 PR 1개 + 컴포넌트 묶음 PR 몇 개. P6의 스타일 항목도 함께
+5. **P6** 남은 항목(훅 정리 등) 작은 PR
+6. **P4, P5** 다음 기능 작업 전에 (DB 마이그레이션 포함이라 적용 시점 확인 필요)
 
 각 PR은 기존 흐름대로 작업 브랜치 → `develop` → `master`로 올립니다.
