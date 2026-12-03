@@ -1,8 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { DISTRICTS } from "@/lib/districts";
-import { locateDistrict, locateMessage } from "@/lib/location";
+import { useLocateDistrict } from "@/lib/location";
 import { KEYS, writeStored } from "@/lib/storage";
 import { IconButton } from "./IconButton";
 import s from "./DistrictPicker.module.scss";
@@ -18,22 +17,12 @@ type Props = {
 /** District select + 내 위치 button (legacy Select + location button). */
 export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
   const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
   const go = (slug: string) => {
-    setMessage(null);
+    clearMessage();
     if (saveAsHome) writeStored(KEYS.district, slug);
     if (slug !== current) router.push(`/${slug}${suffix}`);
   };
-
-  const locate = async () => {
-    setBusy(true);
-    const result = await locateDistrict();
-    setBusy(false);
-    if (result.ok) go(result.district.slug);
-    else setMessage(locateMessage(result.reason));
-  };
+  const { busy, message, locate, clearMessage } = useLocateDistrict(go);
 
   return (
     <div className={s.wrap}>

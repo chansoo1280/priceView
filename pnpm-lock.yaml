@@ -35,6 +35,9 @@ importers:
       '@priceview/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@priceview/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@neondatabase/serverless@1.2.2)
@@ -81,6 +84,9 @@ importers:
       '@priceview/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@priceview/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       csv-parse:
         specifier: ^7.0.3
         version: 7.0.3
@@ -119,6 +125,18 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/shared:
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.4
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

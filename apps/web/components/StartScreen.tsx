@@ -3,15 +3,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DISTRICTS } from "@/lib/districts";
-import { locateDistrict, locateMessage } from "@/lib/location";
+import { useLocateDistrict } from "@/lib/location";
 import { KEYS, readStored, writeStored } from "@/lib/storage";
 import s from "./StartScreen.module.scss";
 
 export function StartScreen() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const saved = readStored(KEYS.district);
@@ -24,14 +22,7 @@ export function StartScreen() {
     router.push(`/${slug}`);
   };
 
-  const locate = async () => {
-    setBusy(true);
-    setMessage(null);
-    const result = await locateDistrict();
-    setBusy(false);
-    if (result.ok) choose(result.district.slug);
-    else setMessage(locateMessage(result.reason));
-  };
+  const { busy, message, locate } = useLocateDistrict(choose);
 
   if (!ready) return <main className={s.loading} aria-busy="true" />;
 

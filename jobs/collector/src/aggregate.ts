@@ -1,4 +1,5 @@
 import type { PoolDb } from "@priceview/db";
+import { addMonths } from "@priceview/shared/dates";
 import { sql, type SQL } from "drizzle-orm";
 
 /**
@@ -59,9 +60,7 @@ export const MONTHLY_AGG_RETENTION_MONTHS = 36;
 
 /** First day of the month `months` whole months before the current (KST) month. */
 export function retentionStart(todayKst: string, months = RETENTION_MONTHS): string {
-  const [y, m] = todayKst.split("-").map(Number) as [number, number];
-  const d = new Date(Date.UTC(y, m - 1 - months, 1));
-  return d.toISOString().slice(0, 10);
+  return addMonths(todayKst, -months);
 }
 
 /** Delete weekly aggregates whose week starts before `weeklyFrom` and monthly ones before `monthlyFrom`. */

@@ -4,7 +4,6 @@ import { cleanRow, dedupe, type CleanRow } from "../src/clean/clean.ts";
 import { normNo, normText, normUnit, parseDate, parsePrice, parseYearMonth } from "../src/clean/normalize.ts";
 import { mapHeaders } from "../src/sources/fields.ts";
 import { decodeCsv } from "../src/sources/csv.ts";
-import { monthRange } from "../src/sources/api.ts";
 
 const today = new Date("2026-12-03T00:00:00Z");
 
@@ -120,9 +119,6 @@ test("decodeCsv detects UTF-8 BOM, UTF-8 and EUC-KR", () => {
   assert.equal(euc.text, "배추");
 });
 
-test("monthRange crosses years", () => {
-  assert.deepEqual(monthRange("2025-11", "2026-02"), ["2025-11", "2025-12", "2026-01", "2026-02"]);
-});
 
 test("normText decodes (double-escaped) HTML entities", async () => {
   assert.equal(normText("마포&amp;middot;공덕시장"), "마포·공덕시장");

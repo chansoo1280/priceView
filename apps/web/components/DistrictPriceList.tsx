@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { formatWon } from "@/lib/format";
 import type { DistrictRow } from "@/lib/queries";
-import { KEYS, useStored } from "@/lib/storage";
+import { KEYS, useMarketType, useStored } from "@/lib/storage";
 import { Change } from "./Change";
-import { MarketTypeTabs, useMarketType } from "./MarketTypeTabs";
+import { MarketTypeTabs } from "./MarketTypeTabs";
 import s from "./DistrictPriceList.module.scss";
 
 /** 25 districts + 서울 전체 for one item, cheapest first, 우리 동네 highlighted (web-plan 1-2). */

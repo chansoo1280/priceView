@@ -31,7 +31,8 @@ import {
 } from "./aggregate.ts";
 import { Resolver } from "./load/resolve.ts";
 import { cleanBatch, monthSpan, storeBatch, type Report } from "./pipeline.ts";
-import { fetchMonths, monthRange, SEOUL_DISTRICTS } from "./sources/api.ts";
+import { addDays, kstToday, monthRange } from "@priceview/shared/dates";
+import { fetchMonths, SEOUL_DISTRICTS } from "./sources/api.ts";
 import { readCsv } from "./sources/csv.ts";
 import { printItemMonth, printLoadReport } from "./report.ts";
 
@@ -55,15 +56,6 @@ function env(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`${name} is not set`);
   return v;
-}
-
-/** Today in Korea, as YYYY-MM-DD. */
-function kstToday(): string {
-  return new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
-}
-
-function addDays(iso: string, days: number): string {
-  return new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 function printReport(r: Report) {
@@ -115,6 +107,11 @@ async function runApi(kind: "api_weekly" | "api_backfill", months: string[], kee
       if (db && resolver) await storeBatch(db, resolver, kind, "api", batch);
       printReport(batch.report);
       reports.push(batch.report);
+    }
+    // The source answering with nothing at all means something is off (key, API change,
+    // outage); fail so the workflow opens an alert issue instead of looking green.
+    if (reports.every((r) => r.rowsRead === 0)) {
+      throw new Error(`Seoul API returned no rows for ${months.join(", ")}`);
     }
     await finish(db, reports);
   });

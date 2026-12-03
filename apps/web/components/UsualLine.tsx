@@ -1,5 +1,6 @@
 import { formatUsual, formatWholePct } from "@/lib/format";
 import type { Stat } from "@/lib/queries";
+import { isFlat } from "@/lib/rules";
 import s from "./UsualLine.module.scss";
 
 /**
@@ -9,7 +10,7 @@ import s from "./UsualLine.module.scss";
 export function UsualLine({ stat }: { stat: Stat }) {
   const { usualPct, yoyPct } = stat;
   if (usualPct === null && yoyPct === null) return null;
-  const tone = usualPct === null || Math.abs(usualPct) < 1 ? s.flat : usualPct < 0 ? s.cheap : s.pricey;
+  const tone = usualPct === null || isFlat(usualPct) ? s.flat : usualPct < 0 ? s.cheap : s.pricey;
   return (
     <span className={s.line}>
       {usualPct !== null && <span className={`${s.usual} ${tone}`}>{formatUsual(usualPct)}</span>}

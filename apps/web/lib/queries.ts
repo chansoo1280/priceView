@@ -3,15 +3,34 @@
  * statically generated (build, or first visit after a revalidate), never per visitor.
  *
  * Price basis (web-plan 0-1, decided 2026-12-03): average of the last 4 complete weeks,
- * compared with the 4 weeks before, weighted by sample count.
+ * compared with the 4 weeks before, weighted by sample count. The numbers live in ./rules.ts.
  */
 import "server-only";
 import { cache } from "react";
 import { createWebDb } from "@priceview/db";
 import { sql, type SQL } from "drizzle-orm";
-import { CATEGORIES, DISTRICTS, districtByName, type MarketKey } from "./districts";
+import { addDays, kstMonthStart, monthsBack } from "@priceview/shared/dates";
+import { CATEGORIES, DISTRICTS, districtByName, marketKeyByName, type MarketKey } from "./districts";
+import {
+  BASIS_SEARCH_DAYS,
+  CHART_MONTHS,
+  COMPLETE_WEEK_LOOKBACK,
+  COMPLETE_WEEK_RATIO,
+  FLAT_PCT,
+  MOVER_COUNT,
+  MOVER_MIN_SAMPLES,
+  USUAL_MIN_MONTHS,
+  USUAL_MONTHS,
+  WINDOW_DAYS,
+  YEAR_DAYS,
+} from "./rules";
 
 const db = createWebDb();
+
+/** A day count from ./rules as an SQL literal (`date - $1` with a bound parameter is ambiguous). */
+function days(n: number): SQL {
+  return sql.raw(String(Math.trunc(n)));
+}
 
 async function rows<T>(query: SQL): Promise<T[]> {
   const result = await db.execute(query);
@@ -25,41 +44,35 @@ async function rows<T>(query: SQL): Promise<T[]> {
 export type Basis = {
   /** Monday of the latest complete week (W). */
   week: string;
-  /** First day of the 4-week window (W - 21 days). */
+  /** First day of the window (W - 21 days for 4 weeks). */
   from: string;
-  /** Last day of the 4-week window (W + 6 days). */
+  /** Last day of the window (W + 6 days). */
   to: string;
 };
 
-function addDays(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
- * Latest complete week: its row count is at least 80% of the median of the 4 weeks before
- * it. A week the source has only partly published yet is skipped until the next collection.
+ * Latest complete week: its row count is at least COMPLETE_WEEK_RATIO of the median of the
+ * COMPLETE_WEEK_LOOKBACK weeks before it. A week the source has only partly published yet is skipped until the next collection.
  */
 export const getBasis = cache(async (): Promise<Basis> => {
   const counts = await rows<{ week: string; n: number }>(sql`
     select week::text as week, count(*)::int as n
     from agg_weekly_prices
-    where week > (select max(week) from agg_weekly_prices) - 70
+    where week > (select max(week) from agg_weekly_prices) - ${days(BASIS_SEARCH_DAYS)}
     group by week
     order by week desc`);
   if (counts.length === 0) throw new Error("agg_weekly_prices is empty");
   let week = counts[0]!.week;
   for (let i = 0; i < counts.length; i++) {
-    const before = counts.slice(i + 1, i + 5).map((c) => c.n).sort((a, b) => a - b);
+    const before = counts.slice(i + 1, i + 1 + COMPLETE_WEEK_LOOKBACK).map((c) => c.n).sort((a, b) => a - b);
     if (before.length === 0) break;
     const median = before[Math.floor(before.length / 2)]!;
-    if (counts[i]!.n >= median * 0.8) {
+    if (counts[i]!.n >= median * COMPLETE_WEEK_RATIO) {
       week = counts[i]!.week;
       break;
     }
   }
-  return { week, from: addDays(week, -21), to: addDays(week, 6) };
+  return { week, from: addDays(week, 7 - WINDOW_DAYS), to: addDays(week, 6) };
 });
 
 // ---------------------------------------------------------------------------
@@ -87,8 +100,8 @@ export const getLookups = cache(async (): Promise<Lookups> => {
   }
   const marketKey = new Map<number, MarketKey>();
   for (const m of ms) {
-    if (m.name === "전통시장") marketKey.set(m.id, "traditional");
-    else if (m.name === "대형마트") marketKey.set(m.id, "mart");
+    const key = marketKeyByName(m.name);
+    if (key) marketKey.set(m.id, key);
   }
   return { districtId, districtSlug, marketKey };
 });
@@ -127,7 +140,7 @@ export const getCatalog = cache(async (): Promise<{ groups: CatalogGroup[]; cate
       and exists (
         select 1 from agg_weekly_prices a
         where a.item_id = i.id and a.district_id is null and a.market_type_id is null
-          and a.week > ${basis.week}::date - 28 and a.week <= ${basis.week}::date)
+          and a.week > ${basis.week}::date - ${days(WINDOW_DAYS)} and a.week <= ${basis.week}::date)
     order by g.sort_order nulls last, i.name`);
 
   const groups = new Map<string, CatalogGroup>();
@@ -189,9 +202,6 @@ type StatRow = {
 
 const EMPTY: Stat = { price: null, change: null, pct: null, n: 0, prevN: 0, usualPct: null, yoyPct: null };
 
-/** The usual price needs at least this many of the 12 months (seasonal items drop out). */
-const USUAL_MIN_MONTHS = 10;
-
 function pctOf(cur: number, base: number | null): number | null {
   return base === null || base === 0 ? null : Math.round(((cur - base) / base) * 100);
 }
@@ -220,26 +230,30 @@ function toStat(r: StatRow | undefined): Stat {
 async function recentStats(filter: SQL): Promise<StatRow[]> {
   const { week, to } = await getBasis();
   const lastMonth = `${to.slice(0, 7)}-01`;
+  const cur = days(WINDOW_DAYS);
+  const prev = days(WINDOW_DAYS * 2);
+  const year = days(YEAR_DAYS);
+  const yearFrom = days(YEAR_DAYS + WINDOW_DAYS);
   return rows<StatRow>(sql`
     with w as (
       select item_id, district_id, market_type_id,
-        sum(avg_price * sample_count) filter (where week > ${week}::date - 28)
-          / nullif(sum(sample_count) filter (where week > ${week}::date - 28), 0) as cur,
-        coalesce(sum(sample_count) filter (where week > ${week}::date - 28), 0) as cur_n,
-        sum(avg_price * sample_count) filter (where week > ${week}::date - 56 and week <= ${week}::date - 28)
-          / nullif(sum(sample_count) filter (where week > ${week}::date - 56 and week <= ${week}::date - 28), 0) as prev,
-        coalesce(sum(sample_count) filter (where week > ${week}::date - 56 and week <= ${week}::date - 28), 0) as prev_n,
-        sum(avg_price * sample_count) filter (where week <= ${week}::date - 364)
-          / nullif(sum(sample_count) filter (where week <= ${week}::date - 364), 0) as yoy
+        sum(avg_price * sample_count) filter (where week > ${week}::date - ${cur})
+          / nullif(sum(sample_count) filter (where week > ${week}::date - ${cur}), 0) as cur,
+        coalesce(sum(sample_count) filter (where week > ${week}::date - ${cur}), 0) as cur_n,
+        sum(avg_price * sample_count) filter (where week > ${week}::date - ${prev} and week <= ${week}::date - ${cur})
+          / nullif(sum(sample_count) filter (where week > ${week}::date - ${prev} and week <= ${week}::date - ${cur}), 0) as prev,
+        coalesce(sum(sample_count) filter (where week > ${week}::date - ${prev} and week <= ${week}::date - ${cur}), 0) as prev_n,
+        sum(avg_price * sample_count) filter (where week <= ${week}::date - ${year})
+          / nullif(sum(sample_count) filter (where week <= ${week}::date - ${year}), 0) as yoy
       from agg_weekly_prices
-      where ((week > ${week}::date - 56 and week <= ${week}::date)
-          or (week > ${week}::date - 392 and week <= ${week}::date - 364))
+      where ((week > ${week}::date - ${prev} and week <= ${week}::date)
+          or (week > ${week}::date - ${yearFrom} and week <= ${week}::date - ${year}))
         and ${filter}
       group by item_id, district_id, market_type_id
     ), m as (
       select item_id, district_id, market_type_id, avg(avg_price) as usual, count(*) as usual_n
       from agg_monthly_prices
-      where month > ${lastMonth}::date - interval '12 months' and month <= ${lastMonth}::date and ${filter}
+      where month > ${lastMonth}::date - ${sql.raw(`interval '${USUAL_MONTHS} months'`)} and month <= ${lastMonth}::date and ${filter}
       group by item_id, district_id, market_type_id
     )
     select w.*, m.usual, m.usual_n
@@ -281,9 +295,6 @@ export type Mover = { itemId: number; name: string; groupSlug: string; stat: Sta
 /** cheap/pricey: furthest below/above the usual price (feature-proposals 3-5). */
 export type HomeData = { up: number; down: number; cheap: Mover[]; pricey: Mover[] };
 
-/** Movers need at least this many samples in each window, so one odd market can't lead. */
-const MOVER_MIN_SAMPLES = 4;
-
 export async function getHome(gu: string): Promise<HomeData> {
   const [districtId, { groups }] = await Promise.all([resolveDistrict(gu), getCatalog()]);
   const list = await recentStats(sql`${districtFilter(districtId)} and market_type_id is null`);
@@ -296,9 +307,9 @@ export async function getHome(gu: string): Promise<HomeData> {
   for (const item of items) {
     const stat = byItem.get(item.id);
     if (!stat) continue;
-    if (stat.pct !== null && stat.pct >= 1) up++;
-    else if (stat.pct !== null && stat.pct <= -1) down++;
-    if (stat.n >= MOVER_MIN_SAMPLES && stat.usualPct !== null && Math.abs(stat.usualPct) >= 1) {
+    if (stat.pct !== null && stat.pct >= FLAT_PCT) up++;
+    else if (stat.pct !== null && stat.pct <= -FLAT_PCT) down++;
+    if (stat.n >= MOVER_MIN_SAMPLES && stat.usualPct !== null && Math.abs(stat.usualPct) >= FLAT_PCT) {
       movers.push({ itemId: item.id, name: item.name, groupSlug: item.groupSlug, stat });
     }
   }
@@ -306,8 +317,8 @@ export async function getHome(gu: string): Promise<HomeData> {
   return {
     up,
     down,
-    cheap: movers.filter((m) => m.stat.usualPct! < 0).slice(0, 3),
-    pricey: movers.filter((m) => m.stat.usualPct! > 0).reverse().slice(0, 3),
+    cheap: movers.filter((m) => m.stat.usualPct! < 0).slice(0, MOVER_COUNT),
+    pricey: movers.filter((m) => m.stat.usualPct! > 0).reverse().slice(0, MOVER_COUNT),
   };
 }
 
@@ -325,25 +336,8 @@ export type ItemDetail = {
   seoulMonths: Record<MarketKey, MonthPoint[]> | null;
 };
 
-/** Months in the trend chart (feature-proposals 3-3). */
-export const CHART_MONTHS = 12;
+export { CHART_MONTHS };
 export type GroupDetail = { group: CatalogGroup; items: ItemDetail[]; partialMonth: string | null };
-
-function monthsBack(lastMonth: string, count: number): string[] {
-  const [y, m] = lastMonth.split("-").map(Number) as [number, number];
-  const out: string[] = [];
-  for (let i = count - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    out.push(d.toISOString().slice(0, 10));
-  }
-  return out;
-}
-
-/** First day of the current month in KST. Months from here on are still being collected. */
-function currentMonthKst(): string {
-  const now = new Date(Date.now() + 9 * 3600 * 1000);
-  return `${now.toISOString().slice(0, 7)}-01`;
-}
 
 export async function getGroupDetail(gu: string, slug: string): Promise<GroupDetail | undefined> {
   const group = await getGroup(slug);
@@ -408,7 +402,8 @@ export async function getGroupDetail(gu: string, slug: string): Promise<GroupDet
             },
     };
   });
-  const current = currentMonthKst();
+  // Months from the current one (KST) on are still being collected.
+  const current = kstMonthStart();
   return { group, items, partialMonth: lastMonth >= current ? lastMonth : null };
 }
 

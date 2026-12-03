@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { basisText } from "@/components/BasisLabel";
 import { CategoryBrowser } from "@/components/CategoryBrowser";
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { IconButton } from "@/components/IconButton";
@@ -9,7 +8,9 @@ import h from "@/components/MainHeader.module.scss";
 import { MoversList } from "@/components/MoversList";
 import { RememberDistrict } from "@/components/RememberDistrict";
 import { DISTRICTS, districtBySlug } from "@/lib/districts";
+import { basisText } from "@/lib/format";
 import { getBasis, getCatalog, getHome } from "@/lib/queries";
+import { WINDOW_WEEKS } from "@/lib/rules";
 import s from "./home.module.scss";
 
 type Params = { gu: string };
@@ -46,7 +47,7 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
         </div>
         <DistrictPicker current={gu} suffix="" saveAsHome />
         <ItemSearch gu={gu} items={searchItems} />
-        <p className={h.basis}>{basisText(basis)} · 직전 4주 대비</p>
+        <p className={h.basis}>{basisText(basis)} · 직전 {WINDOW_WEEKS}주 대비</p>
         <p className={h.summary}>
           오른 품목 <span className={h.up}>{home.up}개</span> · 내린 품목 <span className={h.down}>{home.down}개</span>
         </p>
