@@ -7,7 +7,8 @@
 | 상태바 색, 어두운 아이콘(다크 모드 포함), 헤더가 상태바 아래 | `checks/native.mjs` (스크린샷 픽셀 + WebView DevTools) | N-01, N-03, N-05 |
 | 위치 권한이 대략적 위치만 | `checks/native.mjs` | N-10 |
 | 세로 고정 | `checks/native.mjs` | N-40 |
-| 하드웨어 뒤로, 두 번 눌러 종료 | `flows/back.yaml` (Maestro) | N-20~N-25 |
+| 두 번 눌러 종료 토스트 (2초 안 키 입력이 필요해 adb로 누름) | `checks/native.mjs` | N-20~N-23, N-25 |
+| 하위 화면에서 하드웨어 뒤로 | `flows/back.yaml` (Maestro) | N-24 |
 | 오프라인 화면, 다시 시도, 자동 재시도, 연결 끊김 띠 | `flows/offline.yaml` | N-30~N-32, N-35 |
 | 내 위치로 찾기 (대략적 위치만 묻는 권한 창, 허용, 거부, 홈 버튼) | `flows/location.yaml` | N-11, N-12, N-16 |
 | 위치 서비스 꺼짐 | `flows/location-off.yaml` (러너가 위치 서비스를 끄고 켬) | N-14 |

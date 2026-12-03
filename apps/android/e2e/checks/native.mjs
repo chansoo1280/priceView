@@ -3,7 +3,7 @@
 // portrait lock (N-40). Reads the page through the WebView's DevTools socket (debug builds).
 //
 //   node e2e/checks/native.mjs [filter]       e.g. `node e2e/checks/native.mjs N-0`
-import { launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight } from "../lib/adb.mjs";
+import { isForeground, launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight, waitFor } from "../lib/adb.mjs";
 import { connectWebView } from "../lib/cdp.mjs";
 import { assert, run, test } from "../lib/harness.mjs";
 import { decodePng } from "../lib/png.mjs";
@@ -32,8 +32,9 @@ async function openScreen(path, { district = "mapo", heading }) {
 /** SystemBars injects --safe-area-inset-top shortly after each page load. */
 async function waitForInsets(wv) {
   try {
+    // 30s: a cold CI emulator took over 10s on the first page and on the offline page.
     await wv.waitFor(`parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top")) > 0`, {
-      timeout: 10_000,
+      timeout: 30_000,
     });
   } catch {
     const meta = await wv.evaluate(`document.querySelector('meta[name=viewport]')?.content`);
@@ -121,6 +122,48 @@ test("N-05c 오프라인 화면: 상태바 색과 헤더 위치", async () => {
     setAirplane(false);
     wv.close();
   }
+});
+
+// N-20..N-23, N-25: the exit toast lasts 2s, and on a slow CI emulator one Maestro `back` alone
+// took 3s, so these run here: adb key events, the toast read from the DOM.
+const TOAST = "한 번 더 누르면 종료됩니다";
+const toastShown = `[...document.querySelectorAll('[role=status]')].some((e) => !e.hidden && e.textContent.includes(${JSON.stringify(TOAST)}))`;
+const heading = (h) => `document.querySelector("h1")?.textContent?.trim() === ${JSON.stringify(h)}`;
+const pressBack = () => shell("input keyevent KEYCODE_BACK");
+
+async function expectExit(wv) {
+  pressBack();
+  await waitFor(() => !isForeground(), { timeout: 5_000, what: "app to close on the second back press" });
+  wv.close();
+}
+
+test("N-23 동네 선택 화면: 뒤로 한 번은 토스트, 2초 안 한 번 더는 종료", async () => {
+  await launch();
+  const wv = await connectWebView();
+  await wv.waitFor(heading("우리 동네를 골라 주세요"));
+  pressBack();
+  await wv.waitFor(toastShown, { timeout: 1_500 });
+  assert(await wv.evaluate(heading("우리 동네를 골라 주세요")), "left the screen on the first back press");
+  await expectExit(wv);
+});
+
+test("N-20~N-22, N-25 홈: 기록이 있어도 토스트, 2초 뒤엔 다시 토스트, 2초 안엔 종료", async () => {
+  const wv = await openScreen("/mapo", { heading: "우리 동네 물가" });
+  const origin = await wv.evaluate("location.origin");
+  await wv.evaluate(`location.href = ${JSON.stringify(origin + "/settings")}`);
+  await wv.waitFor(heading("설정"));
+  pressBack(); // 설정 → 홈, no toast
+  await wv.waitFor(heading("우리 동네 물가"));
+  assert(!(await wv.evaluate(toastShown)), "toast shown when going back from 설정");
+  pressBack(); // N-20, N-25: home with history behind it
+  await wv.waitFor(toastShown, { timeout: 1_500 });
+  assert(await wv.evaluate(heading("우리 동네 물가")), "went back instead of showing the toast");
+  await wv.waitFor(`!(${toastShown})`, { timeout: 5_000 }); // N-22
+  await sleep(300);
+  pressBack();
+  await wv.waitFor(toastShown, { timeout: 1_500 });
+  assert(isForeground(), "app closed after the 2s window");
+  await expectExit(wv); // N-21
 });
 
 test("N-10 위치 권한은 대략적 위치만 요청한다", async () => {

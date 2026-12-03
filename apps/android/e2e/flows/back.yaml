@@ -1,16 +1,9 @@
-# N-20..N-25: hardware/gesture back (docs/android-native-e2e-plan.md 3-3).
+# N-24: sub screens go back the way they came, no toast (docs/android-native-e2e-plan.md 3-3).
+# The exit toast and double-press exit (N-20..N-23, N-25) need key presses within 2s, faster
+# than a Maestro `back` on CI, so they are in checks/native.mjs.
 appId: io.github.chansoo1280.priceview
 name: 뒤로 버튼
 ---
-# N-23: 동네 선택 화면 (first run) counts as home: toast, then exit.
-- runFlow: common/launch.yaml
-- back
-- assertVisible: "한 번 더 누르면 종료됩니다"
-- assertVisible: "우리 동네를 골라 주세요"
-- back
-- assertNotVisible: "우리 동네를 골라 주세요"
-
-# N-24: sub screens go back the way they came, no toast.
 - runFlow: common/home-mapo.yaml
 - tapOn: "설정"
 - assertVisible: "약관 및 정책"
@@ -21,25 +14,3 @@ name: 뒤로 버튼
 - back
 - assertVisible: "우리 동네 물가"
 - assertNotVisible: "한 번 더 누르면 종료됩니다"
-
-# N-25: home with history behind it still asks to exit instead of going back.
-- tapOn: "설정"
-- assertVisible: "약관 및 정책"
-- back
-- assertVisible: "우리 동네 물가"
-# N-20: first press shows the toast and keeps the app.
-- back
-- assertVisible: "한 번 더 누르면 종료됩니다"
-- assertVisible: "우리 동네 물가"
-
-# N-22: after the 2s window the count starts again: toast, not exit.
-- extendedWaitUntil:
-    notVisible: "한 번 더 누르면 종료됩니다"
-    timeout: 5000
-- back
-- assertVisible: "한 번 더 누르면 종료됩니다"
-- assertVisible: "우리 동네 물가"
-
-# N-21: a second press within 2s closes the app.
-- back
-- assertNotVisible: "우리 동네 물가"
