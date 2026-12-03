@@ -33,11 +33,12 @@
 - 집계: 화면에 보여지는 데이터는 조회 시 계산하지 않고 미리 저장해 둠. 수집 직후 월평균 등 화면용 집계 테이블을 다시 계산
 - 원본을 남겨 두므로 집계 기준 변경, 오류 수정, 주간 추이/시장별 상세 같은 추가 기능에 대응 가능
 - 예상 규모: 연 30만 행 안팎 (실제 2025년 41.7만 행)
-- 보관 기간 (2026-12-03 결정): 원본 가격은 현재 월 기준 직전 15개월(1년 3개월)만 보관하고 그 이전은 삭제. 집계(월별·주별)는 계속 보관. 수집할 때마다 집계를 먼저 만들고 나서 오래된 원본을 지우므로, 과거 연도 CSV도 집계는 남음. 원본이 지워진 달·주의 집계는 다시 계산하지 않음
+- 보관 기간 (2026-12-03 결정): 원본 가격은 현재 월 기준 직전 15개월(1년 3개월)만 보관하고 그 이전은 삭제. 집계는 주별 18개월, 월별 36개월 보관(2026-12-03 추가 결정, 화면이 읽는 범위보다 여유 있게). 수집할 때마다 집계를 먼저 만들고 나서 오래된 원본을 지우므로, 과거 연도 CSV도 집계는 남음. 원본이 지워진 달·주의 집계는 다시 계산하지 않음
   - 정리 시점: 수집기가 돌 때마다(주간 수집 `weekly`, 백필 `backfill-api`, CSV `import-csv`, `aggregate`) 집계 갱신 직후 자동으로 삭제. 주간 수집이 GitHub Actions로 매주 돌면 정리도 매주 자동으로 됨
   - 기준은 달 단위: 실행한 날의 달(KST)에서 15개월 전 달의 1일. 예) 2026-12-03 실행 → 2025-09-01 이전 삭제, 2027년 1월 중 실행 → 2025-10-01 이전 삭제
   - 수집 없이 정리만 할 때는 `pnpm collect prune`
-  - 코드: `jobs/collector/src/aggregate.ts`의 `RETENTION_MONTHS`(15), `retentionStart`, `pruneRawPrices`
+  - 집계도 같은 방식(달 단위): 2026-12-03 실행 → 주별 2025-06-01 이전, 월별 2023-12-01 이전 삭제
+  - 코드: `jobs/collector/src/aggregate.ts`의 `RETENTION_MONTHS`(15), `WEEKLY_AGG_RETENTION_MONTHS`(18), `MONTHLY_AGG_RETENTION_MONTHS`(36), `retentionStart`, `pruneRawPrices`, `pruneAggregates`
 - 적재 후 크기(2026-12-03): 전체 182MB (원본 85MB, 주별 집계 70MB, 월별 집계 18MB). 주별 집계는 1년에 약 35MB씩 늘어남
 
 ### 1-3. 과거 데이터: 새 API에서 전체 기간 다시 수집, 기존 MSSQL 폐기
@@ -86,6 +87,14 @@
 - 유휴 시 연산만 중단(scale to zero)되고 접속 시 약 1초 안에 재개, 데이터는 유지됨. Supabase처럼 1주 비활성 시 프로젝트가 정지되지 않아 주 1회 수집 구조와 맞음
 - 참고: [Neon 무료 티어 FAQ](https://neon.com/faqs/managed-postgres-databases-free-tier), [Neon vs Supabase 무료 플랜](https://neon.com/guides/neon-vs-supabase-free-plan)
 
+### 1-7. DB 백업 (2026-12-03 추가)
+- Neon 무료는 최근 6시간(변경량 1GB)까지만 시점 복구가 됨([History window](https://neon.com/docs/introduction/history-window)). 그래서 주간 수집 워크플로(`collect-weekly.yml`) 끝에 `pg_dump` 백업을 붙임
+- 방식: PostgreSQL 18 클라이언트로 custom 형식 압축 덤프(`priceview-YYYYMMDD-HHMM.dump`) → 실행 결과의 아티팩트 `db-backup-<run id>`로 30일 보관(주 1회라 4~5개 유지). 수집이 실패해도 백업은 실행해 마지막 정상 상태를 남김. 백업이 실패하면 "주간 수집 실패" 이슈로 알림
+- 용량: 비공개 저장소 무료 계정은 아티팩트+패키지 합계 500MB. 덤프는 수십 MB 예상이라 여유 있음. 결제 수단이 없으면 넘어도 과금 없이 업로드만 막힘
+- 연결: Neon pooled 주소에서 `-pooler`를 빼 직접 연결로 덤프(pgbouncer 경유 덤프 회피)
+- 복원: Actions → 해당 실행 → Artifacts에서 내려받아 압축 해제 후 `pg_restore --clean --if-exists --no-owner --no-acl -d "$DATABASE_URL(직접 연결)" priceview-....dump`. 새 Neon 브랜치에 먼저 복원해 확인한 뒤 바꾸는 것을 권장
+- 그보다 오래된 데이터는 원본을 서울시 API(2025-01~)·CSV로 다시 수집하고 집계를 재계산해 복구
+
 ## 2. 백엔드 구성
 
 ### 2-1. 형태: 별도 API 서버 없음 (수집 작업 + Next.js 서버 조회)
@@ -128,7 +137,7 @@
 - 기존 `style.scss`의 색상, 간격, 폰트 등을 SCSS 변수로 그대로 가져와 기본 디자인 유지
 - 빌드 시점에 CSS가 만들어져 서버 컴포넌트와 잘 맞음
 - styled-components는 사용하지 않음 (서버 컴포넌트 미지원, 유지보수 모드)
-- 후속 과제: 리뉴얼 후 Tailwind CSS 전환 여부 검토
+- 이후 Tailwind CSS(v4)로 전환함(2026-12-03). 내용은 `docs/refactoring-report.md` P9
 
 ### 3-3. 상태 관리 (기본값으로 정함)
 - Redux, redux-persist 등은 사용하지 않음. 데이터는 서버 컴포넌트에서 받고, 선택값(자치구, 품목 등)은 URL 쿼리, 사용자 설정은 localStorage로 관리
@@ -251,7 +260,7 @@
 | 2-2 | 코드 구성 | TypeScript 모노레포 (apps/web, jobs/collector, packages/db), pnpm | 2026-12-03 결정 |
 | 2-3 | DB 접근 도구 | Drizzle ORM | 2026-12-03 결정, TypeORM/Prisma 제외 |
 | 3-1 | 렌더링 | App Router + 정적 생성, 수집 후 on-demand revalidate | 2026-12-03 결정, 무한 조합 조회만 동적 |
-| 3-2 | 스타일 | SCSS → CSS Modules, styled-components 제거 | 2026-12-03 결정, Tailwind는 후속 검토 |
+| 3-2 | 스타일 | SCSS → CSS Modules, styled-components 제거 | 2026-12-03 결정, 이후 Tailwind CSS로 전환(refactoring-report P9) |
 | 3-4 | 그래프 | Recharts (c3/d3 제거) | 2026-12-03 결정 |
 | 3-5 | 광고 | AdMob 제거 | 2026-12-03 결정, Vercel Hobby 비상업 조건 |
 | 3-6 | 안드로이드 앱 | Capacitor | 2026-12-03 결정 |
@@ -262,7 +271,7 @@
 
 ## 후속 과제
 
-- Tailwind CSS 전환 검토 (3-2)
+- ~~Tailwind CSS 전환~~ (3-2, 2026-12-03 완료: refactoring-report P9)
 - Play 개발자 계정 재등록 (등록비 25달러, 본인 인증) (3-9)
 - ~~새 패키지명 확정~~ (`io.github.chansoo1280.priceview`), 새 서명 키 생성 및 보관 (3-9)
 - 비공개 테스트 테스터 12명 모집, 14일 테스트 후 프로덕션 신청 (3-9)

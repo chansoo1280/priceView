@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { ConnectionBanner, NativeBridge } from "@/components/NativeBridge";
-import "./globals.scss";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "알고싶은 물가", template: "%s · 알고싶은 물가" },

@@ -34,6 +34,12 @@ export async function printLoadReport(db: PoolDb) {
     await q(sql`select i.id, i.name, string_agg(a.source_no || ':' || a.source_name || ' (' || a.match || ')', ' / ') as aliases
       from items i join item_aliases a on a.item_id = i.id where i.needs_review group by 1, 2 order by 1`),
   );
+  console.log('== items without a group (shown under "기타"; add a pattern in packages/db/src/seed/itemGroups.ts)');
+  console.table(
+    await q(sql`select i.id, i.name, count(p.*) as rows, max(p.survey_date) as last_seen
+      from items i left join prices p on p.item_id = i.id
+      where i.group_id is null and not i.hidden group by 1, 2 order by 1`),
+  );
   console.log("== markets needing review");
   console.table(
     await q(sql`select m.id, m.name, string_agg(a.source_no || ':' || a.source_name || ' (' || a.match || ')', ' / ') as aliases

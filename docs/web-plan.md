@@ -102,7 +102,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - `packages/db`에 테이블 추가: `item_groups (id, slug, name, category, icon, sort_order)`, `items.group_id` (NULL 허용)
 - 분류(`category`): 채소, 과일, 육류·계란, 수산, 쌀·가공식품, 생활용품 (+ 화면에서만 있는 즐겨찾기)
 - 묶는 예: 사과 = 사과(부사)·사과(홍로)·사과(홍옥), 배추 = 배추(가을)·배추(여름)·배추(월동), 쌀 = 이천쌀·오대쌀 4/10/20kg 6개, 갈치 = 생물·냉동 × 대·중·소 6개, 라면 = 라면·컵라면. 품목군은 약 40개 예상
-- 채우는 방법: `packages/db/fixes/`에 SQL로 남김 (기존 데이터 수정 방식과 같음)
+- 채우는 방법: `packages/db/src/seed/itemGroups.ts`(품목군 + 이름 패턴), `pnpm db:seed`로 반영. 주간 수집은 그룹이 빈 새 품목만 자동 지정 (2026-12-03, 처음엔 `fixes/` SQL이었음)
 - 새 품목이 수집되어 `group_id`가 비면 화면에서는 각 분류 끝의 "기타" 품목군에 표시하고, 수집기 `report`에서 미분류 품목으로 알려 줌 (수집기 쪽 변경은 주간 수집 작업과 조율)
 - 아이콘: 기존 SVG 4개(돼지고기, 소고기, 닭고기, 달걀)는 그대로 쓰고, 나머지 품목군은 Microsoft Fluent Emoji 플랫 SVG(MIT)로 통일 (`public/icons/groups/<slug>.svg`, 라이선스 `LICENSE.txt`). 이모지 글자는 쓰지 않음 (기기마다 그림이 달라서). `item_groups.icon`에 SVG 경로를 저장
 - 즐겨찾기: 품목군 슬러그 목록을 localStorage에 저장. 즐겨찾기 탭은 홈 페이지에 이미 있는 품목군 목록에서 클라이언트로 골라 표시
@@ -110,7 +110,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 ## 2. 데이터 읽기와 캐시
 
 ### 2-1. 조회 코드
-- `apps/web/lib/queries.ts` 한 곳에 모음. `@priceview/db`의 `createWebDb()` (Neon WebSocket 작은 풀). 처음 계획한 HTTP 드라이버는 Next가 `fetch` 응답을 데이터 캐시에 빌드를 넘어서까지 남겨, DB를 고친 뒤 다시 빌드해도 옛 값이 나오는 문제가 있어 바꿈 (2026-12-03 확인: 아이콘을 바꾼 뒤 빌드에 옛 값이 나옴)
+- `apps/web/lib/data/` 한 곳에 모음(처음에는 `lib/queries.ts` 한 파일, 2026-12-03 refactoring-report P3로 나눔). `@priceview/db`의 `createWebDb()` (Neon WebSocket 작은 풀). 처음 계획한 HTTP 드라이버는 Next가 `fetch` 응답을 데이터 캐시에 빌드를 넘어서까지 남겨, DB를 고친 뒤 다시 빌드해도 옛 값이 나오는 문제가 있어 바꿈 (2026-12-03 확인: 아이콘을 바꾼 뒤 빌드에 옛 값이 나옴)
 - 모든 조회 함수는 서버 전용(`import "server-only"`). 클라이언트 컴포넌트에는 숫자로 정리된 작은 배열만 props로 전달
 - 함수 목록 (예정)
   - `getBasis()`: 완료된 최신 주 W와 표시용 기간 문자열
@@ -156,6 +156,8 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - 높이 기존과 같은 260px, `ResponsiveContainer`로 가로 맞춤
 
 ## 4. 기존 디자인 이전 (SCSS → CSS Modules)
+
+> 2026-12-03: 이후 Tailwind CSS v4로 전환했어요. 토큰은 `app/globals.css`의 `@theme`에 있고, 아래 Sass 관련 내용은 당시 기록이에요 (`docs/refactoring-report.md` P9).
 
 ### 4-1. 스타일 기반
 - `sass` 의존성 추가, `apps/web/styles/_tokens.scss`에 기존 값을 변수로 옮김
@@ -241,7 +243,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 
 진행 기록 (2026-12-03, 브랜치 `claude/project-thread-o7mfhs`)
 - 1~10단계 완료. `next build` 결과: 홈 26개, 서울 품목군 46개, 설정·개인정보·시작 화면이 정적 생성. 구별 품목군·구별 가격은 첫 방문 때 생성 후 캐시(MISS → HIT 확인), `/api/revalidate` 호출 후 다시 MISS → HIT 확인
-- 품목군: 141개 품목을 51개 품목군으로 묶음(`fixes/2026-12-03-item-groups.sql`), 최근 4주에 값이 있는 115개 품목·46개 품목군이 화면에 나옴
+- 품목군: 141개 품목을 51개 품목군으로 묶음(처음엔 `fixes/2026-12-03-item-groups.sql`, 지금은 `packages/db/src/seed/itemGroups.ts`), 최근 4주에 값이 있는 115개 품목·46개 품목군이 화면에 나옴
 - 구 경계: southkorea/seoul-maps `seoul_municipalities_geo_simple.json`(통계청 2013, Apache-2.0)을 이름만 남기고 줄여 `public/geo/seoul-districts.json`(31KB). 5% 단순화라 구 경계 바로 근처(예: 서울시청은 종로구로 판별)는 이웃 구로 나올 수 있음. 직접 고치면 되므로 그대로 둠
 - 개인정보처리방침의 문의처는 `NEXT_PUBLIC_CONTACT_EMAIL`이 있으면 그 주소, 없으면 GitHub 프로필 링크
 - 남은 일: 11단계 Vercel 배포, 12단계 수집 워크플로에 갱신 호출 추가

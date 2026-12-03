@@ -4,6 +4,7 @@
  * compared with simplified district boundaries in /geo/seoul-districts.json, loaded only
  * when the location button is pressed.
  */
+import { useState } from "react";
 import { districtByName, type District } from "./districts";
 import { nativePlugin } from "./native";
 
@@ -115,4 +116,22 @@ export async function locateDistrict(): Promise<LocateResult> {
   } catch {
     return { ok: false, reason: "error" };
   }
+}
+
+/**
+ * 내 위치 button state shared by the start screen and the district picker: `locate()` finds the
+ * district and calls `onFound` with its slug, or shows why it couldn't.
+ */
+export function useLocateDistrict(onFound: (slug: string) => void) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const locate = async () => {
+    setBusy(true);
+    setMessage(null);
+    const result = await locateDistrict();
+    setBusy(false);
+    if (result.ok) onFound(result.district.slug);
+    else setMessage(locateMessage(result.reason));
+  };
+  return { busy, message, locate, clearMessage: () => setMessage(null) };
 }

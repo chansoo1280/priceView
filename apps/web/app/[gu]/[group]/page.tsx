@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { basisText } from "@/components/BasisLabel";
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { GroupView } from "@/components/GroupView";
 import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
 import { districtBySlug, SEOUL } from "@/lib/districts";
-import { getBasis, getCatalog, getGroupDetail } from "@/lib/queries";
+import { basisText } from "@/lib/format";
+import { getBasis, getCatalog, getGroupDetail } from "@/lib/data";
 
 type Params = { gu: string; group: string };
 

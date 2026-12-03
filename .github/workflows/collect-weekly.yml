@@ -21,6 +21,8 @@ on:
 
 permissions:
   contents: read
+  # To open or update the "주간 수집 실패" issue when a run fails.
+  issues: write
 
 # Never run two collections at once (they would race on new markets/items).
 concurrency:
@@ -73,3 +75,66 @@ jobs:
           if [ -z "$REVALIDATE_SECRET" ]; then echo "::error::REVALIDATE_SECRET secret is missing"; exit 1; fi
           curl -fsS --retry 3 --retry-all-errors -X POST \
             -H "Authorization: Bearer $REVALIDATE_SECRET" "${SITE_URL%/}/api/revalidate"
+
+      # Weekly backup (docs/renewal-plan.md "DB 백업"): Neon Free only keeps 6 hours of history,
+      # so keep a compressed pg_dump as a run artifact for 30 days (private repo artifact storage
+      # is 500 MB on GitHub Free). Runs even if collection failed, so the last good state is kept.
+      # Neon runs PostgreSQL 18; the runner ships an older client, so install client 18 from PGDG.
+      - name: Install PostgreSQL 18 client
+        if: ${{ !cancelled() && !inputs.dry_run }}
+        run: |
+          sudo apt-get install -y -qq postgresql-common > /dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -qq postgresql-client-18 > /dev/null
+          /usr/lib/postgresql/18/bin/pg_dump --version
+
+      - name: Back up the database
+        id: backup
+        if: ${{ !cancelled() && !inputs.dry_run }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          # pg_dump needs a direct (unpooled) connection: drop "-pooler" from the Neon host.
+          direct_url="${DATABASE_URL/-pooler./.}"
+          file="priceview-$(TZ=Asia/Seoul date '+%Y%m%d-%H%M').dump"
+          /usr/lib/postgresql/18/bin/pg_dump --format=custom --compress=9 --no-owner --no-acl \
+            --file="$file" "$direct_url"
+          # Sanity check: the archive must list the main tables.
+          /usr/lib/postgresql/18/bin/pg_restore --list "$file" | grep -q "TABLE DATA public prices" \
+            || { echo "::error::Backup is missing table prices"; exit 1; }
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "Backup $file: $(du -h "$file" | cut -f1)"
+
+      - name: Upload the backup
+        if: ${{ !cancelled() && steps.backup.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: ${{ steps.backup.outputs.file }}
+          retention-days: 30
+          # Already compressed by pg_dump.
+          compression-level: 0
+          if-no-files-found: error
+
+      # Alert (docs/refactoring-report.md): a failed run opens an issue, or comments on the one
+      # already open, so it reaches the owner through GitHub notifications (app push / email).
+      # Close the issue once fixed; the next failure opens a new one.
+      - name: Open or update the failure issue
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="주간 수집 실패"
+          body="수집 워크플로가 실패했어요: $RUN_URL (실행 방식: ${{ github.event_name }}, 시각: $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST'))"
+          number=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == \"$title\")][0].number // empty")
+          if [ -n "$number" ]; then
+            gh api "repos/${{ github.repository }}/issues/$number/comments" -f body="$body" > /dev/null
+            echo "Commented on issue #$number"
+          else
+            gh api "repos/${{ github.repository }}/issues" -f title="$title" \
+              -f body="$body"$'\n\n'"원인을 고친 뒤 이 이슈를 닫아 주세요. 다음 실패 때 새 이슈가 열려요." \
+              -f "assignees[]=${{ github.repository_owner }}" > /dev/null
+            echo "Opened a new issue"
+          fi

@@ -9,6 +9,7 @@ on:
     paths:
       - "apps/web/**"
       - "packages/db/**"
+      - "packages/shared/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/e2e.yml"
   workflow_dispatch:

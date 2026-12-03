@@ -1,0 +1,2 @@
+ALTER TABLE "items" DROP COLUMN "category";--> statement-breakpoint
+ALTER TABLE "item_groups" ADD CONSTRAINT "item_groups_category_check" CHECK ("item_groups"."category" in ('vegetable', 'fruit', 'meat', 'fish', 'grocery', 'household'));

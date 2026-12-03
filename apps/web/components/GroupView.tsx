@@ -1,8 +1,8 @@
 "use client";
-import type { ItemDetail } from "@/lib/queries";
-import { MarketTypeTabs, useMarketType } from "./MarketTypeTabs";
+import type { ItemDetail } from "@/lib/types";
+import { useMarketType } from "@/lib/storage";
+import { MarketTypeTabs } from "./MarketTypeTabs";
 import { PriceCard } from "./PriceCard";
-import s from "./GroupView.module.scss";
 
 type Props = { gu: string; items: ItemDetail[]; partialMonth: string | null; picker: React.ReactNode; basis: string };
 
@@ -16,11 +16,11 @@ export function GroupView({ gu, items, partialMonth, picker, basis }: Props) {
   return (
     <>
       <MarketTypeTabs value={market} onChange={setMarket} />
-      <div className={s.toolbar}>
+      <div className="flex flex-wrap items-start justify-between gap-2 px-5">
         {picker}
-        <span className={s.basis}>{basis}</span>
+        <span className="mt-2 text-13 text-muted">{basis}</span>
       </div>
-      <div className={s.cards}>
+      <div className="flex flex-col gap-5 px-5 pt-5 pb-10">
         {sorted.map((item) => (
           <PriceCard
             key={item.id}

@@ -154,9 +154,23 @@ async function bridgeReady(wv) {
   await sleep(1_000);
 }
 
+/**
+ * Second press while the toast is up must close the app. On a slow CI emulator the adb key
+ * event can land after the 2s window (run 47134037172: the app stayed with the toast shown
+ * again), so if the app is still there with the toast up, press once more at once.
+ */
 async function expectExit(wv) {
   pressBack();
-  await waitFor(() => !isForeground(), { timeout: 5_000, what: "app to close on the second back press" });
+  const closed = await waitFor(() => !isForeground(), { timeout: 3_000, what: "app to close" }).then(
+    () => true,
+    () => false,
+  );
+  if (!closed) {
+    assert(await wv.evaluate(toastShown).catch(() => false), "app stayed open without the exit toast");
+    console.warn("       second back press landed after the 2s window, pressing again");
+    pressBack();
+    await waitFor(() => !isForeground(), { timeout: 5_000, what: "app to close on the second back press" });
+  }
   wv.close();
 }
 

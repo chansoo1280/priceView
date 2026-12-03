@@ -3,14 +3,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { formatWon } from "@/lib/format";
-import type { MonthPoint, Stat } from "@/lib/queries";
+import type { MonthPoint, Stat } from "@/lib/types";
 import { Change } from "./Change";
 import { UsualLine } from "./UsualLine";
-import s from "./PriceCard.module.scss";
 
 const PriceChart = dynamic(() => import("./PriceChart"), {
   ssr: false,
-  loading: () => <div className={s.chartLoading} />,
+  loading: () => <div className="h-50" />,
 });
 
 type Props = {
@@ -28,42 +27,43 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
   const hasPrice = stat.price !== null;
   const hasMonths = months.some((m) => m.price !== null);
   return (
-    <article className={s.card}>
+    <article className="overflow-hidden rounded-card shadow-raised">
       <button
         type="button"
-        className={s.head}
+        className="flex min-h-24 w-full items-center gap-2 bg-transparent px-5 pt-4 pb-2 text-left text-ink disabled:cursor-default"
         onClick={() => hasMonths && setOpen(!open)}
         aria-expanded={hasMonths ? open : undefined}
         disabled={!hasMonths}
       >
-        <h2 className={s.name}>{name}</h2>
-        <div className={s.values}>
+        <h2 className="mr-auto max-w-[55%] text-20 font-bold">{name}</h2>
+        <div className="flex flex-col items-end gap-1 text-15">
           {hasPrice ? (
             <>
-              <strong className={s.price}>
+              <strong className="text-22 font-semibold">
                 {formatWon(stat.price!)}
-                <span className={s.won}>원</span>
+                <span className="ml-px text-16 font-normal">원</span>
               </strong>
               <Change stat={stat} />
               <UsualLine stat={stat} />
             </>
           ) : (
-            <strong className={s.empty}>조사 없음</strong>
+            <strong className="text-17 font-medium text-muted">조사 없음</strong>
           )}
         </div>
         {hasMonths && (
-          <img className={s.toggle} src={open ? "/icons/minus.svg" : "/icons/plus.svg"} alt="" width={24} height={24} />
+          <img className="flex-none" src={open ? "/icons/minus.svg" : "/icons/plus.svg"} alt="" width={24} height={24} />
         )}
       </button>
       {open && (
-        <div className={s.chart}>
+        // Tapping the chart focuses it; the focus ring looks like a bug on touch.
+        <div className="px-2 [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
           <PriceChart points={months} seoul={seoulMonths} partialMonth={partialMonth} />
-          <p className={s.chartNote}>
+          <p className="px-3 pb-1 text-right text-12 text-muted">
             최근 12개월 월평균{seoulMonths ? " · 연한 선은 서울 전체" : ""}{partialMonth ? " · 이번 달은 집계 중" : ""} · 누르면 값 표시
           </p>
         </div>
       )}
-      <Link href={districtsHref} className={s.more}>
+      <Link href={districtsHref} className="block px-5 pt-1 pb-3.5 text-right text-14 text-muted">
         구별 가격 보기 ›
       </Link>
     </article>

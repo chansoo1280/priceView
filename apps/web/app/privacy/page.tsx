@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { BackButton } from "@/components/BackButton";
 import { Header } from "@/components/Header";
-import s from "./privacy.module.scss";
 
 export const metadata: Metadata = { title: "개인정보처리방침" };
 
@@ -12,8 +11,8 @@ export default function PrivacyPage() {
   return (
     <>
       <Header title="개인정보처리방침" left={<BackButton suffix="/settings" />} />
-      <main className={s.doc}>
-        <p className={s.date}>시행일: 2026년 12월 3일</p>
+      <main className="px-5.5 pb-12 text-15 leading-doc [&_h2]:mt-6 [&_h2]:mb-1.5 [&_h2]:text-17 [&_h2]:text-ink-strong [&_ul]:list-disc [&_ul]:pl-4.5">
+        <p className="text-14 text-muted">시행일: 2026년 12월 3일</p>
         <p>
           알고싶은 물가(이하 &quot;앱&quot;)는 서울시가 공개한 생필품 가격 정보를 보여 주는 서비스이며, 이용자를
           식별할 수 있는 개인정보를 수집하지 않습니다.

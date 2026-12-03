@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@priceview/db": "workspace:*",
+    "@priceview/shared": "workspace:*",
     "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4"
