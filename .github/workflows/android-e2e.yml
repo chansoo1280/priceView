@@ -171,15 +171,32 @@ jobs:
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') != '' }}
         run: exit 1
 
+      # The emulator's WebM recordings came to about 160 MB per run, and this private repo has
+      # 500 MB of free artifact storage: re-encode to small MP4s (360 px wide, 10 fps) first.
+      - name: Shrink screen recordings
+        if: ${{ always() && hashFiles('apps/android/e2e/output/videos/*.webm') != '' }}
+        continue-on-error: true
+        working-directory: apps/android/e2e/output/videos
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          du -sh .
+          for f in *.webm; do
+            ffmpeg -nostdin -loglevel error -y -i "$f" -vf "fps=10,scale=360:-2" -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -an "${f%.webm}.mp4" && rm "$f"
+          done
+          du -sh .
+
       # One video per check group / Maestro flow (and per retry), recorded by run.mjs. Kept on
       # every run so a passing run can be watched too; short retention keeps storage small.
+      # A full storage quota must not fail the tests, hence continue-on-error.
       - name: Upload screen recordings
         if: ${{ always() }}
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: android-e2e-videos
           path: apps/android/e2e/output/videos/
           if-no-files-found: ignore
+          compression-level: 0
           retention-days: 7
 
       - name: Upload screenshots and Maestro logs
