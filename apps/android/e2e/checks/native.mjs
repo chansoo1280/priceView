@@ -191,6 +191,22 @@ test("N-20~N-22, N-25 홈: 기록이 있어도 토스트, 2초 뒤엔 다시 토
   await expectExit(wv); // N-21
 });
 
+test("N-34 오프라인 화면: 뒤로 한 번은 토스트, 2초 안 한 번 더는 종료", async () => {
+  // The offline page has no Capacitor bridge; MainActivity handles back there.
+  setAirplane(true);
+  try {
+    await launch();
+    const wv = await connectWebView();
+    await wv.waitFor(heading("인터넷에 연결되어 있지 않아요"), { timeout: 30_000 });
+    await sleep(1_000);
+    pressBack();
+    await wv.waitFor(toastShown, { timeout: 1_800 });
+    await expectExit(wv);
+  } finally {
+    setAirplane(false);
+  }
+});
+
 test("N-10 위치 권한은 대략적 위치만 요청한다", async () => {
   const out = shell(`dumpsys package ${PKG}`);
   const requested = out.split("requested permissions:")[1]?.split(/\n\s*\S+ permissions:|\n\s*User \d+:/)[0] ?? "";
