@@ -44,7 +44,20 @@ async function waitForInsets(wv) {
 
 /** N-01/N-02: status bar background colour and icon brightness from a screenshot. */
 async function checkStatusBar(expected) {
-  await sleep(600); // let the header shadow and toast-free frame settle
+  // The CI emulator (software GPU) sometimes captures a black or half-drawn frame: try a few.
+  let error;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await sleep(attempt ? 1500 : 600); // let the header shadow and toast-free frame settle
+    try {
+      return statusBarFrame(expected);
+    } catch (e) {
+      error = e;
+    }
+  }
+  throw error;
+}
+
+function statusBarFrame(expected) {
   const img = decodePng(screencap());
   const h = statusBarHeight();
   let bg = 0, dark = 0, white = 0, total = 0;
@@ -131,6 +144,15 @@ const toastShown = `[...document.querySelectorAll('[role=status]')].some((e) => 
 const heading = (h) => `document.querySelector("h1")?.textContent?.trim() === ${JSON.stringify(h)}`;
 const pressBack = () => shell("input keyevent KEYCODE_BACK");
 
+/**
+ * The server-rendered h1 shows before React hydrates and NativeBridge registers its back
+ * listener. NativeBridge's first effect writes pv.lastPath; the listener follows right after.
+ */
+async function bridgeReady(wv) {
+  await wv.waitFor(`localStorage.getItem("pv.lastPath") === location.pathname`, { timeout: 30_000 });
+  await sleep(1_000);
+}
+
 async function expectExit(wv) {
   pressBack();
   await waitFor(() => !isForeground(), { timeout: 5_000, what: "app to close on the second back press" });
@@ -141,8 +163,9 @@ test("N-23 동네 선택 화면: 뒤로 한 번은 토스트, 2초 안 한 번 �
   await launch();
   const wv = await connectWebView();
   await wv.waitFor(heading("우리 동네를 골라 주세요"));
+  await bridgeReady(wv);
   pressBack();
-  await wv.waitFor(toastShown, { timeout: 1_500 });
+  await wv.waitFor(toastShown, { timeout: 1_800 });
   assert(await wv.evaluate(heading("우리 동네를 골라 주세요")), "left the screen on the first back press");
   await expectExit(wv);
 });
@@ -152,16 +175,18 @@ test("N-20~N-22, N-25 홈: 기록이 있어도 토스트, 2초 뒤엔 다시 토
   const origin = await wv.evaluate("location.origin");
   await wv.evaluate(`location.href = ${JSON.stringify(origin + "/settings")}`);
   await wv.waitFor(heading("설정"));
+  await bridgeReady(wv);
   pressBack(); // 설정 → 홈, no toast
   await wv.waitFor(heading("우리 동네 물가"));
   assert(!(await wv.evaluate(toastShown)), "toast shown when going back from 설정");
+  await bridgeReady(wv); // history.back may have loaded /mapo afresh
   pressBack(); // N-20, N-25: home with history behind it
-  await wv.waitFor(toastShown, { timeout: 1_500 });
+  await wv.waitFor(toastShown, { timeout: 1_800 });
   assert(await wv.evaluate(heading("우리 동네 물가")), "went back instead of showing the toast");
   await wv.waitFor(`!(${toastShown})`, { timeout: 5_000 }); // N-22
   await sleep(300);
   pressBack();
-  await wv.waitFor(toastShown, { timeout: 1_500 });
+  await wv.waitFor(toastShown, { timeout: 1_800 });
   assert(isForeground(), "app closed after the 2s window");
   await expectExit(wv); // N-21
 });

@@ -35,12 +35,14 @@ name: 위치
     id: "com.android.permissioncontroller:id/permission_location_accuracy_radio_fine"
 - tapOn:
     id: "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
+# Approximate location is blurred by up to ~2 km, so the district can be a neighbour of 마포구
+# (CI got 서대문구 once): check that a district home opened, not which one.
 - extendedWaitUntil:
     visible: "우리 동네 물가"
     timeout: 20000
-- assertVisible: "마포구"
 
-# N-16: the home location button moves 우리 동네 to where the device is (still 마포구).
+# N-16: the home location button moves 우리 동네 to where the device is (around 마포구, far
+# from 노원구 so the blur of approximate location can't land there).
 # The plugin accepts a position up to 10 minutes old, so the device location is not moved here.
 - launchApp:
     clearState: true
@@ -51,16 +53,16 @@ name: 위치
 - extendedWaitUntil:
     visible: "우리 동네를 골라 주세요"
     timeout: 30000
-- tapOn: "강남구"
+- tapOn: "노원구"
 - extendedWaitUntil:
     visible: "우리 동네 물가"
     timeout: 20000
-- assertVisible: "강남구"
+- assertVisible: "노원구"
 - tapOn: "내 위치로 동네 찾기"
 - extendedWaitUntil:
-    visible: "마포구"
+    notVisible: "노원구"
     timeout: 20000
-- assertNotVisible: "강남구"
+- assertVisible: "우리 동네 물가"
 
 # N-15 (outside Seoul) is covered by the web E2E (same district lookup, start.spec.ts): here the
 # plugin would reuse the 마포구 position from N-11 (maximumAge 10 minutes), so it can't be

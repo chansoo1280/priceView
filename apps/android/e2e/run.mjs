@@ -87,12 +87,16 @@ function prepareDevice() {
   // A slow CI emulator shows "System UI isn't responding" over the app (run 47055918073);
   // hide ANR dialogs and close one that is already up.
   const hideErrors = shell("settings get global hide_error_dialogs");
+  // A lagging CI emulator turned Maestro taps into long presses (text selection instead of a click).
+  const longPress = shell("settings get secure long_press_timeout");
+  shell("settings put secure long_press_timeout 1500");
   shell("settings put global hide_error_dialogs 1");
   try {
     shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
   } catch {}
   return () => {
     shell(`settings put global hide_error_dialogs ${hideErrors === "null" ? 0 : hideErrors}`);
+    shell(`settings put secure long_press_timeout ${longPress === "null" ? 400 : longPress}`);
     keys.forEach((k, i) => shell(`settings put global ${k} ${before[i] === "null" ? 1 : before[i]}`));
     shell("svc power stayon false");
     setAirplane(false);
