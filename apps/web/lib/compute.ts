@@ -3,18 +3,19 @@
  * (apps/web/test). The data layer (lib/data) fetches rows and hands them here.
  * The rule values live in ./rules.ts.
  */
-import { addDays } from "@priceview/shared/dates";
+import { addDays, addMonths } from "@priceview/shared/dates";
 import { MARKET_TYPES, type MarketKey } from "./districts";
 import {
   COMPLETE_WEEK_LOOKBACK,
   COMPLETE_WEEK_RATIO,
+  CPI_MAX_AGE_MONTHS,
   FLAT_PCT,
   MOVER_COUNT,
   MOVER_MIN_SAMPLES,
   USUAL_MIN_MONTHS,
   WINDOW_DAYS,
 } from "./rules";
-import type { Basis, ByMarket, CatalogItem, HomeData, MonthPoint, Mover, Stat } from "./types";
+import type { Basis, ByMarket, CatalogItem, CpiChange, HomeData, MonthPoint, Mover, Stat } from "./types";
 
 // ---------------------------------------------------------------------------
 // Basis week
@@ -150,4 +151,23 @@ export function monthSeries(
   }
   const series = (key: MarketKey) => months.map((month) => ({ month, price: price.get(`${key}|${month}`) ?? null }));
   return Object.fromEntries(MARKET_TYPES.map((m) => [m.key, series(m.key)])) as Record<MarketKey, MonthPoint[]>;
+}
+
+// ---------------------------------------------------------------------------
+// Seoul consumer price index (home line)
+// ---------------------------------------------------------------------------
+
+/**
+ * Year-on-year change of the latest month that has the same month a year earlier, rounded to
+ * one decimal like 통계청's own releases. Null when there is no such pair, or when the latest
+ * month is more than CPI_MAX_AGE_MONTHS before `currentMonth` (YYYY-MM-01, KST).
+ */
+export function cpiChange(rows: { month: string; index: number }[], currentMonth: string): CpiChange | null {
+  const byMonth = new Map(rows.map((r) => [r.month, r.index]));
+  const latest = [...byMonth.keys()].sort().at(-1);
+  if (!latest || latest < addMonths(currentMonth, -CPI_MAX_AGE_MONTHS)) return null;
+  const prev = byMonth.get(addMonths(latest, -12));
+  if (!prev) return null;
+  const pct = Math.round((byMonth.get(latest)! / prev - 1) * 1000) / 10;
+  return { month: latest, pct: Object.is(pct, -0) ? 0 : pct };
 }

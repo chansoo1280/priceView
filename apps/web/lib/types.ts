@@ -43,6 +43,9 @@ export type ByMarket = Record<MarketKey, Stat>;
 
 export type Mover = { itemId: number; name: string; groupSlug: string; stat: Stat };
 /** cheap/pricey: furthest below/above the usual price (feature-proposals 3-5). */
+/** 서울 소비자물가 전년 동월 대비 (KOSIS). `month` = YYYY-MM-01, `pct` one decimal. */
+export type CpiChange = { month: string; pct: number };
+
 export type HomeData = { up: number; down: number; cheap: Mover[]; pricey: Mover[] };
 
 export type MonthPoint = { month: string; price: number | null };

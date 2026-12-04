@@ -74,6 +74,7 @@
 - 구현 (2026-12-03): `.github/workflows/collect-weekly.yml`. 매주 수요일 04:00 KST(화요일 19:00 UTC) 실행, 수동 실행(`workflow_dispatch`)도 가능(재수집 주 수, dry-run 선택)
   - 순서: 최근 4주 API 재수집 → upsert → 이상치 표시 → 월별·주별 집계 갱신 → 15개월 지난 원본 삭제 (`pnpm collect weekly`)
   - 비밀값: Environment `API_KEY`에 `API_KEY`(등록됨)와 `DATABASE_URL`(사용자가 추가 필요)을 둠
+  - 서울 소비자물가지수(2026-12-04): 수집 끝에 KOSIS `DT_1J22003`(소비자물가지수 2020=100, `itmId=T` 총지수, `objL1=T11` 서울특별시) 최근 14개월을 `cpi_monthly`에 upsert. 시크릿 `KOSIS_API_KEY`(Environment `API_KEY`). 키가 없거나 실패하면 경고만 남기고 수집은 성공 처리. 단독 실행은 `pnpm collect cpi`. 홈 화면은 최신 달의 전년 동월 대비(지수로 계산, 소수 1자리)를 한 줄로 보여주고, 값이 없거나 3개월 넘게 묵으면 숨김(`CPI_MAX_AGE_MONTHS`)
   - 예약 실행과 수동 실행 버튼은 기본 브랜치(master)에 워크플로 파일이 있어야 동작함
   - 수집 후 웹 페이지 갱신(on-demand revalidate) 호출은 웹(`apps/web`)이 생기면 추가
 

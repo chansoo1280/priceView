@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CategoryBrowser } from "@/components/CategoryBrowser";
+import { CpiLine } from "@/components/CpiLine";
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { IconButton } from "@/components/IconButton";
 import { ItemSearch } from "@/components/ItemSearch";
@@ -8,7 +9,7 @@ import { MoversList } from "@/components/MoversList";
 import { RememberDistrict } from "@/components/RememberDistrict";
 import { DISTRICTS, districtBySlug } from "@/lib/districts";
 import { basisText } from "@/lib/format";
-import { getBasis, getCatalog, getHome } from "@/lib/data";
+import { getBasis, getCatalog, getHome, getSeoulCpi } from "@/lib/data";
 import { WINDOW_WEEKS } from "@/lib/rules";
 
 type Params = { gu: string };
@@ -30,7 +31,12 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
   const { gu } = await params;
   const district = districtBySlug(gu);
   if (!district) notFound();
-  const [home, basis, { categories, groups }] = await Promise.all([getHome(gu), getBasis(), getCatalog()]);
+  const [home, basis, { categories, groups }, cpi] = await Promise.all([
+    getHome(gu),
+    getBasis(),
+    getCatalog(),
+    getSeoulCpi(),
+  ]);
   const searchItems = groups.flatMap((g) =>
     g.items.map((i) => ({ id: i.id, name: i.name, groupSlug: g.slug, groupName: g.name })),
   );
@@ -49,6 +55,7 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
         <p className="text-17 font-semibold">
           오른 품목 <span className="text-up">{home.up}개</span> · 내린 품목 <span className="text-down">{home.down}개</span>
         </p>
+        <CpiLine cpi={cpi} />
       </header>
       <main>
         <div className="grid gap-4 px-5 pt-5 pb-1">

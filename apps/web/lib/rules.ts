@@ -53,3 +53,14 @@ export const CHART_MONTHS = 12;
 export function isFlat(pct: number): boolean {
   return Math.abs(pct) < FLAT_PCT;
 }
+
+// ---------------------------------------------------------------------------
+// Seoul consumer price index line on the home screen (KOSIS)
+// ---------------------------------------------------------------------------
+
+/**
+ * Hide the CPI line when its latest month is more than this many months before the current
+ * month (KST). The index comes out early the next month, so 1-2 is normal; more means the
+ * KOSIS refresh has stopped and the figure would mislead.
+ */
+export const CPI_MAX_AGE_MONTHS = 3;

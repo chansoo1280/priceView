@@ -7,13 +7,18 @@
  *   pnpm collect aggregate --from 2013-01 --to 2026-12    # only re-flag outliers + rebuild aggregates
  *   pnpm collect report                                   # read-only load summary (outliers, review lists)
  *   pnpm collect prune                                    # delete raw prices and aggregates past their retention
+ *   pnpm collect cpi                                      # only refresh the Seoul CPI from KOSIS
  *
  * Raw prices are kept for 15 months (RETENTION_MONTHS), weekly aggregates for 18 and
  * monthly aggregates for 36 (aggregate.ts). Every data command rebuilds aggregates first
  * and prunes afterwards.
  *
  * Add --dry-run to any data command: fetch/read, clean and print a report, write nothing.
- * Env: API_KEY (API commands), DATABASE_URL (unless --dry-run). Read from the repo-root .env if present.
+ * `weekly` also refreshes the Seoul consumer price index from KOSIS (home screen line); that
+ * step only warns when it fails or KOSIS_API_KEY is unset, so it never fails the collection.
+ *
+ * Env: API_KEY (API commands), DATABASE_URL (unless --dry-run), KOSIS_API_KEY (CPI).
+ * Read from the repo-root .env if present.
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -34,6 +39,8 @@ import { Resolver } from "./load/resolve.ts";
 import { cleanBatch, monthSpan, storeBatch, type Report } from "./pipeline.ts";
 import { addDays, kstToday, monthRange } from "@priceview/shared/dates";
 import { fetchMonths, SEOUL_DISTRICTS } from "./sources/api.ts";
+import { fetchSeoulCpi } from "./sources/kosis.ts";
+import { upsertCpi } from "./load/store.ts";
 import { readCsv } from "./sources/csv.ts";
 import { printItemMonth, printLoadReport } from "./report.ts";
 
@@ -122,6 +129,29 @@ async function runApi(kind: "api_weekly" | "api_backfill", months: string[], kee
   });
 }
 
+/** Fetch the Seoul CPI from KOSIS and store it. `required` = throw instead of warning. */
+async function refreshCpi(required: boolean) {
+  const key = process.env.KOSIS_API_KEY;
+  try {
+    if (!key) throw new Error("KOSIS_API_KEY is not set");
+    const rows = await fetchSeoulCpi(key);
+    if (rows.length === 0) throw new Error("KOSIS returned no CPI rows");
+    const last = rows.at(-1)!;
+    console.log(`cpi: ${rows.length} months, latest ${last.month.slice(0, 7)} = ${last.index}`);
+    if (dryRun) return;
+    const { db, close } = createPoolDb(env("DATABASE_URL"));
+    try {
+      await upsertCpi(db, rows);
+    } finally {
+      await close();
+    }
+  } catch (err) {
+    if (required) throw err;
+    // GitHub Actions shows this as a warning; the price collection still counts as a success.
+    console.log(`::warning::CPI not refreshed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 async function main() {
   switch (command) {
     case "weekly": {
@@ -129,6 +159,11 @@ async function main() {
       const today = kstToday();
       const keepFrom = addDays(today, -7 * Number(values.weeks));
       await runApi("api_weekly", monthRange(keepFrom.slice(0, 7), today.slice(0, 7)), keepFrom);
+      await refreshCpi(false);
+      break;
+    }
+    case "cpi": {
+      await refreshCpi(true);
       break;
     }
     case "backfill-api": {
@@ -185,7 +220,7 @@ async function main() {
       break;
     }
     default:
-      console.error("usage: collect <weekly|backfill-api|import-csv|aggregate|prune|report> [--dry-run] ...");
+      console.error("usage: collect <weekly|backfill-api|import-csv|aggregate|prune|report|cpi> [--dry-run] ...");
       process.exitCode = 2;
   }
 }

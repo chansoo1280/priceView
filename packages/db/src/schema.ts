@@ -314,3 +314,24 @@ export const aggWeeklyPrices = pgTable(
     index("agg_weekly_prices_week_idx").on(t.week),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// 6. Outside indicators
+// ---------------------------------------------------------------------------
+
+/**
+ * Monthly consumer price index (2020=100) from KOSIS (통계청 시도별 소비자물가지수), for the
+ * one line on the home screen. `region` is the KOSIS region name, e.g. "서울특별시".
+ * Fetched by the weekly collection; the latest month is usually the one before last.
+ */
+export const cpiMonthly = pgTable(
+  "cpi_monthly",
+  {
+    region: text("region").notNull(),
+    /** First day of the month. */
+    month: date("month", { mode: "string" }).notNull(),
+    index: numeric("index", { precision: 7, scale: 2, mode: "number" }).notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("cpi_monthly_uq").on(t.region, t.month)],
+);

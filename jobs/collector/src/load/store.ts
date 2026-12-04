@@ -1,4 +1,4 @@
-import { importRuns, prices, rejectedRows, type PoolDb } from "@priceview/db";
+import { cpiMonthly, importRuns, prices, rejectedRows, type PoolDb } from "@priceview/db";
 import { eq, sql } from "drizzle-orm";
 import type { CleanRow } from "../clean/clean.ts";
 import type { RawRow } from "../sources/fields.ts";
@@ -77,4 +77,17 @@ export async function upsertPrices(db: PoolDb, runId: number, source: "api" | "c
     written += chunk.length;
   }
   return written;
+}
+
+/** Insert or update monthly CPI rows (KOSIS revises recent months now and then). */
+export async function upsertCpi(db: PoolDb, rows: { region: string; month: string; index: number }[]) {
+  if (rows.length === 0) return 0;
+  await db
+    .insert(cpiMonthly)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [cpiMonthly.region, cpiMonthly.month],
+      set: { index: sql`excluded.index`, fetchedAt: sql`now()` },
+    });
+  return rows.length;
 }
