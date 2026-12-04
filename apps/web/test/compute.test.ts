@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byMarket, EMPTY_STAT, lastMonthOf, monthSeries, pctOf, pickBasis, summarizeHome, toStat, type StatRow } from "../lib/compute";
+import { byMarket, cpiChange, EMPTY_STAT, lastMonthOf, monthSeries, pctOf, pickBasis, summarizeHome, toStat, type StatRow } from "../lib/compute";
 import type { Stat } from "../lib/types";
 
 const row = (over: Partial<StatRow>): StatRow => ({
@@ -92,4 +92,25 @@ test("monthSeries puts each month in its market line and leaves gaps as null", (
   assert.deepEqual(s.all.map((p) => p.price), [1000, null, 1100]);
   assert.deepEqual(s.traditional.map((p) => p.price), [null, 900, null]);
   assert.deepEqual(s.mart.map((p) => p.price), [null, null, null]);
+});
+
+test("cpiChange: year-on-year change of the latest month, one decimal", () => {
+  // Seoul values from KOSIS DT_1J22003 (2026-12-04).
+  const rows = [
+    { month: "2025-10-01", index: 116.63 },
+    { month: "2025-11-01", index: 116.33 },
+    { month: "2026-10-01", index: 119.53 },
+    { month: "2026-11-01", index: 119.22 },
+  ];
+  assert.deepEqual(cpiChange(rows, "2026-12-01"), { month: "2026-11-01", pct: 2.5 });
+  // Latest month without its year-ago pair: no figure.
+  assert.equal(cpiChange(rows.filter((r) => r.month !== "2025-11-01"), "2026-12-01"), null);
+  // Too old to show (more than CPI_MAX_AGE_MONTHS before the current month).
+  assert.equal(cpiChange(rows, "2027-03-01"), null);
+  assert.deepEqual(cpiChange(rows, "2027-02-01"), { month: "2026-11-01", pct: 2.5 });
+  assert.equal(cpiChange([], "2026-12-01"), null);
+  assert.deepEqual(
+    cpiChange([{ month: "2025-11-01", index: 100 }, { month: "2026-11-01", index: 99.96 }], "2026-12-01"),
+    { month: "2026-11-01", pct: 0 },
+  );
 });

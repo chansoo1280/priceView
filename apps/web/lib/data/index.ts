@@ -6,4 +6,5 @@
  */
 export { getBasis } from "./basis";
 export { getCatalog, getGroup } from "./catalog";
+export { getSeoulCpi } from "./cpi";
 export { getGroupDetail, getHome, getItemByDistricts } from "./pages";
