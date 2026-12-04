@@ -16,6 +16,12 @@ on:
       - "apps/web/lib/location.ts"
       - ".github/workflows/android-e2e.yml"
   workflow_dispatch:
+    inputs:
+      record:
+        description: "Screen recording: retries (failed flows' retries only) or all (whole run; slows the emulator, checks may time out)"
+        type: choice
+        options: [retries, all]
+        default: retries
 
 permissions:
   contents: read
@@ -147,7 +153,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4
           disable-animations: true
           working-directory: apps/android
-          script: node e2e/run.mjs --web local --no-build --install
+          script: node e2e/run.mjs --web local --no-build --install --record ${{ inputs.record || 'retries' }}
 
       # Emulator trouble before any test ran (no e2e/output/ran): try the whole run once more.
       - name: E2E tests (retry after emulator failure)
@@ -165,16 +171,48 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4
           disable-animations: true
           working-directory: apps/android
-          script: node e2e/run.mjs --web local --no-build --install
+          script: node e2e/run.mjs --web local --no-build --install --record ${{ inputs.record || 'retries' }}
 
       - name: Fail if the tests failed
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') != '' }}
         run: exit 1
+
+      # The emulator's WebM recordings came to about 150 MB per run, and this private repo has
+      # 500 MB of free artifact storage: re-encode to small MP4s (360 px wide, 10 fps) first.
+      # A part that isn't done in time stays WebM.
+      - name: Shrink screen recordings
+        if: ${{ always() && hashFiles('apps/android/e2e/output/videos/*.webm') != '' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        working-directory: apps/android/e2e/output/videos
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          du -sh .
+          for f in *.webm; do
+            ffmpeg -nostdin -loglevel error -y -i "$f" -vf "fps=10,scale=360:-2" -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -an "${f%.webm}.mp4" && rm "$f"
+          done
+          du -sh .
+
+      # Videos of Maestro flow retries (or of the whole run, from a manual run with record: all),
+      # recorded by run.mjs; short retention keeps storage small.
+      # A full storage quota must not fail the tests, hence continue-on-error.
+      - name: Upload screen recordings
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-e2e-videos
+          path: apps/android/e2e/output/videos/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 7
 
       - name: Upload screenshots and Maestro logs
         if: ${{ failure() || steps.e2e.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
           name: android-e2e-output
-          path: apps/android/e2e/output/
+          path: |
+            apps/android/e2e/output/
+            !apps/android/e2e/output/videos/
           retention-days: 14
