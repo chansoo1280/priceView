@@ -27,6 +27,14 @@ export default function SettingsPage() {
               </a>
             </li>
             <li className={s.item}>
+              소비자물가지수
+              <a className={s.value} href="https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1J22003" target="_blank" rel="noreferrer">
+                국가통계포털(KOSIS)
+                <br />
+                시도별 소비자물가지수
+              </a>
+            </li>
+            <li className={s.item}>
               자치구 경계
               <a className={s.value} href="https://github.com/southkorea/seoul-maps" target="_blank" rel="noreferrer">
                 southkorea/seoul-maps
