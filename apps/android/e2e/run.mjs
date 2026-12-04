@@ -6,8 +6,9 @@
 //   pnpm e2e --no-build      reuse the installed APK (and the existing web build with --web local)
 //   pnpm e2e --no-build --install   install the APK built earlier (CI builds before the emulator starts)
 //   pnpm e2e --only back     run only checks/flows whose name contains "back"
-//   pnpm e2e --record        record the screen per check group / flow into e2e/output/videos/
-//                            (on by default in CI; --no-record turns it off)
+//   pnpm e2e --record retries   record the screen of flow retries into e2e/output/videos/
+//                               (CI default); `all` also records the checks and every first
+//                               try, `off` nothing (local default)
 //
 // Needs: one emulator or device on adb (ANDROID_SERIAL to choose), ANDROID_HOME for the Gradle
 // build, and the Maestro CLI (on PATH, ~/.maestro/bin, or MAESTRO_BIN).
@@ -27,17 +28,20 @@ const { values: opt } = parseArgs({
     install: { type: "boolean", default: false },
     only: { type: "string" },
     retries: { type: "string", default: process.env.CI ? "1" : "0" },
-    record: { type: "boolean", default: false },
-    "no-record": { type: "boolean", default: false },
+    record: { type: "string", default: process.env.CI ? "retries" : "off" },
   },
 });
-let RECORD = !opt["no-record"] && (opt.record || Boolean(process.env.CI));
+// Recording every test made the CI emulator about 1.5-2x slower and some checks timed out
+// (PR #35), so by default only a flow's retry is recorded: the failure is seen on video and a
+// passing run is not slowed. `--record all` is for watching a whole run.
+if (!["off", "retries", "all"].includes(opt.record)) throw new Error("--record must be off, retries or all");
+let RECORD = opt.record !== "off";
 const VIDEOS = join(OUTPUT, "videos");
 let recordings = 0;
 
-/** Runs `fn` while recording the screen as videos/NN-label-PP.mp4 (when recording is on). */
-async function recorded(label, fn) {
-  if (!RECORD) return fn();
+/** Runs `fn` while recording the screen as videos/NN-label-PP.webm (`retry`: only with --record retries or all). */
+async function recorded(label, fn, { retry = false } = {}) {
+  if (!RECORD || (opt.record !== "all" && !retry)) return fn();
   const stop = startRecording(`${String(recordings++).padStart(2, "0")}-${label}`, VIDEOS);
   try {
     return await fn();
@@ -234,7 +238,7 @@ async function main() {
       let ok = await recorded(flow.name, () => runFlow(flow, ""));
       for (let i = 0; !ok && i < Number(opt.retries); i++) {
         console.log(`Retrying ${flow.name} (${i + 1}/${opt.retries})`);
-        ok = await recorded(`${flow.name}-retry${i + 1}`, () => runFlow(flow, `retry${i + 1}`));
+        ok = await recorded(`${flow.name}-retry${i + 1}`, () => runFlow(flow, `retry${i + 1}`), { retry: true });
       }
       if (!ok) failures.push(flow.name);
     }

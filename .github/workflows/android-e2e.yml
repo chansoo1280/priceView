@@ -16,6 +16,12 @@ on:
       - "apps/web/lib/location.ts"
       - ".github/workflows/android-e2e.yml"
   workflow_dispatch:
+    inputs:
+      record:
+        description: "Screen recording: retries (failed flows' retries only) or all (whole run; slows the emulator, checks may time out)"
+        type: choice
+        options: [retries, all]
+        default: retries
 
 permissions:
   contents: read
@@ -147,7 +153,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4
           disable-animations: true
           working-directory: apps/android
-          script: node e2e/run.mjs --web local --no-build --install
+          script: node e2e/run.mjs --web local --no-build --install --record ${{ inputs.record || 'retries' }}
 
       # Emulator trouble before any test ran (no e2e/output/ran): try the whole run once more.
       - name: E2E tests (retry after emulator failure)
@@ -165,7 +171,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4
           disable-animations: true
           working-directory: apps/android
-          script: node e2e/run.mjs --web local --no-build --install
+          script: node e2e/run.mjs --web local --no-build --install --record ${{ inputs.record || 'retries' }}
 
       - name: Fail if the tests failed
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') != '' }}
@@ -187,8 +193,8 @@ jobs:
           done
           du -sh .
 
-      # One video per check group / Maestro flow (and per retry), recorded by run.mjs. Kept on
-      # every run so a passing run can be watched too; short retention keeps storage small.
+      # Videos of Maestro flow retries (or of the whole run, from a manual run with record: all),
+      # recorded by run.mjs; short retention keeps storage small.
       # A full storage quota must not fail the tests, hence continue-on-error.
       - name: Upload screen recordings
         if: ${{ always() }}
