@@ -31,10 +31,26 @@ export async function connectWebView() {
     if (msg.error) p.reject(new Error(msg.error.message));
     else p.resolve(msg.result);
   };
+  // A closed connection (the WebView renderer went away) used to leave every pending call
+  // unsettled, so the checks process hung until Node exited on an "unsettled top-level await"
+  // (run 47227011641). Fail those calls instead, and give each call a time limit.
+  ws.onclose = () => {
+    for (const p of pending.values()) p.reject(new Error("WebView DevTools connection closed"));
+    pending.clear();
+  };
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
-      pending.set(++id, { resolve, reject });
-      ws.send(JSON.stringify({ id, method, params }));
+      if (ws.readyState !== WebSocket.OPEN) return reject(new Error("WebView DevTools connection closed"));
+      const callId = ++id;
+      const timer = setTimeout(() => {
+        pending.delete(callId);
+        reject(new Error(`WebView DevTools: ${method} got no answer in 30s`));
+      }, 30_000);
+      pending.set(callId, {
+        resolve: (v) => (clearTimeout(timer), resolve(v)),
+        reject: (e) => (clearTimeout(timer), reject(e)),
+      });
+      ws.send(JSON.stringify({ id: callId, method, params }));
     });
 
   /** Evaluates an expression in the page and returns its JSON value. */

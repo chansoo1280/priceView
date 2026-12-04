@@ -171,11 +171,13 @@ jobs:
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') != '' }}
         run: exit 1
 
-      # The emulator's WebM recordings came to about 160 MB per run, and this private repo has
+      # The emulator's WebM recordings came to about 150 MB per run, and this private repo has
       # 500 MB of free artifact storage: re-encode to small MP4s (360 px wide, 10 fps) first.
+      # A part that isn't done in time stays WebM.
       - name: Shrink screen recordings
         if: ${{ always() && hashFiles('apps/android/e2e/output/videos/*.webm') != '' }}
         continue-on-error: true
+        timeout-minutes: 8
         working-directory: apps/android/e2e/output/videos
         run: |
           command -v ffmpeg > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }

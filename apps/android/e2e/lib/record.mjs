@@ -15,6 +15,11 @@ import { basename, join } from "node:path";
 import { adb, sleep } from "./adb.mjs";
 
 const PART_MS = 170_000;
+// Half the Pixel 9 screen at 10 fps: the default (full size, 24 fps) cost the emulator more and
+// took the runner 21 minutes to re-encode. The console logs "Defaulting fps to 24 fps" without
+// --fps; if it rejects these options, recording falls back to its defaults.
+const OPTIONS = ["--time-limit", "180", "--fps", "10", "--size", "540x1212", "--bit-rate", "1000000"];
+let options = OPTIONS;
 
 /** The emulator console answers "OK" or "KO: reason". */
 function emu(args) {
@@ -63,7 +68,15 @@ export function startRecording(name, destDir) {
   const begin = () => {
     const file = join(destDir, `${name}-${String(files.length).padStart(2, "0")}.webm`);
     try {
-      emu(["screenrecord", "start", "--time-limit", "180", file]);
+      try {
+        emu(["screenrecord", "start", ...options, file]);
+      } catch (e) {
+        if (options === OPTIONS) {
+          console.warn(`recording: emulator refused ${OPTIONS.join(" ")} (${e.message}); using its defaults`);
+          options = ["--time-limit", "180"];
+          emu(["screenrecord", "start", ...options, file]);
+        } else throw e;
+      }
       files.push(file);
       recording = true;
       timer = setTimeout(next, PART_MS);
