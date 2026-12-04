@@ -1,0 +1,12 @@
+# Fresh start: no saved district, no permissions except the local network one that debug
+# builds need to reach the host's web build (Android 17+, ignored elsewhere).
+appId: io.github.chansoo1280.priceview
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+      android.permission.ACCESS_LOCAL_NETWORK: allow
+- extendedWaitUntil:
+    visible: "우리 동네를 골라 주세요"
+    timeout: 30000

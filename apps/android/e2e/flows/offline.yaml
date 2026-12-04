@@ -1,0 +1,46 @@
+# N-26, N-30..N-33: the bundled offline page
+# (docs/android-native-e2e-plan.md 3-3, 3-4). Airplane mode cuts the deployed site and the
+# host's web build (10.0.2.2) alike.
+appId: io.github.chansoo1280.priceview
+name: 오프라인 화면
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# N-35 (the "인터넷 연결이 끊겼어요" banner) is web behaviour already covered by the web E2E
+# (apps/web/e2e/offline.spec.ts), so it is not repeated here.
+- runFlow: common/home-mapo.yaml
+
+# N-30: starting offline shows the bundled offline page.
+- tapOn: "설정"
+- assertVisible: "약관 및 정책"
+- stopApp
+- setAirplaneMode: enabled
+- launchApp
+- extendedWaitUntil:
+    visible: "인터넷에 연결되어 있지 않아요"
+    timeout: 20000
+- assertVisible: "다시 시도"
+
+# N-31: retrying while still offline says so.
+- tapOn: "다시 시도"
+- extendedWaitUntil:
+    visible: "아직 연결되지 않았어요"
+    timeout: 5000
+
+# N-32, N-33: reconnecting retries by itself and returns to the last page (설정), which the
+# app hands to the offline page (MainActivity: the page runs at the app's own origin and can't
+# read the site's storage).
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible: "약관 및 정책"
+    timeout: 30000
+
+# N-26: 설정 opened with no history behind it: back goes to 우리 동네 home, no toast.
+- back
+- extendedWaitUntil:
+    visible: "우리 동네 물가"
+    timeout: 10000
+- assertNotVisible: "한 번 더 누르면 종료됩니다"
+
+# N-34 (back on the offline page: toast, then exit within 2s) is in checks/native.mjs with
+# the other double-press checks: one Maestro `back` can outlast the 2s window on CI.

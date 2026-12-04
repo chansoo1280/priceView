@@ -6,11 +6,11 @@
  *   pnpm collect import-csv data/2024.csv data/2023.csv   # yearly CSVs from the File service
  *   pnpm collect aggregate --from 2013-01 --to 2026-12    # only re-flag outliers + rebuild aggregates
  *   pnpm collect report                                   # read-only load summary (outliers, review lists)
- *   pnpm collect prune                                    # delete raw prices older than the retention window
+ *   pnpm collect prune                                    # delete raw prices and aggregates past their retention
  *
- * Raw prices are kept for 15 months (RETENTION_MONTHS); aggregates forever. Every data
- * command rebuilds aggregates first and prunes afterwards, so old CSV years still get
- * their aggregates before their raw rows are dropped.
+ * Raw prices are kept for 15 months (RETENTION_MONTHS), weekly aggregates for 18 and
+ * monthly aggregates for 36 (aggregate.ts). Every data command rebuilds aggregates first
+ * and prunes afterwards.
  *
  * Add --dry-run to any data command: fetch/read, clean and print a report, write nothing.
  * Env: API_KEY (API commands), DATABASE_URL (unless --dry-run). Read from the repo-root .env if present.
@@ -20,10 +20,20 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { config } from "dotenv";
 import { createPoolDb, type PoolDb } from "@priceview/db";
-import { flagOutliers, pruneRawPrices, recomputeAggregates, retentionStart } from "./aggregate.ts";
+import { assignItemGroups } from "@priceview/db/seed";
+import {
+  flagOutliers,
+  MONTHLY_AGG_RETENTION_MONTHS,
+  pruneAggregates,
+  pruneRawPrices,
+  recomputeAggregates,
+  retentionStart,
+  WEEKLY_AGG_RETENTION_MONTHS,
+} from "./aggregate.ts";
 import { Resolver } from "./load/resolve.ts";
 import { cleanBatch, monthSpan, storeBatch, type Report } from "./pipeline.ts";
-import { fetchMonths, monthRange, SEOUL_DISTRICTS } from "./sources/api.ts";
+import { addDays, kstToday, monthRange } from "@priceview/shared/dates";
+import { fetchMonths, SEOUL_DISTRICTS } from "./sources/api.ts";
 import { readCsv } from "./sources/csv.ts";
 import { printItemMonth, printLoadReport } from "./report.ts";
 
@@ -49,15 +59,6 @@ function env(name: string): string {
   return v;
 }
 
-/** Today in Korea, as YYYY-MM-DD. */
-function kstToday(): string {
-  return new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
-}
-
-function addDays(iso: string, days: number): string {
-  return new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
-}
-
 function printReport(r: Report) {
   const { rejectedSamples, ...rest } = r;
   console.log(JSON.stringify(rest));
@@ -76,15 +77,29 @@ async function withDb<T>(fn: (db: PoolDb | null, resolver: Resolver | null) => P
   }
 }
 
+/** Delete raw prices and aggregates past their retention, and say how many went. */
+async function prune(db: PoolDb, retainFrom = retentionStart(kstToday())) {
+  const today = kstToday();
+  const weeklyFrom = retentionStart(today, WEEKLY_AGG_RETENTION_MONTHS);
+  const monthlyFrom = retentionStart(today, MONTHLY_AGG_RETENTION_MONTHS);
+  const raw = await pruneRawPrices(db, retainFrom);
+  const agg = await pruneAggregates(db, weeklyFrom, monthlyFrom);
+  console.log(
+    `pruned: raw rows before ${retainFrom}: ${raw}, weekly aggregates before ${weeklyFrom}: ${agg.weekly}, monthly aggregates before ${monthlyFrom}: ${agg.monthly}`,
+  );
+}
+
 async function finish(db: PoolDb | null, reports: Report[], span = monthSpan(reports)) {
   if (!db || !span) return;
   const retainFrom = retentionStart(kstToday());
+  // New items that match a 품목군 pattern get their group; the rest show under "기타" and
+  // are listed by `pnpm collect report`.
+  const grouped = await assignItemGroups(db, { onlyUngrouped: true });
+  if (grouped) console.log(`items assigned to a group: ${grouped}`);
   const outliers = await flagOutliers(db, span[0], span[1]);
   await recomputeAggregates(db, span[0], span[1], retainFrom);
-  const pruned = await pruneRawPrices(db, retainFrom);
-  console.log(
-    `aggregates rebuilt for ${span[0]}..${span[1]}, outliers flagged: ${outliers}, raw rows before ${retainFrom} pruned: ${pruned}`,
-  );
+  console.log(`aggregates rebuilt for ${span[0]}..${span[1]}, outliers flagged: ${outliers}`);
+  await prune(db, retainFrom);
 }
 
 async function runApi(kind: "api_weekly" | "api_backfill", months: string[], keepFrom?: string) {
@@ -97,6 +112,11 @@ async function runApi(kind: "api_weekly" | "api_backfill", months: string[], kee
       if (db && resolver) await storeBatch(db, resolver, kind, "api", batch);
       printReport(batch.report);
       reports.push(batch.report);
+    }
+    // The source answering with nothing at all means something is off (key, API change,
+    // outage); fail so the workflow opens an alert issue instead of looking green.
+    if (reports.every((r) => r.rowsRead === 0)) {
+      throw new Error(`Seoul API returned no rows for ${months.join(", ")}`);
     }
     await finish(db, reports);
   });
@@ -147,8 +167,7 @@ async function main() {
     case "prune": {
       const { db, close } = createPoolDb(env("DATABASE_URL"));
       try {
-        const retainFrom = retentionStart(kstToday());
-        console.log(`raw rows before ${retainFrom} pruned: ${await pruneRawPrices(db, retainFrom)}`);
+        await prune(db);
       } finally {
         await close();
       }

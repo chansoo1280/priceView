@@ -1,0 +1,12 @@
+# Maestro workspace config (docs/android-native-e2e-plan.md 4-1). Shared subflows live in
+# common/ and are not run on their own. run.mjs runs the flows one by one (some need adb
+# set-up around them), so this mainly documents the order.
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - back
+    - offline
+    - location
+    - location-off

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import "./globals.scss";
+import { ConnectionBanner, NativeBridge } from "@/components/NativeBridge";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "알고싶은 물가", template: "%s · 알고싶은 물가" },
@@ -11,12 +12,19 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#ecedef",
+  // Edge-to-edge in the Android app: the page pads itself with the safe area (android-e2e-plan 1-3).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko">
-      <body>{children}</body>
+    // Capacitor sets --safe-area-inset-* on <html> before hydration.
+    <html lang="ko" suppressHydrationWarning>
+      <body>
+        {children}
+        <NativeBridge />
+        <ConnectionBanner />
+      </body>
     </html>
   );
 }

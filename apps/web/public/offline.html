@@ -2,26 +2,144 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ecedef">
 <title>연결 없음 · 알고싶은 물가</title>
+<!--
+  Offline page (docs/android-e2e-plan.md 1-2). The Android app bundles a copy as its
+  error page (apps/android/scripts/prepare-www.mjs sets HOME below to the deployed site),
+  so everything is inline: no fonts, images or scripts are loaded from the network.
+  Illustration: Fluent Emoji "Satellite antenna" (flat), MIT, Microsoft.
+-->
 <style>
+  :root {
+    --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
+  * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #e4e6e9; color: #4b4b4b;
-    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-  main { display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 12px; height: 100%; padding: 0 24px; text-align: center; box-sizing: border-box; }
-  .icon { font-size: 56px; line-height: 1; }
-  h1 { margin: 0; font-size: 22px; color: #070707; }
-  p { margin: 0; font-size: 15px; color: #7a7a7a; word-break: keep-all; }
-  button { margin-top: 12px; height: 48px; padding: 0 32px; border: none; border-radius: 24px;
-    background: #000; color: #fff; font: inherit; font-size: 17px; font-weight: 600; }
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    word-break: keep-all; -webkit-text-size-adjust: 100%; }
+  body { display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; min-height: 100dvh; }
+  header { padding: calc(14px + var(--sat)) 20px 14px; border-radius: 0 0 28px 28px; background: #ecedef;
+    box-shadow: 1px 2px 24px rgba(0, 0, 0, 0.08); font-size: 17px; font-weight: 800; color: #070707; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 24px 24px; text-align: center; }
+  .art { display: flex; align-items: center; justify-content: center; width: 136px; height: 136px;
+    margin-bottom: 12px; border-radius: 50%; background: #e3e5e8;
+    box-shadow: -2px -3px 6px #fff, 0 3px 6px rgba(0, 0, 0, 0.16); }
+  .art svg { width: 84px; height: 84px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 800; color: #070707; }
+  p { margin: 0; font-size: 15px; line-height: 1.5; color: #7a7a7a; }
+  .note { min-height: 22px; font-size: 14px; color: #f12222; }
+  footer { padding: 0 24px calc(32px + var(--sab)); }
+  button { display: block; width: 100%; height: 52px; border: none; border-radius: 26px;
+    background: #000; color: #fff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: 0.6; }
+  .toast { position: fixed; left: 50%; bottom: calc(100px + var(--sab)); transform: translateX(-50%);
+    max-width: calc(100% - 40px); padding: 12px 20px; border-radius: 20px; background: rgba(0, 0, 0, 0.8);
+    color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.24); }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
+<header>알고싶은 물가</header>
 <main>
-  <div class="icon" aria-hidden="true">📡</div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M23.52 8.92736C23.5135 8.71581 23.3746 8.53126 23.173 8.46658C23.083 8.43768 22.9892 8.43551 22.9015 8.45695L12.8828 10.8743L13.1173 11.8464L21.7685 9.75902L17.7703 14.9997L18.5653 15.6062L22.5636 10.3656L22.8358 19.2609L23.8353 19.2303L23.52 8.92736Z" fill="#636363"/>
+      <path d="M12.2126 11C10.0661 14.2771 10.0758 18.0429 14 21C17.9242 23.9571 21.6337 22.9939 24.1922 20.0272L12.2126 11Z" fill="#D3D3D3"/>
+      <path d="M10.5268 21C10.5227 21 10.5186 21 10.5145 21C9.16673 21 8.01006 22.1739 8 23.6413L8.00208 28.936H20.9292C20.8839 28.8393 20.8161 28.7495 20.7234 28.6738L15.2505 24.1988L13.6603 21.1268L11.5422 20.4993L10.5268 21Z" fill="#D3D3D3"/>
+      <path d="M24.5891 7.98666C25.0031 9.01393 24.5023 10.1721 23.4751 10.587C22.448 11.0019 21.2907 10.5018 20.8767 9.4745C20.4627 8.44722 20.9692 7.27938 21.9907 6.87414C23.0122 6.46891 24.1751 6.95939 24.5891 7.98666Z" fill="#9B9B9B"/>
+      <path d="M11.6018 9.79866C11.9342 9.35759 12.5612 9.26947 13.0022 9.60184L24.9818 18.6291C25.4229 18.9614 25.511 19.5884 25.1786 20.0295C24.8462 20.4706 24.2192 20.5587 23.7782 20.2263L11.7986 11.1991C11.3575 10.8667 11.2694 10.2397 11.6018 9.79866Z" fill="#9B9B9B"/>
+      <path d="M15.2438 24.1933L12.0031 21.5435C11.5706 21.1957 11.0476 21 10.5145 21L10.4835 21.0002L12 19L16.5599 22.4209L15.2438 24.1933Z" fill="#9B9B9B"/>
+      <path d="M20.9063 28H7.11329C6.49261 28 6 28.4465 6 29C6 29.5536 6.49261 30 7.10344 30H20.8964C21.5072 30 21.9999 29.5536 21.9999 29C22.0097 28.4465 21.5171 28 20.9063 28Z" fill="#9B9B9B"/>
+      <path d="M11 25C11.5523 25 12 24.5523 12 24C12 23.4477 11.5523 23 11 23C10.4477 23 10 23.4477 10 24C10 24.5523 10.4477 25 11 25Z" fill="#9B9B9B"/>
+      <path d="M27.3758 4.67022C26.6794 3.87658 25.7369 3.23504 24.7535 2.89141C23.7749 2.54945 22.6962 2.48426 21.777 2.94223C21.5299 3.06538 21.4293 3.36558 21.5525 3.61274C21.6756 3.8599 21.9758 3.96043 22.223 3.83729C22.8218 3.53892 23.6022 3.54841 24.4236 3.83544C25.2403 4.12079 26.0387 4.66253 26.6242 5.32977C27.7469 6.60926 27.7892 8.02727 27.3097 9.87431C27.2404 10.1416 27.4008 10.4145 27.6681 10.4839C27.9354 10.5533 28.2083 10.3929 28.2777 10.1256C28.7933 8.13912 28.8169 6.31247 27.3758 4.67022Z" fill="#1C5CD7"/>
+      <path d="M25.4166 5.46271C24.4145 4.48423 23.0019 4.25277 21.804 4.76315C21.55 4.87139 21.4318 5.16508 21.54 5.41912C21.6483 5.67317 21.942 5.79136 22.196 5.68312C23.0255 5.32969 24.0072 5.48418 24.7179 6.17818C25.4325 6.8759 25.6653 7.92843 25.3841 8.85471C25.3038 9.11894 25.453 9.39819 25.7172 9.47842C25.9814 9.55866 26.2607 9.4095 26.3409 9.14527C26.7238 7.88447 26.4148 6.43747 25.4166 5.46271Z" fill="#1C5CD7"/>
+    </svg>
+  </div>
   <h1>인터넷에 연결되어 있지 않아요</h1>
-  <p>연결을 확인한 뒤 다시 시도해 주세요.</p>
-  <button type="button" onclick="location.reload()">다시 시도</button>
+  <p>와이파이나 모바일 데이터를 켠 뒤<br>다시 시도해 주세요.</p>
+  <p class="note" id="note" role="status"></p>
 </main>
+<footer>
+  <button type="button" id="retry">다시 시도</button>
+</footer>
+<div class="toast" id="toast" role="status" hidden>한 번 더 누르면 종료됩니다</div>
+<script>
+(function () {
+  // The app's copy points this at the deployed site; on the web the page is already there.
+  var HOME = "";
+  var RETRY_KEY = "pv.retrying";
+  var btn = document.getElementById("retry");
+  var note = document.getElementById("note");
+  var toast = document.getElementById("toast");
+  var busy = false;
+
+  function storage(kind) {
+    try { return window[kind]; } catch (e) { return null; }
+  }
+
+  // Back to the page that failed to load, else home. In the Android app this page runs at the
+  // app's own origin, so the app hands over the last path (MainActivity, window.PriceViewApp);
+  // on the web it is the same origin and the web app remembered it in localStorage.
+  function lastPath() {
+    try {
+      if (window.PriceViewApp && window.PriceViewApp.lastPath) return window.PriceViewApp.lastPath();
+    } catch (e) { /* fall back to storage */ }
+    var local = storage("localStorage");
+    return local && local.getItem("pv.lastPath");
+  }
+
+  function target() {
+    var path = lastPath();
+    if (!path || path.charAt(0) !== "/" || path.charAt(1) === "/" || path.indexOf("/offline") === 0) path = "/";
+    return HOME + path;
+  }
+
+  function showNote(text) { note.textContent = text; }
+
+  function retry() {
+    if (busy) return;
+    busy = true;
+    btn.disabled = true;
+    btn.textContent = "연결 확인 중…";
+    showNote("");
+    if (!navigator.onLine) {
+      setTimeout(function () {
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = "다시 시도";
+        showNote("아직 연결되지 않았어요");
+      }, 800);
+      return;
+    }
+    var session = storage("sessionStorage");
+    if (session) session.setItem(RETRY_KEY, String(Date.now()));
+    location.replace(target());
+  }
+
+  // Coming back here right after a retry means it failed again.
+  var session = storage("sessionStorage");
+  var last = session && Number(session.getItem(RETRY_KEY));
+  if (last && Date.now() - last < 30000) showNote("아직 연결되지 않았어요");
+  if (session) session.removeItem(RETRY_KEY);
+
+  btn.addEventListener("click", retry);
+  // Retry by itself as soon as the connection comes back.
+  window.addEventListener("online", retry);
+
+  // Android back on this page is handled by the app (MainActivity): it closes on a second
+  // press within 2s and calls this on the first one (android-e2e-plan 1-4).
+  var hideTimer;
+  window.pvShowExitToast = function () {
+    toast.hidden = false;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () { toast.hidden = true; }, 2000);
+  };
+})();
+</script>
 </body>
 </html>

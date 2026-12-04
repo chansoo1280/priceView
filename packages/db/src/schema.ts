@@ -13,6 +13,7 @@
  * 5. Aggregates: precomputed tables the screens read (never computed per request).
  */
 import { sql } from "drizzle-orm";
+import { CATEGORIES } from "@priceview/shared/districts";
 import {
   bigint,
   boolean,
@@ -79,20 +80,30 @@ export const markets = pgTable(
 
 /**
  * Item group (품목군) shown as one icon on the home screen, e.g. 사과 = 부사, 홍로, 홍옥.
- * Filled by hand (packages/db/fixes/). `category` is the home tab the group sits under.
+ * Filled from src/seed/itemGroups.ts (`pnpm db:seed`). `category` is the home tab the group
+ * sits under, limited to the CATEGORIES keys in @priceview/shared.
  */
-export const itemGroups = pgTable("item_groups", {
-  id: smallint("id").primaryKey().generatedAlwaysAsIdentity(),
-  /** URL segment, e.g. "apple". */
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  /** vegetable | fruit | meat | fish | grocery | household */
-  category: text("category").notNull(),
-  /** Path under apps/web/public: legacy SVG (meat/egg) or Fluent Emoji flat SVG. */
-  icon: text("icon").notNull(),
-  sortOrder: smallint("sort_order").notNull().default(0),
-  createdAt: createdAt(),
-});
+export const itemGroups = pgTable(
+  "item_groups",
+  {
+    id: smallint("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** URL segment, e.g. "apple". */
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    /** vegetable | fruit | meat | fish | grocery | household */
+    category: text("category").notNull(),
+    /** Path under apps/web/public: legacy SVG (meat/egg) or Fluent Emoji flat SVG. */
+    icon: text("icon").notNull(),
+    sortOrder: smallint("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "item_groups_category_check",
+      sql`${t.category} in (${sql.raw(CATEGORIES.map((c) => `'${c.key}'`).join(", "))})`,
+    ),
+  ],
+);
 
 /**
  * Canonical item (품목). `name` is the normalized source name, which already holds the
@@ -104,8 +115,6 @@ export const items = pgTable(
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     name: text("name").notNull(),
     unit: text("unit"),
-    /** Optional grouping for screens (채소, 과일, 육류 ...). Filled manually later. */
-    category: text("category"),
     /** 품목군. NULL = not grouped yet (the web shows it under "기타"). */
     groupId: smallint("group_id").references(() => itemGroups.id),
     needsReview: boolean("needs_review").notNull().default(false),

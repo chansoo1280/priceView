@@ -11,3 +11,8 @@ dist/
 data/*
 !data/.gitkeep
 next-env.d.ts
+
+# Playwright (apps/web)
+test-results/
+playwright-report/
+blob-report/

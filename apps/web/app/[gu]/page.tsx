@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { basisText } from "@/components/BasisLabel";
 import { CategoryBrowser } from "@/components/CategoryBrowser";
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { IconButton } from "@/components/IconButton";
-import h from "@/components/MainHeader.module.scss";
+import { ItemSearch } from "@/components/ItemSearch";
 import { MoversList } from "@/components/MoversList";
 import { RememberDistrict } from "@/components/RememberDistrict";
 import { DISTRICTS, districtBySlug } from "@/lib/districts";
-import { getBasis, getCatalog, getHome } from "@/lib/queries";
-import s from "./home.module.scss";
+import { basisText } from "@/lib/format";
+import { getBasis, getCatalog, getHome } from "@/lib/data";
+import { WINDOW_WEEKS } from "@/lib/rules";
 
 type Params = { gu: string };
 
@@ -30,26 +30,30 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
   const { gu } = await params;
   const district = districtBySlug(gu);
   if (!district) notFound();
-  const [home, basis, { categories }] = await Promise.all([getHome(gu), getBasis(), getCatalog()]);
+  const [home, basis, { categories, groups }] = await Promise.all([getHome(gu), getBasis(), getCatalog()]);
+  const searchItems = groups.flatMap((g) =>
+    g.items.map((i) => ({ id: i.id, name: i.name, groupSlug: g.slug, groupName: g.name })),
+  );
 
   return (
     <>
       <RememberDistrict gu={gu} />
-      <header className={h.header}>
-        <div className={h.top}>
-          <h1 className={h.title}>우리 동네 물가</h1>
+      <header className="relative flex flex-col gap-3 rounded-b-sheet bg-surface px-5 pt-[calc(18px+var(--sat))] pb-5 shadow-bar">
+        <div className="flex items-center justify-between">
+          <h1 className="text-22 font-extrabold text-ink-strong">우리 동네 물가</h1>
           <IconButton icon="/icons/setting.svg" label="설정" href="/settings" />
         </div>
         <DistrictPicker current={gu} suffix="" saveAsHome />
-        <p className={h.basis}>{basisText(basis)} · 직전 4주 대비</p>
-        <p className={h.summary}>
-          오른 품목 <span className={h.up}>{home.up}개</span> · 내린 품목 <span className={h.down}>{home.down}개</span>
+        <ItemSearch gu={gu} items={searchItems} />
+        <p className="text-13 text-muted">{basisText(basis)} · 직전 {WINDOW_WEEKS}주 대비</p>
+        <p className="text-17 font-semibold">
+          오른 품목 <span className="text-up">{home.up}개</span> · 내린 품목 <span className="text-down">{home.down}개</span>
         </p>
       </header>
       <main>
-        <div className={s.movers}>
-          <MoversList gu={gu} title="많이 내린 품목" movers={home.fallers} />
-          <MoversList gu={gu} title="많이 오른 품목" movers={home.risers} />
+        <div className="grid gap-4 px-5 pt-5 pb-1">
+          <MoversList gu={gu} title="지금 싼 품목 · 평소 대비" movers={home.cheap} />
+          <MoversList gu={gu} title="지금 비싼 품목 · 평소 대비" movers={home.pricey} />
         </div>
         <CategoryBrowser
           gu={gu}

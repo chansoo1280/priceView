@@ -4,7 +4,9 @@
  * compared with simplified district boundaries in /geo/seoul-districts.json, loaded only
  * when the location button is pressed.
  */
+import { useState } from "react";
 import { districtByName, type District } from "./districts";
+import { nativePlugin } from "./native";
 
 type Ring = [number, number][];
 type Geometry = { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] };
@@ -25,7 +27,41 @@ export function locateMessage(reason: keyof typeof MESSAGES): string {
   return MESSAGES[reason];
 }
 
-function getPosition(): Promise<GeolocationPosition> {
+type Coords = { coords: { latitude: number; longitude: number } };
+
+/** Capacitor's Geolocation plugin, present when this page runs inside the Android app. */
+type NativeGeolocation = {
+  requestPermissions(opts: { permissions: ("location" | "coarseLocation")[] }): Promise<{ coarseLocation: string }>;
+  getCurrentPosition(opts: { enableHighAccuracy: boolean; timeout: number; maximumAge: number }): Promise<Coords>;
+};
+
+function nativeGeolocation(): NativeGeolocation | undefined {
+  return nativePlugin<NativeGeolocation>("Geolocation");
+}
+
+/** Same rejections as the browser API: `{ code: 1 }` for a denied permission. */
+async function getNativePosition(geo: NativeGeolocation): Promise<Coords> {
+  let perm: { coarseLocation: string };
+  try {
+    // Approximate location is enough to find the district; the app declares only
+    // ACCESS_COARSE_LOCATION (android-e2e-plan 1-1). Older app builds that also declare
+    // FINE still get the same "approximate" request.
+    perm = await geo.requestPermissions({ permissions: ["coarseLocation"] });
+  } catch {
+    // Location services turned off on the device.
+    throw { code: 2 };
+  }
+  if (perm.coarseLocation !== "granted") throw { code: 1 };
+  try {
+    return await geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 });
+  } catch {
+    throw { code: 2 };
+  }
+}
+
+function getPosition(): Promise<Coords> {
+  const geo = nativeGeolocation();
+  if (geo) return getNativePosition(geo);
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
       reject(new Error("unavailable"));
@@ -64,11 +100,11 @@ export function districtAt(lng: number, lat: number, features: Feature[]): Distr
 }
 
 export async function locateDistrict(): Promise<LocateResult> {
-  let position: GeolocationPosition;
+  let position: Coords;
   try {
     position = await getPosition();
   } catch (e) {
-    const code = (e as GeolocationPositionError).code;
+    const code = (e as { code?: number }).code;
     return { ok: false, reason: code === 1 ? "denied" : "unavailable" };
   }
   try {
@@ -80,4 +116,22 @@ export async function locateDistrict(): Promise<LocateResult> {
   } catch {
     return { ok: false, reason: "error" };
   }
+}
+
+/**
+ * 내 위치 button state shared by the start screen and the district picker: `locate()` finds the
+ * district and calls `onFound` with its slug, or shows why it couldn't.
+ */
+export function useLocateDistrict(onFound: (slug: string) => void) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const locate = async () => {
+    setBusy(true);
+    setMessage(null);
+    const result = await locateDistrict();
+    setBusy(false);
+    if (result.ok) onFound(result.district.slug);
+    else setMessage(locateMessage(result.reason));
+  };
+  return { busy, message, locate, clearMessage: () => setMessage(null) };
 }

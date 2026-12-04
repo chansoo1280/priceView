@@ -1,3 +1,4 @@
+import { DISTRICT_NAMES } from "@priceview/shared/districts";
 import { mapHeaders, toRawRow, type RawRow } from "./fields.ts";
 
 /**
@@ -10,11 +11,8 @@ const SERVICE = "ListNecessariesPricesService";
 const BASE = "http://openapi.seoul.go.kr:8088";
 const PAGE = 1000;
 
-export const SEOUL_DISTRICTS = [
-  "종로구", "중구", "용산구", "성동구", "광진구", "동대문구", "중랑구", "성북구", "강북구",
-  "도봉구", "노원구", "은평구", "서대문구", "마포구", "양천구", "강서구", "구로구", "금천구",
-  "영등포구", "동작구", "관악구", "서초구", "강남구", "송파구", "강동구",
-] as const;
+/** The 25 districts as the API spells them (shared with the web's district list). */
+export const SEOUL_DISTRICTS = DISTRICT_NAMES;
 
 /** Format of the YM filter value: "YYYY-MM" (confirmed 2026-12-03). The API only has 2025-01 onward. */
 export function formatYm(ym: string): string {
@@ -77,18 +75,6 @@ export async function fetchMonthDistrict(apiKey: string, q: ApiQuery): Promise<R
     for (const r of page) rows.push(toRawRow(r, mapping));
   }
   return rows;
-}
-
-/** YYYY-MM strings from `from` to `to`, inclusive. */
-export function monthRange(from: string, to: string): string[] {
-  const out: string[] = [];
-  let [y, m] = from.split("-").map(Number) as [number, number];
-  const [ty, tm] = to.split("-").map(Number) as [number, number];
-  while (y < ty || (y === ty && m <= tm)) {
-    out.push(`${y}-${String(m).padStart(2, "0")}`);
-    if (++m > 12) [y, m] = [y + 1, 1];
-  }
-  return out;
 }
 
 /** Fetch every district for each month, sequentially (be gentle with the API). */

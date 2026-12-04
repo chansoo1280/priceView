@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { MouseEventHandler } from "react";
-import s from "./IconButton.module.scss";
+import { cx } from "@/lib/cx";
 
 type Props = {
   icon: string;
@@ -14,7 +14,10 @@ type Props = {
 
 /** 36px icon-only button or link (legacy Atom/Button). */
 export function IconButton({ icon, label, href, onClick, filled, pressed }: Props) {
-  const className = `${s.button} ${filled ? s.filled : ""}`;
+  const className = cx(
+    "inline-flex size-9 flex-none items-center justify-center p-0",
+    filled ? "rounded-full border border-line bg-white shadow-control" : "bg-transparent",
+  );
   const img = <img src={icon} alt="" width={24} height={24} />;
   if (href) {
     return (

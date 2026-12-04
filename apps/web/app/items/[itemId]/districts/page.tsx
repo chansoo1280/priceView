@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/BackButton";
-import { basisText } from "@/components/BasisLabel";
 import { DistrictPriceList } from "@/components/DistrictPriceList";
 import { Header } from "@/components/Header";
-import { getBasis, getItemByDistricts } from "@/lib/queries";
+import { basisText } from "@/lib/format";
+import { getBasis, getItemByDistricts } from "@/lib/data";
 
 type Params = { itemId: string };
 

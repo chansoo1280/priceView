@@ -8,10 +8,14 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p .",
-    "try-queries": "tsx --env-file=../../.env --conditions=react-server scripts/try-queries.ts"
+    "test": "tsx --test test/*.test.ts",
+    "try-queries": "tsx --env-file=../../.env --conditions=react-server scripts/try-queries.ts",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@priceview/db": "workspace:*",
+    "@priceview/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.0",
     "react": "^19.3.1",
@@ -20,10 +24,12 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "sass": "^1.108.2",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   }
