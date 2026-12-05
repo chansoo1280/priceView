@@ -1,198 +1,115 @@
-<div id="top"></div>
+# 알고싶은 서울물가
 
-<h1 align="center">알고싶은 서울물가</h1>
-<div align="center">
-  <a href="https://github.com/chansoo1280/priceView">
-    <img src="https://user-images.githubusercontent.com/62010067/146634086-22786b4c-2847-4ab9-b392-b4c706a8e662.png" alt="알고싶은 서울물가" width="192" height="192">
-  </a>
+서울특별시의 생필품 가격을 서울 전체와 자치구별로 살펴보는 웹 앱입니다. 최근 4주 평균과 직전 4주 평균을 비교해 품목별 가격 변화를 보여 줍니다. 웹 앱은 Android 앱 안에서도 실행할 수 있습니다.
 
-  <p align="center">
-    알고싶은 서울물가 앱
-    <br />
-    <a href="https://github.com/chansoo1280/priceView"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="https://github.com/chansoo1280/priceView">View Demo</a>
-    ·
-    <a href="https://github.com/chansoo1280/priceView/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/chansoo1280/priceView/issues">Request Feature</a>
-  </p>
-</div>
+## 주요 기능
 
-<details open="open">
-  <summary>Table of Contents</summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <li><a href="#built-with">Built With</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-      </ul>
-    </li>
-    <li><a href="#roadmap">Roadmap</a></li>
-    <li><a href="#preview">Preview</a></li>
-    <li><a href="#contributing">Contributing</a></li>
-    <li><a href="#license">License</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#acknowledgments">Acknowledgments</a></li>
-  </ol>
-</details>
+- 서울 전체와 25개 자치구의 생필품 가격 조회
+- 전체·전통시장·대형마트별 가격 비교
+- 품목군별 가격과 최근 6개월 추이 확인
+- 자치구별 가격 비교, 즐겨찾기, 위치를 이용한 자치구 선택
+- 서울 열린데이터광장 가격 자료 주간 수집 및 집계
 
----
+## 화면 미리보기
 
-<details>
-<summary>Git Rules</summary>
+| 시작 | 우리 동네 | 품목군 |
+| --- | --- | --- |
+| ![시작 화면](docs/screenshots/start.png) | ![홈 화면](docs/screenshots/home.png) | ![품목군 화면](docs/screenshots/group.png) |
 
-1. branch
-   - 상시 브랜치
-     - master: 운영 코드
-     - develop: 개발
-   - 일시적인 브랜치
-     - hotfix-#: 운영 코드에서 급한 수정
-     - release-#: 출시 버전 준비
-     - feature-#: 기능 개발
-2. commit
-   - Feat : 새로운 기능에 대한 커밋
-   - Fix : build 빌드 관련 파일 수정에 대한 커밋
-   - Build : 빌드 관련 파일 수정에 대한 커밋
-   - Chore : 그 외 자잘한 수정에 대한 커밋(rlxk qusrud)
-   - Ci : CI 관련 설정 수정에 대한 커밋
-   - Docs : 문서 수정에 대한 커밋
-   - Style : 코드 스타일 혹은 포맷 등에 관한 커밋
-   - Refactor : 코드 리팩토링에 대한 커밋
-   - Test : 테스트 코드 수정에 대한 커밋
+## 프로젝트 구성
 
-</details>
+```text
+apps/
+  web/        Next.js 웹 앱 및 데이터 조회 화면
+  android/    Capacitor Android 프로젝트
+jobs/
+  collector/  가격 데이터 수집·정제·집계 작업
+packages/
+  db/         Neon PostgreSQL 스키마와 마이그레이션
+  shared/     공유 타입과 서울 자치구·날짜 유틸리티
+docs/         설계 문서와 화면 자료
+```
 
----
+## 기술 스택
 
-## About The Project
+- 웹: Next.js, React, TypeScript
+- Android: Capacitor
+- 데이터베이스: Neon PostgreSQL, Drizzle ORM
+- 패키지 관리: pnpm workspace
+- 데이터 수집: 서울 열린데이터광장 API, 선택적 KOSIS 소비자물가지수 API
 
-> 서울특별시 물가조회 앱
+## 개발 환경 설정
 
-### Built With
+### 요구 사항
 
-**React Native**와 **Next.js**(typescript)로 이루어진 하이브리드 앱입니다.
+- Node.js 22 이상 (CI는 Node.js 24 사용)
+- pnpm 11.22.0
+- 웹 데이터 연결을 위한 Neon PostgreSQL 데이터베이스
 
-- [React Native](https://reactnative.dev/)
-- [Next.js](https://nextjs.org/)
-- [React.js](https://reactjs.org/)
+저장소를 내려받은 뒤 의존성을 설치합니다.
 
-서버는 aws의 EC2에 docker nginx를 사용하여 운영중입니다.
+```sh
+git clone https://github.com/chansoo1280/priceView.git
+cd priceView
+pnpm install
+```
 
-- [AWS](https://aws.amazon.com/ko/?nc2=h_lg)
+`.env.example`을 참고해 저장소 루트에 `.env` 파일을 만들고 필요한 값을 설정합니다.
 
-<p align="right">(<a href="#top">back to top</a>)</p>
+| 변수 | 용도 |
+| --- | --- |
+| `DATABASE_URL` | Neon PostgreSQL 연결 문자열. 웹 조회와 DB 작업에 필요 |
+| `API_KEY` | 서울 열린데이터광장 생필품 가격 API 키. 데이터 수집에 필요 |
+| `KOSIS_API_KEY` | KOSIS 소비자물가지수 API 키. 선택 항목 |
+| `REVALIDATE_SECRET` | 웹 페이지 재검증 API와 배포 자동화에서 공유하는 비밀값 |
 
-## Getting Started
+### 웹 앱 실행
 
-### Prerequisites
+```sh
+pnpm --filter @priceview/web dev
+```
 
-- [Node.js](https://nodejs.org/ko/)
+기본 개발 주소는 [http://localhost:3000](http://localhost:3000)입니다. 데이터베이스가 준비되어 있고 `DATABASE_URL`이 설정되어 있어야 가격 데이터가 표시됩니다.
 
-### Installation
+### 데이터베이스 준비 및 수집
 
-#### 웹 서버 실행하기
+DB 스키마 변경을 적용하고 기본 품목군 데이터를 넣을 수 있습니다.
 
-1. 프로젝트 경로 이동
-   ```sh
-   cd ./frontend
-   ```
-2. npm packages 설치
-   ```sh
-   npm i
-   ```
-3. 개발서버/운영서버 실행
-   ```sh
-   npm run dev
-   # or
-   npm run build && npm run start
-   ```
-4. [localhost:3000](http://localhost:3000/) or [localhost:10010](http://localhost:10010/)로 접속
+```sh
+pnpm db:migrate
+pnpm db:seed
+```
 
-#### 앱 실행하기
+최근 4주 데이터를 미리 확인하려면 `--dry-run`을 사용합니다. 실제 저장에는 `API_KEY`와 `DATABASE_URL`이 필요합니다.
 
-1. 프로젝트 경로 이동
-   ```sh
-   cd ./app
-   ```
-2. npm packages 설치
-   ```sh
-   npm i
-   #if ios
-   cd ios
-   pod install
-   ```
-3. 개발서버 실행
-   ```sh
-   npm run android
-   #if ios
-   npm run ios
-   ```
+```sh
+pnpm collect weekly --dry-run
+pnpm collect weekly
+```
 
-#### 앱 빌드하기
+주간 수집에는 최근 데이터 재수집, 집계 갱신, 오래된 데이터 정리가 포함됩니다. 수집 명령과 옵션은 [`jobs/collector/src/cli.ts`](jobs/collector/src/cli.ts)에 정리되어 있습니다.
 
-1. 프로젝트 경로 이동
-   ```sh
-   cd ./app
-   ```
-2. npm packages 설치
-   ```sh
-   npm i
-   #if ios
-   cd ios
-   pod install
-   ```
-3. 빌드
-   ```sh
-   cd android
-   ./gradlew assembleRelease
-   #/app/android/app/build/outputs/apk 여기 경로에 .apk 파일이 생성됩니다.
-   ```
+### Android 앱
 
-<p align="right">(<a href="#top">back to top</a>)</p>
+Android 앱은 배포된 웹 앱을 불러오며 오프라인 안내 페이지만 앱에 포함합니다. Android Studio 및 Android SDK 설정이 필요합니다.
 
-## Roadmap
+```sh
+pnpm --filter @priceview/android sync
+```
 
-- [ ] Add Ios 지원
-- [ ] Add back to top link
-- [ ] Add Theme
-  - [ ] default
-  - [ ] dark
-  - [ ] color
-- [ ] Multi-language Support
-  - [x] en
-  - [ ] jp
+이후 디버그 APK 생성, 릴리스 번들 서명 등은 [Android 안내](apps/android/README.md)를 참고하세요.
 
-<p align="right">(<a href="#top">back to top</a>)</p>
+## 검사 명령
 
-## Preview
+```sh
+pnpm typecheck
+pnpm test
+```
 
-<p align="right">(<a href="#top">back to top</a>)</p>
+## 데이터 자동화
 
-## License
+GitHub Actions가 매주 수요일 오전 4시(KST)에 최근 가격 데이터를 수집합니다. 웹 재검증과 작업에 필요한 키는 저장소의 `API_KEY` GitHub Actions 환경에 설정합니다. 자세한 설정과 실행 기록은 [워크플로](.github/workflows/collect-weekly.yml)를 참고하세요.
 
-알고싶은 서울물가 are licensed under the MIT License :
-http://opensource.org/licenses/mit-license.html
+## 라이선스
 
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-## Contact
-
-chansoo kim - chansoo1280@naver.com
-Project Link: [https://github.com/chansoo1280/priceView](https://github.com/chansoo1280/priceView)
-
-<p align="right">(<a href="#top">back to top</a>)</p>
-
-## Acknowledgments
-
-- [XEIcon](https://xpressengine.github.io/XEIcon/)
-
-<p align="right">(<a href="#top">back to top</a>)</p>
+이 프로젝트는 [MIT License](LICENSE)로 배포됩니다.
