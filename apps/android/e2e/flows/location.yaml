@@ -39,7 +39,7 @@ name: 위치
 # (CI got 서대문구 once): check that a district home opened, not which one.
 - extendedWaitUntil:
     visible: "우리 동네 물가"
-    timeout: 20000
+    timeout: 40000
 
 # N-16: the home location button moves 우리 동네 to where the device is (around 마포구, far
 # from 노원구 so the blur of approximate location can't land there).
@@ -56,7 +56,7 @@ name: 위치
 - tapOn: "노원구"
 - extendedWaitUntil:
     visible: "우리 동네 물가"
-    timeout: 20000
+    timeout: 40000
 - assertVisible: "노원구"
 - tapOn: "내 위치로 동네 찾기"
 - extendedWaitUntil:

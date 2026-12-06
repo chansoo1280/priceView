@@ -42,6 +42,18 @@ async function waitForInsets(wv) {
   }
 }
 
+async function warmUp() {
+  try {
+    await launch();
+    const wv = await connectWebView();
+    await wv.waitFor(`!!document.querySelector("h1")`, { timeout: 90_000 });
+    wv.close();
+    await sleep(3000);
+  } catch (e) {
+    console.log(`  warm-up did not finish: ${e.message}`);
+  }
+}
+
 /** N-01/N-02: status bar background colour and icon brightness from a screenshot. */
 async function checkStatusBar(expected) {
   // The CI emulator (software GPU) sometimes captures a black or half-drawn frame, or still
@@ -249,6 +261,11 @@ test("N-40 기기를 가로로 돌려도 세로로 유지된다", async () => {
     shell(`settings put system accelerometer_rotation ${before === "null" ? 1 : before}`);
   }
 });
+
+// The first cold start after install (WebView init, dexopt) can keep the splash on screen for
+// over 20s on a slow CI emulator (runs 47594513905: N-01 saw the green splash, then no <h1>
+// in 20s). Warm the app up once, untimed, so N-01 measures the app and not the install.
+await warmUp();
 
 process.exitCode = (await run({ only: process.argv[2] })) ? 1 : 0;
 shell(`am force-stop ${PKG}`);
