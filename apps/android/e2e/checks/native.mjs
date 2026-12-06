@@ -184,7 +184,8 @@ async function expectExit(wv) {
       console.warn("       second back press landed after the 2s window, pressing again");
       pressBack();
     }
-    await waitFor(() => !isForeground(), { timeout: 5_000, what: "app to close on the second back press" });
+    // 3s + 7s: the slow CI emulator once took over 8s in all to close (run 47600194884, N-23).
+    await waitFor(() => !isForeground(), { timeout: 7_000, what: "app to close on the second back press" });
   }
   wv.close();
 }

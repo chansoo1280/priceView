@@ -63,13 +63,28 @@ export function isForeground() {
   return line.includes(PKG);
 }
 
-/** Status bar height in device pixels, from the system's insets. */
+/** Width of the screen in portrait, in device pixels (an override size wins, like the system). */
+function portraitWidth() {
+  const sizes = [...shell("wm size").matchAll(/(\d+)x(\d+)/g)].map((m) => Math.min(Number(m[1]), Number(m[2])));
+  if (!sizes.length) throw new Error("screen size not found in wm size");
+  return sizes[sizes.length - 1];
+}
+
+/**
+ * Status bar height in device pixels, from the system's insets.
+ * `dumpsys window` can list several statusBars sources: CI once read a 63px one (24dp, the
+ * landscape status bar without the camera cutout) ahead of the real 142px one (run
+ * 47600194884, N-01/N-05a/N-05b). Only full-width portrait sources count, and the tallest wins.
+ */
 export function statusBarHeight() {
   const out = shell("dumpsys window");
+  const width = portraitWidth();
   // e.g. "InsetsSource id=... type=statusBars frame=[0,0][1080,142] visible=true"
-  const m = out.match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/);
-  if (!m) throw new Error("status bar frame not found in dumpsys window");
-  return Number(m[1]);
+  const heights = [...out.matchAll(/type=statusBars frame=\[0,0\]\[(\d+),(\d+)\]/g)]
+    .filter((m) => Number(m[1]) === width)
+    .map((m) => Number(m[2]));
+  if (!heights.length) throw new Error(`status bar frame ${width}px wide not found in dumpsys window`);
+  return Math.max(...heights);
 }
 
 /**
