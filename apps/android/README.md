@@ -15,3 +15,6 @@ auto-retry on reconnect and press-twice-to-exit. Portrait only.
 - Debug: `cd android && gradlew assembleDebug` (needs `ANDROID_HOME`)
 - Release: `gradlew bundleRelease` — signs with the upload key from `~/.priceview/keystore.properties`
   (or `PRICEVIEW_KEYSTORE_PROPERTIES`). The key is never committed; back it up.
+- Icons: `pnpm icons` renders the launcher foreground (108dp), the launch screen icon
+  (`drawable-*/splash_icon.png`, 288dp) and the pre-12 `splash_logo` (192dp) for every density from
+  `icon/mark.svg`, using the web app's Playwright Chromium (`CHROMIUM_PATH=...` to use another one).
