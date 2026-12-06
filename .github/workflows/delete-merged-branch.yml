@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read # list open PRs that still use the branch
 
 jobs:
   delete:
