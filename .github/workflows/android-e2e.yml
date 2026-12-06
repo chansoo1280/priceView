@@ -22,6 +22,10 @@ on:
         type: choice
         options: [retries, all]
         default: retries
+      only:
+        description: "Run only checks and flows whose name contains this (e.g. N-23); empty runs everything"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -140,6 +144,8 @@ jobs:
       - name: E2E tests
         id: e2e
         continue-on-error: true
+        env:
+          E2E_ONLY: ${{ inputs.only }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ env.API_LEVEL }}
@@ -158,6 +164,8 @@ jobs:
       # Emulator trouble before any test ran (no e2e/output/ran): try the whole run once more.
       - name: E2E tests (retry after emulator failure)
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') == '' }}
+        env:
+          E2E_ONLY: ${{ inputs.only }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ env.API_LEVEL }}

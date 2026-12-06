@@ -3,7 +3,7 @@
 // portrait lock (N-40). Reads the page through the WebView's DevTools socket (debug builds).
 //
 //   node e2e/checks/native.mjs [filter]       e.g. `node e2e/checks/native.mjs N-0`
-import { isForeground, launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight, waitFor } from "../lib/adb.mjs";
+import { isForeground, launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight } from "../lib/adb.mjs";
 import { connectWebView } from "../lib/cdp.mjs";
 import { assert, run, test } from "../lib/harness.mjs";
 import { decodePng } from "../lib/png.mjs";
@@ -39,6 +39,18 @@ async function waitForInsets(wv) {
   } catch {
     const meta = await wv.evaluate(`document.querySelector('meta[name=viewport]')?.content`);
     throw new Error(`--safe-area-inset-top stayed 0: the WebView is not edge-to-edge (viewport meta: "${meta}", needs viewport-fit=cover)`);
+  }
+}
+
+async function warmUp() {
+  try {
+    await launch();
+    const wv = await connectWebView();
+    await wv.waitFor(`!!document.querySelector("h1")`, { timeout: 90_000 });
+    wv.close();
+    await sleep(3000);
+  } catch (e) {
+    console.log(`  warm-up did not finish: ${e.message}`);
   }
 }
 
@@ -148,33 +160,67 @@ const pressBack = () => shell("input keyevent KEYCODE_BACK");
 /**
  * The server-rendered h1 shows before React hydrates and NativeBridge registers its back
  * listener. NativeBridge's first effect writes pv.lastPath; the listener follows right after.
+ * Then wait for the page to go quiet: a back key goes to the page first, and while the page was
+ * still loading the CI emulator took 2.5-4s to hand each key on to the app (run 47604327969,
+ * "spent 4075ms processing KeyEvent"), so two presses never landed within the 2s window.
  */
 async function bridgeReady(wv) {
   await wv.waitFor(`localStorage.getItem("pv.lastPath") === location.pathname`, { timeout: 30_000 });
-  await sleep(1_000);
+  await wv.waitFor(`document.readyState === "complete"`, { timeout: 30_000 });
+  await pageIdle(wv);
+  await sleep(500);
+}
+
+/** Resolves once the page has run no long task (>50ms) for 2s, or after 12s at most. */
+function pageIdle(wv) {
+  return wv
+    .evaluate(`new Promise((resolve) => {
+      const start = performance.now();
+      let last = start;
+      let obs;
+      try {
+        obs = new PerformanceObserver(() => { last = performance.now(); });
+        obs.observe({ type: "longtask" });
+      } catch {}
+      const tick = () => {
+        const now = performance.now();
+        if (now - last > 2000 || now - start > 12000) { obs?.disconnect(); resolve(Math.round(now - start)); }
+        else setTimeout(tick, 200);
+      };
+      tick();
+    })`)
+    .catch(() => sleep(1_000));
 }
 
 /**
- * Second press while the toast is up must close the app. On a slow CI emulator the adb key
- * event can land after the 2s window (run 47134037172: the app stayed with the toast shown
- * again), so if the app is still there with the toast up, press once more at once.
+ * Second press while the toast is up must close the app. On a slow CI emulator a key can be
+ * handled seconds after it was sent, after the 2s window (runs 47134037172, 47604327969): the app
+ * then shows the toast again instead of closing. When that happens (the first toast went away
+ * and a new one appears), press again at once, up to twice.
  */
 async function expectExit(wv) {
   pressBack();
-  const closed = await waitFor(() => !isForeground(), { timeout: 3_000, what: "app to close" }).then(
-    () => true,
-    () => false,
-  );
-  if (!closed) {
-    // No toast means the press was taken as the second one and the app is still closing (the
-    // slow CI emulator took over 3s on the offline page, run 47227104583): keep waiting.
-    if (await wv.evaluate(toastShown).catch(() => false)) {
+  const deadline = Date.now() + 20_000;
+  let extra = 0;
+  let hidden = false;
+  while (Date.now() < deadline) {
+    if (!isForeground()) {
+      wv.close();
+      return;
+    }
+    // null: the page is going away with the app.
+    const shown = await wv.evaluate(toastShown).catch(() => null);
+    if (shown === false) hidden = true;
+    else if (shown === true && hidden && extra < 2) {
       console.warn("       second back press landed after the 2s window, pressing again");
+      extra++;
+      hidden = false;
       pressBack();
     }
-    await waitFor(() => !isForeground(), { timeout: 5_000, what: "app to close on the second back press" });
+    await sleep(300);
   }
   wv.close();
+  throw new Error(`Timed out waiting for app to close on the second back press (${extra} extra presses)`);
 }
 
 test("N-23 동네 선택 화면: 뒤로 한 번은 토스트, 2초 안 한 번 더는 종료", async () => {
@@ -217,7 +263,8 @@ test("N-34 오프라인 화면: 뒤로 한 번은 토스트, 2초 안 한 번 �
     await launch();
     const wv = await connectWebView();
     await wv.waitFor(heading("인터넷에 연결되어 있지 않아요"), { timeout: 30_000 });
-    await sleep(1_000);
+    await wv.waitFor(`document.readyState === "complete"`, { timeout: 30_000 });
+    await pageIdle(wv);
     pressBack();
     await wv.waitFor(toastShown, { timeout: 1_800 });
     await expectExit(wv);
@@ -249,6 +296,11 @@ test("N-40 기기를 가로로 돌려도 세로로 유지된다", async () => {
     shell(`settings put system accelerometer_rotation ${before === "null" ? 1 : before}`);
   }
 });
+
+// The first cold start after install (WebView init, dexopt) can keep the splash on screen for
+// over 20s on a slow CI emulator (runs 47594513905: N-01 saw the green splash, then no <h1>
+// in 20s). Warm the app up once, untimed, so N-01 measures the app and not the install.
+await warmUp();
 
 process.exitCode = (await run({ only: process.argv[2] })) ? 1 : 0;
 shell(`am force-stop ${PKG}`);

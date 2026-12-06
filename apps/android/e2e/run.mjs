@@ -5,7 +5,7 @@
 //                            the environment or the repo-root .env) and point the app at it
 //   pnpm e2e --no-build      reuse the installed APK (and the existing web build with --web local)
 //   pnpm e2e --no-build --install   install the APK built earlier (CI builds before the emulator starts)
-//   pnpm e2e --only back     run only checks/flows whose name contains "back"
+//   pnpm e2e --only back     run only checks/flows whose name contains "back" (or E2E_ONLY=back)
 //   pnpm e2e --record retries   record the screen of flow retries into e2e/output/videos/
 //                               (CI default); `all` also records the checks and every first
 //                               try, `off` nothing (local default)
@@ -26,7 +26,7 @@ const { values: opt } = parseArgs({
     web: { type: "string", default: "deployed" },
     "no-build": { type: "boolean", default: false },
     install: { type: "boolean", default: false },
-    only: { type: "string" },
+    only: { type: "string", ...(process.env.E2E_ONLY ? { default: process.env.E2E_ONLY } : {}) },
     retries: { type: "string", default: process.env.CI ? "1" : "0" },
     record: { type: "string", default: process.env.CI ? "retries" : "off" },
   },
