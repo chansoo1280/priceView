@@ -7,6 +7,15 @@ appId: io.github.chansoo1280.priceview
     permissions:
       all: unset
       android.permission.ACCESS_LOCAL_NETWORK: allow
+# A slow CI emulator can show "System UI isn't responding" over the app (run 47651938146);
+# run.mjs closes one before each flow, this catches one that came up since.
+- runFlow:
+    when:
+      visible:
+        id: "android:id/aerr_wait"
+    commands:
+      - tapOn:
+          id: "android:id/aerr_wait"
 - extendedWaitUntil:
     visible: "우리 동네를 골라 주세요"
     timeout: 30000

@@ -3,7 +3,7 @@
 // portrait lock (N-40). Reads the page through the WebView's DevTools socket (debug builds).
 //
 //   node e2e/checks/native.mjs [filter]       e.g. `node e2e/checks/native.mjs N-0`
-import { isForeground, launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight } from "../lib/adb.mjs";
+import { dismissErrorDialogs, isForeground, launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight } from "../lib/adb.mjs";
 import { connectWebView } from "../lib/cdp.mjs";
 import { assert, run, test } from "../lib/harness.mjs";
 import { decodePng } from "../lib/png.mjs";
@@ -61,6 +61,8 @@ async function checkStatusBar(expected) {
   let error;
   for (let attempt = 0; attempt < 10; attempt++) {
     await sleep(attempt ? 2000 : 600); // let the header shadow and toast-free frame settle
+    // An error dialog's dim turns the status bar grey (rgb(94,95,96), run 47651938146).
+    if (attempt) dismissErrorDialogs();
     try {
       return statusBarFrame(expected);
     } catch (e) {

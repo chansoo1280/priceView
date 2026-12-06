@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { adb, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
+import { adb, dismissErrorDialogs, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
 import { OUTPUT } from "./lib/harness.mjs";
 import { canRecord, startRecording } from "./lib/record.mjs";
 
@@ -124,7 +124,7 @@ function prepareDevice() {
   for (const k of keys) shell(`settings put global ${k} 0`);
   shell("svc power stayon true");
   // A slow CI emulator shows "System UI isn't responding" over the app (run 47055918073);
-  // hide ANR dialogs and close one that is already up.
+  // hide ANR dialogs. (CLOSE_SYSTEM_DIALOGS doesn't close an ANR dialog: main() taps its Wait.)
   const hideErrors = shell("settings get global hide_error_dialogs");
   // A lagging CI emulator turned Maestro taps into long presses (text selection instead of a click).
   const longPress = shell("settings get secure long_press_timeout");
@@ -163,6 +163,7 @@ const FLOWS = [
 /** Runs one Maestro flow; `attempt` is "" for the first try, "retry1", ... after that. */
 async function runFlow(flow, attempt) {
   const outDir = join(OUTPUT, "maestro", attempt ? `${flow.name}-${attempt}` : flow.name);
+  dismissErrorDialogs();
   flow.before?.();
   try {
     const status = await runAsync(
@@ -215,6 +216,8 @@ async function main() {
     }
     grantLocalNetwork();
     restoreDevice = prepareDevice();
+    // hide_error_dialogs keeps new ones away, but one that came up during boot stays.
+    dismissErrorDialogs();
     // Marks that the device was usable and tests ran (CI retries a run only without it).
     writeFileSync(join(OUTPUT, "ran"), new Date().toISOString());
 
