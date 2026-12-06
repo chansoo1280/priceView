@@ -2,7 +2,7 @@
 // screenshot on failure (e2e/output/) and sets the exit code.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { screencap } from "./adb.mjs";
+import { PKG, screencap, shell } from "./adb.mjs";
 
 export const OUTPUT = join(import.meta.dirname, "..", "output");
 const tests = [];
@@ -22,6 +22,7 @@ export async function run({ only, retries = process.env.CI ? 1 : 0 } = {}) {
     if (only && !t.name.includes(only)) continue;
     for (let attempt = 0; ; attempt++) {
       const start = Date.now();
+      clearLog();
       try {
         await t.fn();
         console.log(`  ok   ${t.name} (${((Date.now() - start) / 1000).toFixed(1)}s)${attempt ? " (retry)" : ""}`);
@@ -34,6 +35,7 @@ export async function run({ only, retries = process.env.CI ? 1 : 0 } = {}) {
         } catch {
           // No device: nothing to save.
         }
+        printDeviceState();
         if (last) {
           failed++;
           break;
@@ -43,6 +45,40 @@ export async function run({ only, retries = process.env.CI ? 1 : 0 } = {}) {
     }
   }
   return failed;
+}
+
+function clearLog() {
+  try {
+    shell("logcat -c");
+  } catch {
+    // No device or no permission: the failure report just has less to show.
+  }
+}
+
+/**
+ * What the device was doing when a test failed: the CI screenshots sit in an artifact, but the
+ * log is what can be read quickly (N-23 kept failing on PR #39 and #41 with no clue why).
+ */
+function printDeviceState() {
+  const indent = (text) => text.split("\n").map((l) => `       | ${l}`).join("\n");
+  try {
+    const resumed = shell("dumpsys activity activities")
+      .split("\n")
+      .filter((l) => /ResumedActivity|mFocusedApp|isFinishing=true/.test(l))
+      .map((l) => l.trim())
+      .slice(0, 6)
+      .join("\n");
+    console.log(`       device: pid ${shell(`pidof ${PKG}`) || "(none)"}`);
+    if (resumed) console.log(indent(resumed));
+    const log = shell("logcat -d -v time -t 2000")
+      .split("\n")
+      .filter((l) => /Capacitor|ActivityTaskManager|WindowManager.*priceview|priceview|AndroidRuntime|chromium.*Console/i.test(l))
+      .slice(-40)
+      .join("\n");
+    if (log) console.log(`       logcat:\n${indent(log)}`);
+  } catch (e) {
+    console.log(`       device state unavailable: ${e.message}`);
+  }
 }
 
 export function assert(cond, message) {
