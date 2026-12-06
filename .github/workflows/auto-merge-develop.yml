@@ -73,3 +73,15 @@ jobs:
           # sha= makes GitHub refuse the merge if the PR moved on since these checks ran.
           gh api -X PUT "repos/$REPO/pulls/$number/merge" -f merge_method=merge -f sha="$SHA"
           echo "Merged PR #$number."
+
+          # GITHUB_TOKEN merges do not start delete-merged-branch.yml, so delete the branch here.
+          # develop and master are never deleted; a branch another open PR still uses is kept.
+          if [ "$HEAD_BRANCH" = "develop" ] || [ "$HEAD_BRANCH" = "master" ]; then exit 0; fi
+          open=$(gh api "repos/$REPO/pulls?state=open&head=$owner:$HEAD_BRANCH&per_page=10" --jq length)
+          based=$(gh api "repos/$REPO/pulls?state=open&base=$HEAD_BRANCH&per_page=10" --jq length)
+          if [ "$open" != "0" ] || [ "$based" != "0" ]; then
+            echo "$HEAD_BRANCH is still used by an open PR, keeping it."; exit 0
+          fi
+          enc=$(jq -rn --arg b "$HEAD_BRANCH" '$b|@uri')
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$enc" && echo "Deleted $HEAD_BRANCH." \
+            || echo "Could not delete $HEAD_BRANCH (already deleted?)."
