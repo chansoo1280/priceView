@@ -6,6 +6,7 @@ name: Auto-merge develop PRs
 #
 # Skipped when the PR is a draft, comes from a fork, or has the "no-automerge" label.
 # A failed check blocks the merge; re-running it until it passes merges the PR then.
+# After merging, the PR's branch is deleted (never master or develop).
 #
 # workflow_run only fires for workflow files on the default branch (master), so this
 # starts working once it has been merged from develop into master.
@@ -73,3 +74,12 @@ jobs:
           # sha= makes GitHub refuse the merge if the PR moved on since these checks ran.
           gh api -X PUT "repos/$REPO/pulls/$number/merge" -f merge_method=merge -f sha="$SHA"
           echo "Merged PR #$number."
+
+          # A merge made with this token starts no "Delete merged branch" run, so delete here.
+          if [ "$HEAD_BRANCH" != "master" ] && [ "$HEAD_BRANCH" != "develop" ]; then
+            if gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_BRANCH"; then
+              echo "Deleted $HEAD_BRANCH."
+            else
+              echo "Could not delete $HEAD_BRANCH."
+            fi
+          fi

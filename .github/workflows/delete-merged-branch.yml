@@ -1,0 +1,39 @@
+name: Delete merged branch
+
+# Deletes a PR's head branch once it is merged into develop.
+# Only PRs whose base is develop: the develop -> master PR has develop as its head and
+# is never touched. master and develop are never deleted, whatever the PR says.
+# Fork PRs are skipped (their branch is not in this repository).
+#
+# PRs merged by "Auto-merge develop PRs" do not trigger this (a merge made with the
+# workflow token starts no new workflow runs); that workflow deletes the branch itself.
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+permissions:
+  contents: write
+
+jobs:
+  delete:
+    if: >-
+      ${{ github.event.pull_request.merged == true
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && github.event.pull_request.head.ref != 'master'
+          && github.event.pull_request.head.ref != 'develop' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Delete the head branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          if gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH"; then
+            echo "Deleted $BRANCH."
+          else
+            echo "Could not delete $BRANCH (already gone?)."
+          fi
