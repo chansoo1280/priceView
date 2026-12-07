@@ -1,0 +1,87 @@
+name: Auto-merge develop PRs
+
+# A PR into develop is merged by itself once every PR check that ran on its latest commit
+# (typecheck+unit tests, and Web E2E / Android E2E when their path filters picked it up)
+# has passed. PRs into master are never merged here: that stays a manual step.
+#
+# Skipped when the PR is a draft, comes from a fork, or has the "no-automerge" label.
+# A failed check blocks the merge; re-running it until it passes merges the PR then.
+#
+# workflow_run only fires for workflow files on the default branch (master), so this
+# starts working once it has been merged from develop into master.
+on:
+  workflow_run:
+    workflows: ["Typecheck and unit tests", "Web E2E", "Android E2E"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge the PR if all its checks passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          owner="${REPO%%/*}"
+
+          # The open PR into develop whose head is exactly this commit.
+          pr=$(gh api "repos/$REPO/pulls?state=open&base=develop&head=$owner:$HEAD_BRANCH&per_page=10" \
+            --jq "[.[] | select(.head.sha == \"$SHA\")][0]")
+          if [ -z "$pr" ] || [ "$pr" = "null" ]; then
+            echo "No open PR into develop at $SHA (base is not develop, or newer commits were pushed)."
+            exit 0
+          fi
+          number=$(jq -r .number <<<"$pr")
+          echo "PR #$number"
+
+          if [ "$(jq -r .draft <<<"$pr")" = "true" ]; then echo "Draft PR, skipping."; exit 0; fi
+          if [ "$(jq -r .head.repo.full_name <<<"$pr")" != "$REPO" ]; then echo "Fork PR, skipping."; exit 0; fi
+          if jq -e '.labels | map(.name) | index("no-automerge")' <<<"$pr" >/dev/null; then
+            echo "Has the no-automerge label, skipping."; exit 0
+          fi
+
+          # Every pull_request workflow run on this commit, latest run per workflow.
+          runs=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&event=pull_request&per_page=100" \
+            --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.created_at)) | map({name, status, conclusion})')
+          echo "$runs" | jq -r '.[] | "\(.name): \(.status) \(.conclusion // "")"'
+
+          if jq -e 'map(select(.name == "Typecheck and unit tests")) | length == 0' <<<"$runs" >/dev/null; then
+            echo "Typecheck and unit tests has not run on this commit yet, waiting."; exit 0
+          fi
+          if jq -e 'map(select(.status != "completed")) | length > 0' <<<"$runs" >/dev/null; then
+            echo "Some checks are still running; the last one to finish merges."; exit 0
+          fi
+          if jq -e 'map(select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")) | length > 0' <<<"$runs" >/dev/null; then
+            echo "A check did not pass, not merging."; exit 0
+          fi
+
+          # sha= makes GitHub refuse the merge if the PR moved on since these checks ran.
+          gh api -X PUT "repos/$REPO/pulls/$number/merge" -f merge_method=merge -f sha="$SHA"
+          echo "Merged PR #$number."
+
+          # GITHUB_TOKEN merges do not start delete-merged-branch.yml, so delete the branch here.
+          # develop and master are never deleted; a branch another open PR still uses is kept.
+          if [ "$HEAD_BRANCH" = "develop" ] || [ "$HEAD_BRANCH" = "master" ]; then exit 0; fi
+          open=$(gh api "repos/$REPO/pulls?state=open&head=$owner:$HEAD_BRANCH&per_page=10" --jq length)
+          based=$(gh api "repos/$REPO/pulls?state=open&base=$HEAD_BRANCH&per_page=10" --jq length)
+          if [ "$open" != "0" ] || [ "$based" != "0" ]; then
+            echo "$HEAD_BRANCH is still used by an open PR, keeping it."; exit 0
+          fi
+          enc=$(jq -rn --arg b "$HEAD_BRANCH" '$b|@uri')
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$enc" && echo "Deleted $HEAD_BRANCH." \
+            || echo "Could not delete $HEAD_BRANCH (already deleted?)."

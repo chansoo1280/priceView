@@ -5,8 +5,8 @@ import { execFileSync } from "node:child_process";
 export const PKG = "io.github.chansoo1280.priceview";
 
 /** Runs adb and returns stdout (Buffer when `binary`). */
-export function adb(args, { binary = false } = {}) {
-  const out = execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+export function adb(args, { binary = false, timeout } = {}) {
+  const out = execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout });
   return binary ? out : out.toString("utf8");
 }
 
@@ -16,6 +16,7 @@ export const shell = (cmd) => adb(["shell", cmd]).trim();
 export const screencap = () => adb(["exec-out", "screencap", "-p"], { binary: true });
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** Polls `fn` until it returns a truthy value or `timeout` ms pass. */
 export async function waitFor(fn, { timeout = 20_000, interval = 300, what = "condition" } = {}) {
@@ -63,13 +64,28 @@ export function isForeground() {
   return line.includes(PKG);
 }
 
-/** Status bar height in device pixels, from the system's insets. */
+/** Width of the screen in portrait, in device pixels (an override size wins, like the system). */
+function portraitWidth() {
+  const sizes = [...shell("wm size").matchAll(/(\d+)x(\d+)/g)].map((m) => Math.min(Number(m[1]), Number(m[2])));
+  if (!sizes.length) throw new Error("screen size not found in wm size");
+  return sizes[sizes.length - 1];
+}
+
+/**
+ * Status bar height in device pixels, from the system's insets.
+ * `dumpsys window` can list several statusBars sources: CI once read a 63px one (24dp, the
+ * landscape status bar without the camera cutout) ahead of the real 142px one (run
+ * 47600194884, N-01/N-05a/N-05b). Only full-width portrait sources count, and the tallest wins.
+ */
 export function statusBarHeight() {
   const out = shell("dumpsys window");
+  const width = portraitWidth();
   // e.g. "InsetsSource id=... type=statusBars frame=[0,0][1080,142] visible=true"
-  const m = out.match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/);
-  if (!m) throw new Error("status bar frame not found in dumpsys window");
-  return Number(m[1]);
+  const heights = [...out.matchAll(/type=statusBars frame=\[0,0\]\[(\d+),(\d+)\]/g)]
+    .filter((m) => Number(m[1]) === width)
+    .map((m) => Number(m[2]));
+  if (!heights.length) throw new Error(`status bar frame ${width}px wide not found in dumpsys window`);
+  return Math.max(...heights);
 }
 
 /**
@@ -83,7 +99,63 @@ export function setAirplane(on) {
   while (Date.now() < deadline) {
     const active = /Active default network: (?!none)/.test(shell("dumpsys connectivity | grep -i 'active default network'"));
     if (active !== on) return;
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); // sync sleep: callers don't await
+    sleepSync(300); // callers don't await
   }
   console.warn(`airplane mode ${on ? "on" : "off"}: network state did not follow within 30s`);
+}
+
+/**
+ * System error dialogs on screen, e.g. "Application Not Responding: com.android.systemui".
+ * A slow CI emulator shows "System UI isn't responding" right after a cold boot, before
+ * prepareDevice() can hide error dialogs, and hiding them doesn't close one already up: it
+ * dimmed every screenshot (status bar rgb(94,95,96)) and hid the app from Maestro for a whole
+ * run (47651938146).
+ */
+export function errorDialogs() {
+  let out;
+  try {
+    out = shell("dumpsys window windows");
+  } catch {
+    return [];
+  }
+  return [...new Set([...out.matchAll(/Window\{\w+ u\d+ (Application (?:Not Responding|Error)[^}]*)\}/g)].map((m) => m[1].trim()))];
+}
+
+/** Centre of the first on-screen view with one of `ids` (resource ids), from a UI dump. */
+function findView(ids) {
+  const xml = adb(["shell", "uiautomator dump /data/local/tmp/pv-ui.xml > /dev/null && cat /data/local/tmp/pv-ui.xml"], { timeout: 30_000 });
+  for (const id of ids) {
+    const node = xml.match(new RegExp(`<node [^>]*resource-id="${id.replace(/[/.]/g, "\\$&")}"[^>]*>`))?.[0];
+    const b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (b) return { x: Math.round((+b[1] + +b[3]) / 2), y: Math.round((+b[2] + +b[4]) / 2) };
+  }
+  return null;
+}
+
+/**
+ * Closes system error dialogs: "Wait" on a not-responding dialog (the process keeps running),
+ * "Close app" on a crash dialog. Returns how many it closed. Call it only while Maestro isn't
+ * running: both use the UI Automator service.
+ */
+export function dismissErrorDialogs() {
+  let closed = 0;
+  for (let i = 0; i < 5; i++) {
+    const shown = errorDialogs();
+    if (!shown.length) break;
+    console.log(`  closing system dialog: ${shown.join(", ")}`);
+    let at = null;
+    try {
+      at = findView(["android:id/aerr_wait", "android:id/aerr_close"]);
+    } catch (e) {
+      console.log(`  UI dump failed: ${e.message.split("\n")[0]}`);
+    }
+    // Without a dump, move focus onto the dialog's last button ("Wait") and press it.
+    if (at) shell(`input tap ${at.x} ${at.y}`);
+    else shell("input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_ENTER");
+    closed++;
+    sleepSync(1500);
+  }
+  const left = errorDialogs();
+  if (left.length) console.warn(`  system dialog still up: ${left.join(", ")}`);
+  return closed;
 }

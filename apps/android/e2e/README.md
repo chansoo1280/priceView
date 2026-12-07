@@ -28,6 +28,7 @@ pnpm --filter @priceview/android e2e --only back     # 이름에 back이 들어�
 - 앱의 뒤로 버튼, safe area 처리는 웹 코드라서, 웹 변경이 아직 배포되지 않았으면 `--web local`로 확인함
 - `--web local`: 웹을 포트 3200에서 띄우고 앱을 `http://10.0.2.2:3200`(에뮬레이터에서 본 이 PC)으로 빌드함. 비행기 모드가 실제 연결처럼 끊음. 디버그 빌드만 평문 HTTP와 Android 17 로컬 네트워크 권한을 가짐 (`android/app/src/debug`). 이 설정으로 동기화된 상태에서는 릴리스 빌드가 실패함: 릴리스 전에 `pnpm sync`를 다시 실행
 - 실패하면 스크린샷과 Maestro 로그가 `e2e/output/`에 남음
+- CI에서는 CI 에뮬레이터가 가끔 오래 멈춰서, 실패한 Node 검사와 Maestro 플로를 한 번씩 다시 돌림. 다시 돌려서 통과한 검사는 로그에 `flaky`와 `ok … (retry)`로 남음. 검사 전에 앱을 한 번 띄워 둠(설치 직후 첫 실행은 20초 넘게 걸리기도 함)
 - 화면 녹화(에뮬레이터만): `--record retries`는 실패해서 다시 도는 Maestro 플로만 녹화함(CI 기본). `--record all`은 Node checks와 모든 플로를 녹화하지만 CI 에뮬레이터가 1.5~2배 느려지고 일부 검사가 시간 초과로 실패했음(PR #35). 로컬 기본은 `off`. 영상은 `e2e/output/videos/NN-이름-PP.webm`, 에뮬레이터가 직접 녹화(`adb emu screenrecord`)하고 3분 제한 때문에 170초마다 다음 조각(PP)으로 넘어감
   - CI: 실행 페이지 Artifacts의 `android-e2e-videos`(7일 보관, 360px·10fps MP4로 줄여서 올림). 전체 녹화는 Actions 탭 → Android E2E → Run workflow에서 record를 `all`로
   - 실패한 Maestro 플로는 실패 직후 화면이 `e2e/output/maestro/<플로>/failure.png`에 남음

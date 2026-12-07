@@ -5,7 +5,7 @@
 //                            the environment or the repo-root .env) and point the app at it
 //   pnpm e2e --no-build      reuse the installed APK (and the existing web build with --web local)
 //   pnpm e2e --no-build --install   install the APK built earlier (CI builds before the emulator starts)
-//   pnpm e2e --only back     run only checks/flows whose name contains "back"
+//   pnpm e2e --only back     run only checks/flows whose name contains "back" (or E2E_ONLY=back)
 //   pnpm e2e --record retries   record the screen of flow retries into e2e/output/videos/
 //                               (CI default); `all` also records the checks and every first
 //                               try, `off` nothing (local default)
@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { adb, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
+import { adb, dismissErrorDialogs, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
 import { OUTPUT } from "./lib/harness.mjs";
 import { canRecord, startRecording } from "./lib/record.mjs";
 
@@ -26,7 +26,7 @@ const { values: opt } = parseArgs({
     web: { type: "string", default: "deployed" },
     "no-build": { type: "boolean", default: false },
     install: { type: "boolean", default: false },
-    only: { type: "string" },
+    only: { type: "string", ...(process.env.E2E_ONLY ? { default: process.env.E2E_ONLY } : {}) },
     retries: { type: "string", default: process.env.CI ? "1" : "0" },
     record: { type: "string", default: process.env.CI ? "retries" : "off" },
   },
@@ -124,7 +124,7 @@ function prepareDevice() {
   for (const k of keys) shell(`settings put global ${k} 0`);
   shell("svc power stayon true");
   // A slow CI emulator shows "System UI isn't responding" over the app (run 47055918073);
-  // hide ANR dialogs and close one that is already up.
+  // hide ANR dialogs. (CLOSE_SYSTEM_DIALOGS doesn't close an ANR dialog: main() taps its Wait.)
   const hideErrors = shell("settings get global hide_error_dialogs");
   // A lagging CI emulator turned Maestro taps into long presses (text selection instead of a click).
   const longPress = shell("settings get secure long_press_timeout");
@@ -163,6 +163,7 @@ const FLOWS = [
 /** Runs one Maestro flow; `attempt` is "" for the first try, "retry1", ... after that. */
 async function runFlow(flow, attempt) {
   const outDir = join(OUTPUT, "maestro", attempt ? `${flow.name}-${attempt}` : flow.name);
+  dismissErrorDialogs();
   flow.before?.();
   try {
     const status = await runAsync(
@@ -215,6 +216,8 @@ async function main() {
     }
     grantLocalNetwork();
     restoreDevice = prepareDevice();
+    // hide_error_dialogs keeps new ones away, but one that came up during boot stays.
+    dismissErrorDialogs();
     // Marks that the device was usable and tests ran (CI retries a run only without it).
     writeFileSync(join(OUTPUT, "ran"), new Date().toISOString());
 

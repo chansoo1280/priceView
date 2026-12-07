@@ -1,0 +1,46 @@
+name: Delete merged branch
+
+# Deletes a PR's head branch after it is merged into develop.
+# Used instead of the "Automatically delete head branches" repository setting: develop is
+# not the default branch and cannot be protected on this plan, so that setting would delete
+# develop itself when a develop -> master PR is merged.
+#
+# develop and master are never deleted. Fork PRs are skipped.
+# A merge made with GITHUB_TOKEN (auto-merge-develop.yml) does not start this workflow, so
+# that workflow deletes the branch itself after merging.
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+permissions:
+  contents: write
+  pull-requests: read # list open PRs that still use the branch
+
+jobs:
+  delete:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref != 'develop' &&
+      github.event.pull_request.head.ref != 'master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Delete the head branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          # Keep the branch if another open PR still uses it as its head or base.
+          owner="${REPO%%/*}"
+          open=$(gh api "repos/$REPO/pulls?state=open&head=$owner:$BRANCH&per_page=10" --jq length)
+          based=$(gh api "repos/$REPO/pulls?state=open&base=$BRANCH&per_page=10" --jq length)
+          if [ "$open" != "0" ] || [ "$based" != "0" ]; then
+            echo "$BRANCH is still used by an open PR, keeping it."; exit 0
+          fi
+          enc=$(jq -rn --arg b "$BRANCH" '$b|@uri')
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$enc" && echo "Deleted $BRANCH." \
+            || echo "Could not delete $BRANCH (already deleted?)."
