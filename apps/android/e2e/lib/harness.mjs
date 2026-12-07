@@ -2,7 +2,7 @@
 // screenshot on failure (e2e/output/) and sets the exit code.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PKG, screencap, shell } from "./adb.mjs";
+import { dismissErrorDialogs, errorDialogs, PKG, screencap, shell } from "./adb.mjs";
 
 export const OUTPUT = join(import.meta.dirname, "..", "output");
 const tests = [];
@@ -21,6 +21,8 @@ export async function run({ only, retries = process.env.CI ? 1 : 0 } = {}) {
   for (const t of tests) {
     if (only && !t.name.includes(only)) continue;
     for (let attempt = 0; ; attempt++) {
+      // A "System UI isn't responding" dialog over the app fails every test (run 47651938146).
+      dismissErrorDialogs();
       const start = Date.now();
       clearLog();
       try {
@@ -69,6 +71,8 @@ function printDeviceState() {
       .slice(0, 6)
       .join("\n");
     console.log(`       device: pid ${shell(`pidof ${PKG}`) || "(none)"}`);
+    const dialogs = errorDialogs();
+    if (dialogs.length) console.log(`       system dialog on screen: ${dialogs.join(", ")}`);
     if (resumed) console.log(indent(resumed));
     const log = shell("logcat -d -v time -t 2000")
       .split("\n")
