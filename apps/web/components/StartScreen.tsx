@@ -33,11 +33,9 @@ export function StartScreen() {
       <button type="button" className="mt-2 h-12 rounded-full bg-active px-7 text-17 font-semibold text-on-active disabled:opacity-60" onClick={locate} disabled={busy}>
         {busy ? "위치 찾는 중…" : "내 위치로 찾기"}
       </button>
-      {message && (
-        <p className="text-14 text-muted" role="status">
-          {message}
-        </p>
-      )}
+      <p className="text-14 text-muted" role="status">
+        {busy ? "내 위치를 찾는 중이에요…" : message ?? ""}
+      </p>
       <ul className="mt-3 grid w-full grid-cols-3 gap-2.5 [&>li:first-child]:col-span-full">
         {DISTRICTS.map((d) => (
           <li key={d.slug}>
