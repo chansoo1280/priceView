@@ -95,7 +95,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     await button.click();
 
     await expect(button).toBeDisabled();
-    await expect(button).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator('.spinner')).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("내 위치를 찾는 중이에요…");
 
     await expect(page).toHaveURL("/mapo");
@@ -124,7 +124,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     await button.click();
 
     await expect(button).toBeDisabled();
-    await expect(button).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator('.spinner')).toBeVisible();
 
     await expect(page).toHaveURL("/mapo");
   });
