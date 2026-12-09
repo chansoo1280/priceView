@@ -126,6 +126,7 @@ export function useLocateDistrict(onFound: (slug: string) => void) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const locate = async () => {
+    if (busy) return;
     setBusy(true);
     setMessage(null);
     const result = await locateDistrict();
