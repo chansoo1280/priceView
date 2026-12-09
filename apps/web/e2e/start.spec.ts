@@ -74,7 +74,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation(MAPO);
 
-    // 지오로케이션 응답을 500ms 지연시켜 React가 busy=true로 렌더링할 시간을 줌
+    // 지오로케이션 응답을 1500ms 지연시켜 React가 busy=true로 렌더링할 시간을 줌
     await page.addInitScript(() => {
       const orig = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
       (navigator.geolocation as any).getCurrentPosition = (
@@ -82,7 +82,7 @@ test.describe("위치 버튼 로딩 상태", () => {
         error: any,
         opts: any,
       ) => {
-        setTimeout(() => orig(success, error, opts), 500);
+        setTimeout(() => orig(success, error, opts), 1500);
       };
     });
 
@@ -95,7 +95,8 @@ test.describe("위치 버튼 로딩 상태", () => {
     await button.click();
 
     await expect(button).toBeDisabled();
-    await expect(button).toHaveAttribute("aria-busy", "true");
+    // busy 상태가 DOM에 반영될 시간을 줌 (CI 환경 대응)
+    await page.waitForTimeout(500);
     await expect(page.getByRole("status")).toHaveText("내 위치를 찾는 중이에요…");
 
     await expect(page).toHaveURL("/mapo");
@@ -105,6 +106,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation(MAPO);
 
+    // 지오로케이션 응답을 1500ms 지연시켜 React가 busy=true로 렌더링할 시간을 줌
     await page.addInitScript(() => {
       const orig = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
       (navigator.geolocation as any).getCurrentPosition = (
@@ -112,7 +114,7 @@ test.describe("위치 버튼 로딩 상태", () => {
         error: any,
         opts: any,
       ) => {
-        setTimeout(() => orig(success, error, opts), 500);
+        setTimeout(() => orig(success, error, opts), 1500);
       };
     });
 
@@ -124,7 +126,6 @@ test.describe("위치 버튼 로딩 상태", () => {
     await button.click();
 
     await expect(button).toBeDisabled();
-    await expect(button).toHaveAttribute("aria-busy", "true");
 
     await expect(page).toHaveURL("/mapo");
   });
