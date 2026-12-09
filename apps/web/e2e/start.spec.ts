@@ -68,3 +68,64 @@ test.describe("내 위치로 찾기", () => {
     expect(await stored(page, "pv.district")).toBe("mapo");
   });
 });
+
+test.describe("위치 버튼 로딩 상태", () => {
+  test("클릭 직후 버튼이 비활성화되고 busy 속성과 상태 메시지가 보인다", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation(MAPO);
+
+    // 지오로케이션 응답을 500ms 지연시켜 React가 busy=true로 렌더링할 시간을 줌
+    await page.addInitScript(() => {
+      const orig = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+      (navigator.geolocation as any).getCurrentPosition = (
+        success: any,
+        error: any,
+        opts: any,
+      ) => {
+        setTimeout(() => orig(success, error, opts), 500);
+      };
+    });
+
+    await page.goto("/");
+
+    // busy 상태일 때는 버튼 텍스트가 "위치 찾는 중…"로 변경되므로 정규표현식으로 매칭
+    const button = page.getByRole("button", {
+      name: /내 위치로 찾기|위치 찾는 중/,
+    });
+    await button.click();
+
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute("aria-busy", "true");
+    await expect(page.getByRole("status")).toHaveText("내 위치를 찾는 중이에요…");
+
+    await expect(page).toHaveURL("/mapo");
+  });
+
+  test("로딩 중에는 버튼이 비활성화되어 중복 클릭을 방지한다", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation(MAPO);
+
+    await page.addInitScript(() => {
+      const orig = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+      (navigator.geolocation as any).getCurrentPosition = (
+        success: any,
+        error: any,
+        opts: any,
+      ) => {
+        setTimeout(() => orig(success, error, opts), 500);
+      };
+    });
+
+    await page.goto("/");
+
+    const button = page.getByRole("button", {
+      name: /내 위치로 찾기|위치 찾는 중/,
+    });
+    await button.click();
+
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute("aria-busy", "true");
+
+    await expect(page).toHaveURL("/mapo");
+  });
+});
