@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { useFavorites } from "@/lib/storage";
 import { GroupIcon } from "./GroupIcon";
@@ -10,24 +10,46 @@ export type BrowserCategory = { key: string; name: string; groups: BrowserGroup[
 
 const FAVORITES = "favorites";
 
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 /**
  * Category tabs + group icon grid (legacy SlideTab + IconList). Panels sit side by side
  * and swipe with CSS scroll-snap instead of Swiper.
+ *
+ * Smoothness (docs/home-responsiveness-review.md 1):
+ * - A tab tap's smooth scroll does not select the panels it passes over (`target`).
+ * - `onScroll` runs at most once a frame.
+ * - Panels are memoized, so a tab change does not re-render every tile.
+ * - The selected tab is centered by scrolling only the tab strip, after taps and swipes alike.
  */
 export function CategoryBrowser({ gu, categories }: { gu: string; categories: BrowserCategory[] }) {
   const [favorites] = useFavorites();
-  const all = categories.flatMap((c) => c.groups);
-  const favGroups = favorites.map((slug) => all.find((g) => g.slug === slug)).filter((g) => !!g);
-  const panels = [{ key: FAVORITES, name: "즐겨찾기", groups: favGroups }, ...categories];
+  const favKey = favorites.join(",");
+  const panels = useMemo(() => {
+    const all = categories.flatMap((c) => c.groups);
+    const favGroups = favKey
+      .split(",")
+      .map((slug) => all.find((g) => g.slug === slug))
+      .filter((g) => !!g);
+    return [{ key: FAVORITES, name: "즐겨찾기", groups: favGroups }, ...categories];
+  }, [favKey, categories]);
 
   const [active, setActive] = useState(categories[0]?.key ?? FAVORITES);
   const track = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  // Panel index a tab tap is scrolling to. While set, passing panels don't take the selection.
+  const target = useRef<number | null>(null);
+  const frame = useRef(0);
 
   const show = (key: string) => {
-    setActive(key);
+    const el = track.current;
     const index = panels.findIndex((p) => p.key === key);
-    track.current?.scrollTo({ left: index * track.current.clientWidth, behavior: "smooth" });
+    setActive(key);
+    if (!el || index < 0) return;
+    target.current = index;
+    el.scrollTo({ left: index * el.clientWidth, behavior: scrollBehavior() });
   };
 
   // Start on the first real category, not on favorites.
@@ -36,16 +58,47 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     if (el) el.scrollLeft = el.clientWidth;
   }, []);
 
-  // Keep the tab in step with swipes.
-  const onScroll = () => {
+  const sync = () => {
     const el = track.current;
-    if (!el) return;
-    const key = panels[Math.round(el.scrollLeft / el.clientWidth)]?.key;
-    if (key && key !== active) setActive(key);
+    if (!el || !el.clientWidth) return;
+    const index = Math.round(el.scrollLeft / el.clientWidth);
+    if (target.current !== null) {
+      // WebViews without `scrollend`: let go once the tapped panel is reached.
+      if (index !== target.current || Math.abs(el.scrollLeft - index * el.clientWidth) > 2) return;
+      target.current = null;
+    }
+    const key = panels[index]?.key;
+    if (key) setActive(key);
   };
 
+  const onScroll = () => {
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      sync();
+    });
+  };
+  const onScrollEnd = () => {
+    target.current = null;
+    sync();
+  };
+  // A finger or wheel during a tap's scroll takes over from it.
+  const release = () => {
+    target.current = null;
+  };
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  // Center the selected tab by scrolling only the tab strip (scrollIntoView could move the page).
   useEffect(() => {
-    tabs.current?.querySelector(`[data-key="${active}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    const strip = tabs.current;
+    const tab = strip?.querySelector<HTMLElement>(`[data-key="${active}"]`);
+    if (!strip || !tab) return;
+    const offset = tab.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollTo({
+      left: strip.scrollLeft + offset - (strip.clientWidth - tab.offsetWidth) / 2,
+      behavior: scrollBehavior(),
+    });
   }, [active]);
 
   return (
@@ -72,27 +125,40 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
           </button>
         ))}
       </div>
-      <div className="flex scrollbar-none snap-x snap-mandatory overflow-x-auto" ref={track} onScroll={onScroll}>
+      <div
+        className="flex scrollbar-none snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        ref={track}
+        onScroll={onScroll}
+        onScrollEnd={onScrollEnd}
+        onTouchStart={release}
+        onWheel={release}
+      >
         {panels.map((p) => (
-          <ul
-            key={p.key}
-            className="grid shrink-0 basis-full snap-start grid-cols-2 content-start gap-x-2.5 gap-y-3.5 px-5 pt-5 pb-10"
-            aria-label={p.name}
-          >
-            {p.groups.length === 0 && p.key === FAVORITES && (
-              <li className="col-span-full py-10 text-center text-muted">품목 화면에서 ☆를 누르면 여기에 모여요.</li>
-            )}
-            {p.groups.map((g) => (
-              <li key={g.slug}>
-                <Link href={`/${gu}/${g.slug}`} className="flex h-full min-h-35 flex-col items-center justify-center gap-2.5 rounded-card bg-tile px-2.5 py-5 text-center shadow-raised-strong">
-                  <GroupIcon icon={g.icon} />
-                  <span className="text-18 font-semibold">{g.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Panel key={p.key} gu={gu} panel={p} />
         ))}
       </div>
     </section>
   );
 }
+
+/** One swipe page of group tiles. Memoized so a tab change does not re-render every tile. */
+const Panel = memo(function Panel({ gu, panel }: { gu: string; panel: BrowserCategory }) {
+  return (
+    <ul
+      className="grid shrink-0 basis-full snap-start grid-cols-2 content-start gap-x-2.5 gap-y-3.5 px-5 pt-5 pb-10"
+      aria-label={panel.name}
+    >
+      {panel.groups.length === 0 && panel.key === FAVORITES && (
+        <li className="col-span-full py-10 text-center text-muted">품목 화면에서 ☆를 누르면 여기에 모여요.</li>
+      )}
+      {panel.groups.map((g) => (
+        <li key={g.slug}>
+          <Link href={`/${gu}/${g.slug}`} className="flex h-full min-h-35 flex-col items-center justify-center gap-2.5 rounded-card bg-tile px-2.5 py-5 text-center shadow-raised-strong">
+            <GroupIcon icon={g.icon} />
+            <span className="text-18 font-semibold">{g.name}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+});
