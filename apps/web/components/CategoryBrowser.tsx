@@ -73,13 +73,13 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
       if (!el) return;
       isScrolling.current = true;
       el.scrollTo({ left: index * el.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
-      // 탭 줄 가운데 정렬: 트랙 기준, 페이지 세로 스크롤 유발 안 함 (scrollIntoView 미사용)
+      // 탭 줄 가운데 정렬: 탭 컨테이너를 스크롤 (패널 트랙과는 별도 요소)
       const tab = tabs.current?.querySelector(`[data-key="${key}"]`) as HTMLElement | null;
-      if (tab) {
+      if (tab && tabs.current) {
         const tabLeft = tab.offsetLeft;
         const tabWidth = tab.offsetWidth;
-        const trackWidth = el.clientWidth;
-        el.scrollTo({ left: tabLeft - trackWidth / 2 + tabWidth / 2, behavior: reduceMotion ? "auto" : "smooth" });
+        const tabTrackWidth = tabs.current.clientWidth;
+        tabs.current.scrollTo({ left: tabLeft - tabTrackWidth / 2 + tabWidth / 2, behavior: reduceMotion ? "auto" : "smooth" });
       }
       // 목표 위치 도달 시 isScrolling 해제 (구형 WebView는 목표 도달 여부로 폴백)
       const checkScrollEnd = () => {
