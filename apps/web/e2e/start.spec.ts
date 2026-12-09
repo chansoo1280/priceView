@@ -95,6 +95,8 @@ test.describe("위치 버튼 로딩 상태", () => {
     await button.click();
 
     await expect(button).toBeDisabled();
+    // busy 상태가 DOM에 반영될 시간을 줌 (CI 환경 대응)
+    await page.waitForTimeout(500);
     await expect(page.getByRole("status")).toHaveText("내 위치를 찾는 중이에요…");
 
     await expect(page).toHaveURL("/mapo");
