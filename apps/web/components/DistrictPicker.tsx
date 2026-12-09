@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DISTRICTS, districtBySlug } from "@/lib/districts";
 import { useLocateDistrict } from "@/lib/location";
@@ -17,7 +17,6 @@ type Props = {
 /** District select + 내 위치 button (legacy Select + location button). */
 export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [confirmMsg, setConfirmMsg] = useState<string | null>(null);
   const clearMessageRef = useRef<() => void>(() => {});
 
@@ -32,11 +31,9 @@ export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
         return;
       }
       setConfirmMsg(null);
-      startTransition(() => {
-        router.push(`/${slug}${suffix}`);
-      });
+      router.push(`/${slug}${suffix}`);
     },
-    [current, suffix, saveAsHome, router, startTransition],
+    [current, suffix, saveAsHome, router],
   );
 
   const { busy, message, locate, clearMessage } = useLocateDistrict(go);

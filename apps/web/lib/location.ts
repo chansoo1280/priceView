@@ -4,7 +4,7 @@
  * compared with simplified district boundaries in /geo/seoul-districts.json, loaded only
  * when the location button is pressed.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { districtByName, type District } from "./districts";
 import { nativePlugin } from "./native";
 
@@ -125,12 +125,22 @@ export async function locateDistrict(): Promise<LocateResult> {
 export function useLocateDistrict(onFound: (slug: string) => void) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const busyStart = useRef<number | null>(null);
+  const MIN_BUSY_MS = 300; // 캐시된 위치로 즉시 끝난 경우 스피너 번쩍임 방지
+
   const locate = async () => {
     if (busy) return;
     setBusy(true);
+    busyStart.current = Date.now();
     setMessage(null);
     const result = await locateDistrict();
+    const elapsed = Date.now() - (busyStart.current ?? 0);
+    const remaining = Math.max(0, MIN_BUSY_MS - elapsed);
+    if (remaining > 0) {
+      await new Promise((resolve) => setTimeout(resolve, remaining));
+    }
     setBusy(false);
+    busyStart.current = null;
     if (result.ok) onFound(result.district.slug);
     else setMessage(locateMessage(result.reason));
   };
