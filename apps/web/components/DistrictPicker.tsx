@@ -26,7 +26,7 @@ export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
       if (saveAsHome) writeStored(KEYS.district, slug);
       if (slug === current) {
         const d = districtBySlug(current);
-        setConfirmMsg(`지금 보고 있는 ${d?.name ?? current}구가 내 위치예요.`);
+        setConfirmMsg(`지금 보고 있는 ${d?.name ?? current}가 내 위치예요.`);
         setTimeout(() => setConfirmMsg(null), 3000);
         return;
       }

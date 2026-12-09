@@ -1,6 +1,6 @@
 # 구현 계획: 홈 화면 UX 개선 (home-ux)
 
-기반 스펙: `.hermes/specs/home-ux/specification.md`
+기반 스펙: `docs/home-ux-specification.md`
 기존 리뷰: `docs/home-responsiveness-review.md`
 
 ## Goal
@@ -47,7 +47,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `.hermes/plans/2026-12-09_home-ux-implementation.md` | 이 계획 문서 |
+| `docs/home-ux-implementation-plan.md` | 이 계획 문서 |
 
 ## Tasks
 
