@@ -74,7 +74,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation(MAPO);
 
-    // 지오로케이션 응답을 500ms 지연시켜 React가 busy=true로 렌더링할 시간을 줌
+    // 지오로케이션 응답을 1500ms 지연시켜 React가 busy=true로 렌더링할 시간을 줌
     await page.addInitScript(() => {
       const orig = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
       (navigator.geolocation as any).getCurrentPosition = (
@@ -82,7 +82,7 @@ test.describe("위치 버튼 로딩 상태", () => {
         error: any,
         opts: any,
       ) => {
-        setTimeout(() => orig(success, error, opts), 500);
+        setTimeout(() => orig(success, error, opts), 1500);
       };
     });
 
@@ -105,6 +105,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation(MAPO);
 
+    // 지오로케이션 응답을 1500ms 지연시켜 React가 busy=true로 렌더링할 시간을 줌
     await page.addInitScript(() => {
       const orig = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
       (navigator.geolocation as any).getCurrentPosition = (
@@ -112,7 +113,7 @@ test.describe("위치 버튼 로딩 상태", () => {
         error: any,
         opts: any,
       ) => {
-        setTimeout(() => orig(success, error, opts), 500);
+        setTimeout(() => orig(success, error, opts), 1500);
       };
     });
 
