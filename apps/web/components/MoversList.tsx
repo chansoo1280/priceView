@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { formatWon } from "@/lib/format";
-import type { Mover } from "@/lib/types";
+import { formatWon } from "@/shared/lib/format";
+import type { Mover } from "@/entities/price";
 
 /** 지금 싼 / 지금 비싼 품목 3개 each, by % vs the usual price (feature-proposals 3-5). */
 export function MoversList({ gu, title, movers }: { gu: string; title: string; movers: Mover[] }) {

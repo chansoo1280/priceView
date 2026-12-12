@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { cx } from "@/lib/cx";
-import { formatWon } from "@/lib/format";
+import { cx } from "@/shared/lib/cx";
+import { formatWon } from "@/shared/lib/format";
 import type { DistrictRow } from "@/entities/price";
-import { KEYS, useMarketType, useStored } from "@/lib/storage";
+import { KEYS, useMarketType, useStored } from "@/shared/lib/storage";
 import { Change } from "./Change";
 import { MarketTypeTabs } from "./MarketTypeTabs";
 

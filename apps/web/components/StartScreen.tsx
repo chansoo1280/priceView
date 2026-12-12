@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DISTRICTS } from "@/lib/districts";
-import { useLocateDistrict } from "@/lib/location";
-import { KEYS, readStored, writeStored } from "@/lib/storage";
+import { DISTRICTS } from "@/shared/lib/districts";
+import { useLocateDistrict } from "@/shared/lib/location";
+import { KEYS, readStored, writeStored } from "@/shared/lib/storage";
 
 export function StartScreen() {
   const router = useRouter();

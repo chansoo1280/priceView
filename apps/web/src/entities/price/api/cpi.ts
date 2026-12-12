@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { addMonths, kstMonthStart } from "@priceview/shared/dates";
 import { cpiChange } from "../model/compute";
-import { CPI_MAX_AGE_MONTHS } from "@/lib/rules";
+import { CPI_MAX_AGE_MONTHS } from "@/shared/lib/rules";
 import type { CpiChange } from "../types";
 import { rows } from "./db";
 

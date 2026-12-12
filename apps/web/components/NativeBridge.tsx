@@ -1,9 +1,9 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { DISTRICTS } from "@/lib/districts";
-import { isNativeApp, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/lib/native";
-import { KEYS, readStored, writeStored } from "@/lib/storage";
+import { DISTRICTS } from "@/shared/lib/districts";
+import { isNativeApp, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/shared/lib/native";
+import { KEYS, readStored, writeStored } from "@/shared/lib/storage";
 
 /** How long the "press again" window stays open (android-e2e-plan 1-4). */
 const EXIT_WINDOW_MS = 2000;

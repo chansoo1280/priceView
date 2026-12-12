@@ -1,6 +1,6 @@
 "use client";
-import { useFavorites } from "@/lib/storage";
-import { IconButton } from "./IconButton";
+import { useFavorites } from "@/shared/lib/storage";
+import { IconButton } from "@/shared/ui/icon-button";
 
 export function FavoriteButton({ slug }: { slug: string }) {
   const [favorites, toggle] = useFavorites();

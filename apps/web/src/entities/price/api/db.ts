@@ -10,7 +10,7 @@ export async function rows<T>(query: SQL): Promise<T[]> {
   return result.rows as T[];
 }
 
-/** A day count from lib/rules as an SQL literal (`date - $1` with a bound parameter is ambiguous). */
+/** A day count from shared/lib/rules as an SQL literal (`date - $1` with a bound parameter is ambiguous). */
 export function days(n: number): SQL {
   return sql.raw(String(Math.trunc(n)));
 }

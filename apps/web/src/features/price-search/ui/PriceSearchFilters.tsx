@@ -3,8 +3,8 @@
 
 "use client";
 
-import { cx } from "@/lib/cx";
-import { MARKET_TYPES, type MarketKey } from "@/lib/districts";
+import { cx } from "@/shared/lib/cx";
+import { MARKET_TYPES, type MarketKey } from "@/shared/lib/districts";
 import type { PriceSearchFiltersState } from "../types";
 
 interface PriceSearchFiltersProps {

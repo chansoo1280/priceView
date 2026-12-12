@@ -1,5 +1,5 @@
-import { formatPct, monthLabel } from "@/lib/format";
-import type { CpiChange } from "@/lib/types";
+import { formatPct, monthLabel } from "@/shared/lib/format";
+import type { CpiChange } from "@/entities/price";
 
 /** One line: Seoul consumer prices vs the same month last year (KOSIS, credited on the settings screen). Hidden without data. */
 export function CpiLine({ cpi }: { cpi: CpiChange | null }) {

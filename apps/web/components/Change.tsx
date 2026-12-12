@@ -1,5 +1,5 @@
-import { formatChange, formatPct, trend } from "@/lib/format";
-import type { Stat } from "@/lib/types";
+import { formatChange, formatPct, trend } from "@/shared/lib/format";
+import type { Stat } from "@/entities/price";
 
 const TONE = { up: "text-up", down: "text-down", flat: "text-muted" } as const;
 

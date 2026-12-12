@@ -1,6 +1,6 @@
 "use client";
-import { cx } from "@/lib/cx";
-import { MARKET_TYPES, type MarketKey } from "@/lib/districts";
+import { cx } from "@/shared/lib/cx";
+import { MARKET_TYPES, type MarketKey } from "@/shared/lib/districts";
 
 /** 전체 / 전통시장 / 대형마트 tabs (legacy Molecules/Tab). The choice is kept by `useMarketType` in lib/storage. */
 export function MarketTypeTabs({ value, onChange }: { value: MarketKey; onChange: (key: MarketKey) => void }) {

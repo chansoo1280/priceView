@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { cx } from "@/lib/cx";
-import { useFavorites } from "@/lib/storage";
+import { cx } from "@/shared/lib/cx";
+import { useFavorites } from "@/shared/lib/storage";
 import { GroupIcon } from "./GroupIcon";
 
 export type BrowserGroup = { slug: string; name: string; icon: string };

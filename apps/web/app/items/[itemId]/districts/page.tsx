@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/BackButton";
 import { DistrictPriceList } from "@/components/DistrictPriceList";
 import { Header } from "@/components/Header";
-import { basisText } from "@/lib/format";
+import { basisText } from "@/shared/lib/format";
 import { getBasis, getItemByDistricts } from "@/entities/price";
 
 type Params = { itemId: string };
