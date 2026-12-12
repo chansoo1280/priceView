@@ -1,7 +1,6 @@
 import type { PoolDb } from "@priceview/db";
 import { addMonths } from "@priceview/shared/dates";
 import { sql, type SQL } from "drizzle-orm";
-import { markStage, endStage, addCounter, createTelemetryContext } from "./telemetry.ts";
 
 /**
  * A price is an outlier when it is more than OUTLIER_RATIO times above or below the
@@ -16,9 +15,6 @@ export const WEEKLY_FROM = "2025-01-01";
 
 /** Months are YYYY-MM, inclusive. */
 export async function flagOutliers(db: PoolDb, fromMonth: string, toMonth: string) {
-  const telemetryCtx = createTelemetryContext();
-  telemetryCtx.markStage("aggregate", { operation: "flagOutliers", fromMonth, toMonth });
-
   const from = `${fromMonth}-01`;
   const to = sql`(${`${toMonth}-01`}::date + interval '1 month')`;
   const res = await db.execute(sql`
@@ -43,13 +39,7 @@ export async function flagOutliers(db: PoolDb, fromMonth: string, toMonth: strin
       and p.survey_date >= ${from}::date and p.survey_date < ${to}
     returning p.flag
   `);
-  const outliersFlagged = res.rows.filter((r) => r.flag === "outlier").length;
-  addCounter("outliers_flagged", outliersFlagged);
-  addCounter("months_recomputed", 0); // flagOutliers doesn't recompute months
-  addCounter("weekly_rows", 0);
-  addCounter("monthly_rows", 0);
-  endStage();
-  return outliersFlagged;
+  return res.rows.filter((r) => r.flag === "outlier").length;
 }
 
 /**
@@ -75,31 +65,15 @@ export function retentionStart(todayKst: string, months = RETENTION_MONTHS): str
 
 /** Delete weekly aggregates whose week starts before `weeklyFrom` and monthly ones before `monthlyFrom`. */
 export async function pruneAggregates(db: PoolDb, weeklyFrom: string, monthlyFrom: string) {
-  const telemetryCtx = createTelemetryContext();
-  telemetryCtx.markStage("prune", { operation: "pruneAggregates" });
-
   const weekly = await db.execute(sql`delete from agg_weekly_prices where week < ${weeklyFrom}::date`);
   const monthly = await db.execute(sql`delete from agg_monthly_prices where month < ${monthlyFrom}::date`);
-
-  addCounter("weekly_deleted", weekly.rowCount ?? 0);
-  addCounter("monthly_deleted", monthly.rowCount ?? 0);
-  addCounter("raw_deleted", 0);
-  endStage();
   return { weekly: weekly.rowCount ?? 0, monthly: monthly.rowCount ?? 0 };
 }
 
 /** Delete raw prices older than the retention start. Aggregates are not touched. */
 export async function pruneRawPrices(db: PoolDb, retainFrom: string) {
-  const telemetryCtx = createTelemetryContext();
-  telemetryCtx.markStage("prune", { operation: "pruneRawPrices" });
-
   const res = await db.execute(sql`delete from prices where survey_date < ${retainFrom}::date`);
-  const deleted = res.rowCount ?? 0;
-  addCounter("raw_deleted", deleted);
-  addCounter("weekly_deleted", 0);
-  addCounter("monthly_deleted", 0);
-  endStage();
-  return deleted;
+  return res.rowCount ?? 0;
 }
 
 /**
@@ -109,9 +83,6 @@ export async function pruneRawPrices(db: PoolDb, retainFrom: string) {
  * skipped once the older half has been pruned.
  */
 export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth: string, retainFrom: string) {
-  const telemetryCtx = createTelemetryContext();
-  telemetryCtx.markStage("aggregate", { operation: "recomputeAggregates", fromMonth, toMonth });
-
   const from = `${fromMonth}-01`;
   const to = sql`(${`${toMonth}-01`}::date + interval '1 month')`;
   // Whole weeks only: widen to the Monday on/before the start and the Sunday on/after the end.
@@ -119,7 +90,7 @@ export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth
   const weekTo = sql`(date_trunc('week', ${to} - interval '1 day') + interval '7 days')::date`;
 
   // Base set: unflagged prices of visible items, with each market's district and type.
-  const base = (start: any, end: any) => sql`
+  const base = (start: SQL, end: SQL) => sql`
     select p.item_id, p.survey_date, p.price, m.district_id, m.market_type_id
     from prices p
     join markets m on m.id = p.market_id
@@ -168,14 +139,4 @@ export async function recomputeAggregates(db: PoolDb, fromMonth: string, toMonth
       where week in (${weekTargets})
       group by ${sets("week")}`);
   });
-
-  // Count monthly rows
-  const monthlyCount = (await db.execute(sql`select count(*) as c from agg_monthly_prices where month >= ${from}::date and month < ${to}`)).rows[0]?.c ?? 0;
-  const weeklyCount = (await db.execute(sql`select count(*) as c from agg_weekly_prices where week >= ${weekFrom}::date and week < ${weekTo}`)).rows[0]?.c ?? 0;
-
-  addCounter("months_recomputed", 1);
-  addCounter("outliers_flagged", 0);
-  addCounter("monthly_rows", Number(monthlyCount));
-  addCounter("weekly_rows", Number(weeklyCount));
-  endStage();
 }

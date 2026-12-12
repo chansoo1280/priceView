@@ -4,7 +4,7 @@ import type { Resolver } from "./load/resolve.ts";
 import { finishRun, saveRejected, startRun, upsertPrices, type ImportKind, type ResolvedRow } from "./load/store.ts";
 import { normNo, normText } from "./clean/normalize.ts";
 import type { RawRow } from "./sources/fields.ts";
-import { markStage, endStage, addCounter, incrementCounter, getAllTelemetry, resetTelemetry, createTelemetryContext } from "./telemetry.ts";
+import { createTelemetryContext } from "./telemetry.ts";
 import { validatePhase1, type Phase1Result } from "./validate.ts";
 
 /**
@@ -145,8 +145,7 @@ export async function storeBatch(
     }
     // Two source keys can resolve to the same canonical (market, item, date): keep the last.
     const unique = new Map(resolved.map((r) => [`${r.marketId}|${r.itemId}|${r.row.surveyDate}`, r]));
-    const storeTelemetry = await upsertPrices(db, runId, source, [...unique.values()]);
-    const upserted = storeTelemetry.inserted;
+    const upserted = await upsertPrices(db, runId, source, [...unique.values()]);
     await saveRejected(db, runId, batch.rejected);
     await finishRun(db, runId, {
       rowsRead: batch.report.rowsRead,
@@ -155,6 +154,7 @@ export async function storeBatch(
       rowsRejected: batch.rejected.length,
     });
     batch.report.upserted = upserted;
+    return runId;
   } catch (err) {
     await finishRun(db, runId, {
       rowsRead: batch.report.rowsRead,
