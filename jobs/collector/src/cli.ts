@@ -8,11 +8,16 @@
  *   pnpm collect report                                   # read-only load summary (outliers, review lists)
  *   pnpm collect prune                                    # delete raw prices and aggregates past their retention
  *   pnpm collect cpi                                      # only refresh the Seoul CPI from KOSIS
- *   pnpm collect validate                                 # validate collection quality (manual re-validation)
+ *   pnpm collect validate [--run-id N] [--json]           # re-check the latest (or a given) weekly collection
  *
  * Raw prices are kept for 15 months (RETENTION_MONTHS), weekly aggregates for 18 and
  * monthly aggregates for 36 (aggregate.ts). Every data command rebuilds aggregates first
  * and prunes afterwards.
+ *
+ * API collections are validated after storing (validate.ts, docs/specs/collector-observability):
+ * a requested district with no rows or a total far below the usual count stops the collection
+ * before aggregation (the run fails and the site is not revalidated); every other check only
+ * warns and the runs end as completed_with_warnings.
  *
  * Add --dry-run to any data command: fetch/read, clean and print a report, write nothing.
  * `weekly` also refreshes the Seoul consumer price index from KOSIS (home screen line); that
@@ -25,8 +30,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { config } from "dotenv";
-import { createPoolDb, type PoolDb } from "@priceview/db";
-import { sql } from "drizzle-orm";
+import { createPoolDb, importRuns, type PoolDb } from "@priceview/db";
+import { eq, sql } from "drizzle-orm";
 import { assignItemGroups } from "@priceview/db/seed";
 import {
   flagOutliers,
@@ -42,22 +47,20 @@ import { cleanBatch, monthSpan, storeBatch, type Report } from "./pipeline.ts";
 import { addDays, kstToday, monthRange } from "@priceview/shared/dates";
 import { fetchMonths, SEOUL_DISTRICTS } from "./sources/api.ts";
 import { fetchSeoulCpi } from "./sources/kosis.ts";
-import { upsertCpi } from "./load/store.ts";
+import { finishCollection, upsertCpi, type CollectionStatus } from "./load/store.ts";
 import { readCsv } from "./sources/csv.ts";
-import { printItemMonth, printLoadReport, printTrendReport } from "./report.ts";
+import { printItemMonth, printLoadReport } from "./report.ts";
+import { getApiFetchTelemetry } from "./telemetry.ts";
 import {
-  finishRun,
-  type FinishRunResult,
-} from "./load/store.ts";
-import { validatePhase1, validatePhase2, validatePhase3, type Phase1Result, type Phase2Result, type Phase3Result } from "./validate.ts";
-import {
-  createTelemetryContext,
-  getAllTelemetry,
-  resetTelemetry,
-  incrementApiFetchCounter,
-  getApiFetchTelemetry,
-  type FullTelemetry,
-} from "./telemetry.ts";
+  evaluatePhase2,
+  latestSurveyDate,
+  loadHistory,
+  summarize,
+  validatePhase3,
+  type CollectionSummary,
+  type Phase2Result,
+  type Phase3Result,
+} from "./validate.ts";
 
 const rootEnv = resolve(import.meta.dirname, "../../../.env");
 if (existsSync(rootEnv)) config({ path: rootEnv, quiet: true });
@@ -70,29 +73,12 @@ const { positionals, values } = parseArgs({
     district: { type: "string", multiple: true },
     "dry-run": { type: "boolean", default: false },
     weeks: { type: "string", default: "4" },
-    // Validation config
-    "validate-district-drop-pct": { type: "string" },
-    "validate-stale-days": { type: "string" },
-    "validate-reject-ratio-pct": { type: "string" },
-    "validate-history-runs": { type: "string" },
-    "validate-min-history": { type: "string" },
-    // Validate command options
     "run-id": { type: "string" },
-    "validate-phase": { type: "string" },
     json: { type: "boolean", default: false },
-    // Report command options
-    trend: { type: "boolean", default: false },
   },
 });
 const [command, ...args] = positionals;
 const dryRun = values["dry-run"];
-
-// Validation thresholds from env or defaults
-const VALIDATE_DISTRICT_DROP_PCT = Number(values["validate-district-drop-pct"] ?? process.env.VALIDATE_DISTRICT_DROP_PCT ?? 50);
-const VALIDATE_STALE_DAYS = Number(values["validate-stale-days"] ?? process.env.VALIDATE_STALE_DAYS ?? 14);
-const VALIDATE_REJECT_RATIO_PCT = Number(values["validate-reject-ratio-pct"] ?? process.env.VALIDATE_REJECT_RATIO_PCT ?? 5);
-const VALIDATE_HISTORY_RUNS = Number(values["validate-history-runs"] ?? process.env.VALIDATE_HISTORY_RUNS ?? 12);
-const VALIDATE_MIN_HISTORY = Number(values["validate-min-history"] ?? process.env.VALIDATE_MIN_HISTORY ?? 3);
 
 function env(name: string): string {
   const v = process.env[name];
@@ -100,21 +86,16 @@ function env(name: string): string {
   return v;
 }
 
-function printReport(r: { rejectedSamples?: Record<string, any[]>; phase1?: any; [key: string]: any }) {
+function printReport(r: Report) {
   const { rejectedSamples, phase1, ...rest } = r;
   console.log(JSON.stringify(rest));
-  for (const [reason, rows] of Object.entries(rejectedSamples ?? {})) {
-    for (const row of (rows as any[]) ?? []) console.log(`  rejected ${reason}: ${JSON.stringify(row)}`);
+  for (const [reason, rows] of Object.entries(rejectedSamples)) {
+    for (const row of rows ?? []) console.log(`  rejected ${reason}: ${JSON.stringify(row)}`);
   }
-  if (phase1) {
-    console.log(`  phase1: checks_run=${phase1.checksRun} passed=${phase1.checksPassed} failed=${phase1.checksFailed}`);
-    for (const f of phase1.failures) {
-      console.log(`  phase1 failure: ${f.check} reason=${f.reason} count=${f.count}`);
-    }
-  }
+  for (const f of phase1?.failures ?? []) console.log(`  pre-store check ${f.check}: ${f.count} row(s)`);
 }
 
-async function withDb<T>(fn: (db: PoolDb | null, resolver: any | null) => Promise<T>): Promise<T> {
+async function withDb<T>(fn: (db: PoolDb | null, resolver: Resolver | null) => Promise<T>): Promise<T> {
   if (dryRun) return fn(null, null);
   const { db, close } = createPoolDb(env("DATABASE_URL"));
   try {
@@ -136,122 +117,124 @@ async function prune(db: PoolDb, retainFrom = retentionStart(kstToday())) {
   );
 }
 
-async function finish(
-  db: PoolDb | null,
-  reports: Report[],
-  span = monthSpan(reports),
-  telemetryCtx: ReturnType<typeof createTelemetryContext>,
-  resolverTelemetry: any
-) {
-  if (!db || !span) return;
+async function finish(db: PoolDb | null, reports: Report[], span = monthSpan(reports)): Promise<Phase3Result | null> {
+  if (!db || !span) return null;
   const retainFrom = retentionStart(kstToday());
   // New items that match a 품목군 pattern get their group; the rest show under "기타" and
   // are listed by `pnpm collect report`.
   const grouped = await assignItemGroups(db, { onlyUngrouped: true });
   if (grouped) console.log(`items assigned to a group: ${grouped}`);
-
-  // Phase 2 validation (post-store, pre-aggregate)
-  const telemetry = telemetryCtx.getAll();
-  const phase2 = await validatePhase2(db, 0, telemetry, {
-    districtDropPct: VALIDATE_DISTRICT_DROP_PCT,
-    totalDropPct: VALIDATE_DISTRICT_DROP_PCT, // same as district for total
-    staleDays: VALIDATE_STALE_DAYS,
-    rejectRatioPct: VALIDATE_REJECT_RATIO_PCT,
-    historyRuns: VALIDATE_HISTORY_RUNS,
-    minHistory: VALIDATE_MIN_HISTORY,
-  });
-
-  if (!phase2.passed) {
-    console.error("Phase 2 validation failed:", JSON.stringify(phase2.failures));
-    // Phase 2 failure = entire collection fails
-    throw new Error(`Collection validation failed: ${phase2.failures.map(f => f.check).join(", ")}`);
-  }
-  if (phase2.warnings.length > 0) {
-    for (const w of phase2.warnings) console.warn(`Validation warning: ${w.check} - ${w.reason}`);
-  }
-
   const outliers = await flagOutliers(db, span[0], span[1]);
-  await recomputeAggregates(db, span[0], span[1], retentionStart(kstToday()));
-
-  // Phase 3 validation (post-aggregate)
-  const phase3 = await validatePhase3(db, 0);
-  if (!phase3.passed) {
-    console.error("Phase 3 validation failed:", JSON.stringify(phase3.failures));
-    // Phase 3 failure is warning only
-    console.warn("Phase 3 validation warnings:", JSON.stringify(phase3.failures));
-  }
-
+  await recomputeAggregates(db, span[0], span[1], retainFrom);
   console.log(`aggregates rebuilt for ${span[0]}..${span[1]}, outliers flagged: ${outliers}`);
+  await prune(db, retainFrom);
+  // Phase 3 (post-aggregate) only warns.
+  const phase3 = await validatePhase3(db, 0);
+  for (const f of phase3.failures) warn(`post-aggregate ${f.check}: ${f.actual} (expected at least ${f.expected})`);
+  return phase3;
+}
 
-  await prune(db, retentionStart(kstToday()));
+/** A GitHub Actions warning annotation (plain text elsewhere). */
+function warn(message: string) {
+  console.log(`::warning::${message}`);
+}
 
-  // Finalize telemetry
-  const finalTelemetry = telemetryCtx.getAll();
-  const apiFetchTelemetry = getApiFetchTelemetry();
+function printPhase2(p: Phase2Result) {
+  const line = (f: Phase2Result["blocking"][number]) =>
+    `${f.check}${f.district ? ` ${f.district}` : ""}: ${f.actual} (expected ${f.expected})`;
+  for (const f of p.blocking) console.log(`::error::validation ${line(f)}`);
+  for (const f of p.warnings) warn(`validation ${line(f)}`);
+  for (const s of p.skipped) console.log(`validation ${s.check} skipped: ${s.reason}`);
+  console.log(
+    `validation: ${p.passed ? "passed" : "BLOCKED"}, ${p.checksRun} checks, ${p.blocking.length} blocking, ${p.warnings.length} warnings`,
+  );
+}
 
-  // Dry-run: print telemetry to console
-  if (dryRun) {
-  console.log(JSON.stringify({
-    ...finalTelemetry,
-    api_fetch: apiFetchTelemetry,
-    validate: {
-      pre_store: { checks_run: 0, checks_passed: 0, checks_failed: 0, duration_ms: 0 },
-      post_store: phase2,
-      post_aggregate: phase3,
-    },
-    resolver: resolverTelemetry,
-  }, null, 2));
-  return;
-  }
-
-  // Write telemetry to DB via finishRun
-  const runId = 0; // placeholder - actual runId comes from storeBatch
-  // Note: actual finishRun is called in storeBatch with the real runId
-  // The telemetry is merged there
+/** Sum the per-batch pre-store (Phase 1) checks of a collection. */
+function phase1Totals(reports: Report[]) {
+  const failures: Record<string, number> = {};
+  for (const r of reports) for (const f of r.phase1?.failures ?? []) failures[f.check] = (failures[f.check] ?? 0) + f.count;
+  return { batches: reports.length, failures };
 }
 
 async function runApi(kind: "api_weekly" | "api_backfill", months: string[], keepFrom?: string) {
   const apiKey = env("API_KEY");
   const districts = values.district ?? SEOUL_DISTRICTS;
-
   await withDb(async (db, resolver) => {
+    const startedAt = Date.now();
     const reports: Report[] = [];
-    const telemetryCtx = createTelemetryContext();
-    let resolverTelemetry: any = null;
-
-    for await (const { ym, district, rows: rawRows } of fetchMonths(apiKey, months, districts)) {
-      incrementApiFetchCounter("requests_total");
-      incrementApiFetchCounter("districts_processed");
-
-      const batch = cleanBatch(`api ${ym} ${district}`, rawRows, keepFrom ? (r) => r.surveyDate >= keepFrom : undefined);
-      if (db && resolver) {
-        const storeResult = await storeBatch(db, resolver, kind, "api", batch);
-        // Capture resolver telemetry after first batch
-        if (!resolverTelemetry) {
-          resolverTelemetry = resolver.getTelemetry();
-        }
+    const runIds: number[] = [];
+    /** Rows stored per batch, keyed by the batch's district (for validation). */
+    const batches: { district: string; read: number; stored: number; rejected: number }[] = [];
+    try {
+      for await (const { ym, district, rows } of fetchMonths(apiKey, months, districts)) {
+        const batch = cleanBatch(`api ${ym} ${district}`, rows, keepFrom ? (r) => r.surveyDate >= keepFrom : undefined);
+        if (db && resolver) runIds.push(await storeBatch(db, resolver, kind, "api", batch));
+        printReport(batch.report);
+        reports.push(batch.report);
+        batches.push({ district, read: batch.report.rowsRead, stored: batch.report.upserted ?? 0, rejected: batch.rejected.length });
       }
-      printReport(batch.report);
-      reports.push(batch.report);
+      // The source answering with nothing at all means something is off (key, API change,
+      // outage); fail so the workflow opens an alert issue instead of looking green.
+      if (reports.every((r) => r.rowsRead === 0)) {
+        throw new Error(`Seoul API returned no rows for ${months.join(", ")}`);
+      }
+    } catch (err) {
+      // Keep a broken collection out of the history later collections are compared with.
+      if (db) await finishCollection(db, runIds, "failed", { error: String(err) }, String(err));
+      throw err;
+    }
+    if (!db || !resolver) return;
+    const storedAt = Date.now();
+
+    // Phase 2 (post-store): only blocking checks stop aggregation, pruning and revalidate.
+    const current = summarize(
+      batches.map((b) => ({
+        id: 0,
+        day: "",
+        district: b.district,
+        rows_read: b.read,
+        rows_upserted: b.stored,
+        rows_rejected: b.rejected,
+        resolve: null,
+      })),
+      districts,
+    );
+    current.resolve = {
+      marketNew: resolver.created.market_new,
+      itemNew: resolver.created.item_new,
+      byNumber: resolver.created.market_by_number + resolver.created.item_by_number,
+    };
+    // Backfills cover different months each time, so only weekly runs have comparable history.
+    const history = kind === "api_weekly" ? await loadHistory(db, kind, runIds[0]!) : [];
+    const phase2 = evaluatePhase2({ current, history, latestSurvey: await latestSurveyDate(db), today: kstToday() });
+    printPhase2(phase2);
+
+    const telemetry = (phase3: Phase3Result | null, aggregatedAt?: number) => ({
+      collection: { kind, months, districts: districts.length, batches: runIds.length },
+      durations_ms: {
+        fetch_clean_store: storedAt - startedAt,
+        ...(aggregatedAt ? { aggregate_prune: aggregatedAt - storedAt } : {}),
+      },
+      api_fetch: getApiFetchTelemetry(),
+      resolve: current.resolve,
+      totals: { rows_read: current.rowsRead, rows_stored: current.rowsStored, rows_rejected: current.rowsRejected },
+      district_rows: current.districtRows,
+      validate: { pre_store: phase1Totals(reports), post_store: phase2, post_aggregate: phase3 },
+    });
+
+    if (!phase2.passed) {
+      const checks = [...new Set(phase2.blocking.map((f) => f.check))].join(", ");
+      const error = `collection blocked by validation: ${checks}`;
+      await finishCollection(db, runIds, "failed", telemetry(null), error);
+      throw new Error(`${error} (raw prices kept; aggregates, pruning and revalidate skipped)`);
     }
 
-    // The source answering with nothing at all means something is off (key, API change,
-    // outage); fail so the workflow opens an alert issue instead of looking green.
-    if (reports.every((r) => r.rowsRead === 0)) {
-      throw new Error(`Seoul API returned no rows for ${months.join(", ")}`);
-    }
-
-    // Note: finish() is called inside storeBatch via finishRun
-    // We just need to ensure telemetry is printed on dry-run
-    if (dryRun) {
-      const telemetry = telemetryCtx.getAll();
-      const apiFetchTelemetry = getApiFetchTelemetry();
-      console.log(JSON.stringify({
-        ...telemetry,
-        api_fetch: apiFetchTelemetry,
-        resolver: resolverTelemetry,
-      }, null, 2));
-    }
+    const phase3 = await finish(db, reports);
+    const status: CollectionStatus =
+      phase2.warnings.length > 0 || (phase3 && !phase3.passed) ? "completed_with_warnings" : "succeeded";
+    await finishCollection(db, runIds, status, telemetry(phase3, Date.now()));
+    console.log(`collection ${status} (runs ${runIds[0]}..${runIds.at(-1)})`);
   });
 }
 
@@ -278,147 +261,74 @@ async function refreshCpi(required: boolean) {
   }
 }
 
-/** Validate command: re-validate past runs or recent runs */
+/**
+ * Re-run Phase 2 and 3 for one stored weekly collection (the latest, or the one holding
+ * --run-id) and store the result on its first run. Exits 1 when a blocking check fails.
+ * Does not change run statuses or rebuild anything.
+ */
 async function runValidate() {
-  const runId = values["run-id"] ? Number(values["run-id"]) : undefined;
-  const phase = values["validate-phase"] ?? "all";
-  const asJson = values.json;
-
-  if (dryRun) {
-    console.error("validate command does not support --dry-run");
-    process.exitCode = 2;
-    return;
-  }
-
-  await withDb(async (db, _resolver) => {
-    if (!db) {
-      console.error("DATABASE_URL required for validate command");
-      process.exitCode = 2;
-      return;
-    }
-
-    // Build query to find runs to validate
-    let whereClause = sql`status = 'succeeded'`;
-    if (runId) {
-      whereClause = sql`id = ${runId}`;
-    } else if (values.from && values.to) {
-      // Filter by detail containing the month range
-      whereClause = sql`detail LIKE ${`%${values.from}%${values.to}%`} AND status = 'succeeded'`;
-    } else {
-      // Default: last 12 successful runs
-      whereClause = sql`status = 'succeeded'`;
-    }
-
-    const runsResult = await db.execute(sql`
-      SELECT id, kind, detail, stage_telemetry, rows_read, rows_upserted, status
-      FROM import_runs
-      WHERE ${whereClause}
-      ORDER BY started_at DESC
-      LIMIT ${runId ? 1 : 12}
+  const { db, close } = createPoolDb(env("DATABASE_URL"));
+  try {
+    const runId = values["run-id"] ? Number(values["run-id"]) : null;
+    const { rows: found } = await db.execute(sql`
+      select kind, (started_at at time zone 'Asia/Seoul')::date::text as day
+      from import_runs
+      where ${runId === null ? sql`kind = 'api_weekly'` : sql`id = ${runId}`}
+      order by id desc limit 1
     `);
+    const target = found[0] as { kind: string; day: string } | undefined;
+    if (!target) throw new Error(runId === null ? "no weekly collection found" : `run ${runId} not found`);
+    if (target.kind === "csv") throw new Error("validate only checks API collections");
 
-    if (runsResult.rows.length === 0) {
-      console.log("No runs found to validate");
-      return;
-    }
+    const { rows } = await db.execute(sql`
+      select id, split_part(detail, ' ', 3) as district, rows_read, rows_upserted, rows_rejected,
+        stage_telemetry->'resolve' as resolve, stage_telemetry
+      from import_runs
+      where kind = ${target.kind} and (started_at at time zone 'Asia/Seoul')::date = ${target.day}::date
+      order by id
+    `);
+    const runs = (rows as Record<string, unknown>[]).map((r) => ({
+      id: Number(r.id),
+      day: target.day,
+      district: String(r.district),
+      rows_read: Number(r.rows_read),
+      rows_upserted: Number(r.rows_upserted),
+      rows_rejected: Number(r.rows_rejected),
+      resolve: (r.resolve as CollectionSummary["resolve"]) ?? null,
+    }));
+    const head = runs[0]!;
+    const headTelemetry = ((rows[0] as Record<string, unknown>).stage_telemetry as Record<string, unknown> | null) ?? {};
+    // Every requested district has a run (even with 0 rows), so the runs list them all.
+    const current = summarize(runs, [...new Set(runs.map((r) => r.district))]);
+    const history = target.kind === "api_weekly" ? await loadHistory(db, target.kind, head.id) : [];
+    const phase2 = evaluatePhase2({ current, history, latestSurvey: await latestSurveyDate(db), today: target.day });
+    const phase3 = await validatePhase3(db, head.id);
 
-    const results = [];
-    let overallPassed = true;
+    const validate = {
+      ...((headTelemetry.validate as Record<string, unknown> | undefined) ?? {}),
+      post_store: phase2,
+      post_aggregate: phase3,
+      revalidated_at: new Date().toISOString(),
+    };
+    await db
+      .update(importRuns)
+      .set({ stageTelemetry: { ...headTelemetry, validate } })
+      .where(eq(importRuns.id, head.id));
 
-    for (const row of runsResult.rows as Array<{ id: number; kind: string; detail: string; stage_telemetry: Record<string, unknown> | null; rows_read: number; rows_upserted: number; status: string }>) {
-      const runId = row.id;
-      const telemetry = (row.stage_telemetry as Record<string, unknown>) || {};
-
-      console.log(`\nValidating run ${runId} (${row.kind}: ${row.detail})`);
-
-      // Determine scope from run
-      const scope = {
-        kind: row.kind,
-        detail: row.detail,
-        period: ["2026-01", "2026-12"] as [string, string], // placeholder
-      };
-
-      const phaseResults = {
-        runId,
-        phase2: null as any,
-        phase3: null as any,
-      };
-
-      // Phase 2 validation
-      if (phase === "all" || phase === "post_store") {
-        const phase2 = await validatePhase2(db, runId, telemetry, {
-          districtDropPct: VALIDATE_DISTRICT_DROP_PCT,
-          totalDropPct: VALIDATE_DISTRICT_DROP_PCT,
-          staleDays: VALIDATE_STALE_DAYS,
-          rejectRatioPct: VALIDATE_REJECT_RATIO_PCT,
-          historyRuns: VALIDATE_HISTORY_RUNS,
-          minHistory: VALIDATE_MIN_HISTORY,
-        });
-        phaseResults.phase2 = phase2;
-        if (!phase2.passed) overallPassed = false;
-        console.log(`  Phase 2: ${phase2.passed ? "PASSED" : "FAILED"} (${phase2.checksRun} checks, ${phase2.failures.length} failures)`);
-        for (const f of phase2.failures) {
-          console.log(`  - FAIL: ${f.check} (actual: ${f.actual}, expected: ${f.expected})`);
-        }
-        for (const w of phase2.warnings) {
-          console.log(`  - WARN: ${w.check} (${w.reason})`);
-        }
-      }
-
-      // Phase 3 validation
-      if (phase === "all" || phase === "post_aggregate") {
-        const phase3 = await validatePhase3(db, runId);
-        phaseResults.phase3 = phase3;
-        if (!phase3.passed) overallPassed = false;
-        console.log(`  Phase 3: ${phase3.passed ? "PASSED" : "FAILED"} (${phase3.checksRun} checks, ${phase3.failures.length} failures)`);
-        for (const f of phase3.failures) {
-          console.log(`  - FAIL: ${f.check} (actual: ${f.actual}, expected: ${f.expected})`);
-        }
-      }
-
-      // Update the run's validation telemetry
-      const existingTelemetry = telemetry as Record<string, unknown>;
-      const updatedValidation = {
-        pre_store: (existingTelemetry.validate as any)?.pre_store || { checksRun: 0, checksPassed: 0, checksFailed: 0, durationMs: 0 },
-        post_store: phaseResults.phase2 || { checksRun: 0, checksPassed: 0, checksFailed: 0, durationMs: 0, failures: [], warnings: [] },
-        post_aggregate: phaseResults.phase3 || { checksRun: 0, checksPassed: 0, checksFailed: 0, durationMs: 0, failures: [] },
-      };
-
-      await db.execute(sql`
-        UPDATE import_runs
-        SET stage_telemetry = jsonb_set(
-          COALESCE(stage_telemetry, '{}'::jsonb),
-          '{validate}',
-          ${JSON.stringify(updatedValidation)}::jsonb
-        )
-        WHERE id = ${runId}
-      `);
-
-      results.push(phaseResults);
-    }
-
-    // Output summary
-    if (asJson) {
-      console.log(JSON.stringify({ runs: results, overallPassed }));
+    if (values.json) {
+      console.log(JSON.stringify({ kind: target.kind, day: target.day, runs: [head.id, runs.at(-1)!.id], phase2, phase3 }));
     } else {
-      console.log(`\n=== Validation Summary ===`);
-      console.log(`Runs validated: ${results.length}`);
-      console.log(`Overall: ${overallPassed ? "PASSED" : "FAILED"}`);
+      console.log(`${target.kind} collection of ${target.day} (runs ${head.id}..${runs.at(-1)!.id}, ${history.length} past collections compared)`);
+      printPhase2(phase2);
+      for (const f of phase3.failures) warn(`post-aggregate ${f.check}: ${f.actual} (expected at least ${f.expected})`);
     }
-
-    if (!overallPassed) {
-      process.exitCode = 1;
-    }
-  });
+    if (!phase2.passed) process.exitCode = 1;
+  } finally {
+    await close();
+  }
 }
 
 async function main() {
-  // Validate command
-  if (command === "validate") {
-    await runValidate();
-    return;
-  }
-
   switch (command) {
     case "weekly": {
       // Re-collect the last N weeks (default 4) so late or corrected rows are picked up.
@@ -450,7 +360,7 @@ async function main() {
           printReport(batch.report);
           reports.push(batch.report);
         }
-        await finish(db, reports, monthSpan(reports), createTelemetryContext(), null);
+        await finish(db, reports);
       });
       break;
     }
@@ -459,7 +369,7 @@ async function main() {
       if (dryRun) throw new Error("aggregate has no dry-run");
       const { db, close } = createPoolDb(env("DATABASE_URL"));
       try {
-        await finish(db, [], [values.from, values.to], createTelemetryContext(), null);
+        await finish(db, [], [values.from, values.to]);
       } finally {
         await close();
       }
@@ -476,20 +386,17 @@ async function main() {
     }
     case "report": {
       // Read-only. `report` or `report --from 2026-11 <item name>...` for Seoul-wide monthly averages.
-      // `report --trend --weeks 12` for performance/quality trends.
       const { db, close } = createPoolDb(env("DATABASE_URL"));
       try {
-        if (values.trend) {
-          const weeks = Number(values.weeks ?? 12);
-          await printTrendReport(db, weeks);
-        } else if (values.from && args.length > 0) {
-          await printItemMonth(db, values.from, args);
-        } else {
-          await printLoadReport(db);
-        }
+        if (values.from && args.length > 0) await printItemMonth(db, values.from, args);
+        else await printLoadReport(db);
       } finally {
         await close();
       }
+      break;
+    }
+    case "validate": {
+      await runValidate();
       break;
     }
     default:

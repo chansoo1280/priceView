@@ -114,98 +114,72 @@ export function validatePhase1(batch: CleanBatch): Phase1Result {
   };
 }
 
-/** Result of Phase 2 (post-store) validation */
-export interface Phase2Result {
-  passed: boolean;
-  checksRun: number;
-  checksPassed: number;
-  checksFailed: number;
-  durationMs: number;
-  failures: Phase2Failure[];
-  warnings: Phase2Warning[];
+/**
+ * Every validation threshold lives here (spec §13 C4: constants, no env overrides).
+ *
+ * Only BLOCKING_CHECKS stop a collection (spec §13 C1/C3): the run is marked failed and
+ * aggregation, pruning and the site revalidate are skipped. Every other check only warns:
+ * the run is marked completed_with_warnings and the collection carries on.
+ */
+export const VALIDATION = {
+  /** total_drop (blocking): rows stored below this share of the rolling median. */
+  totalDropMinRatio: 0.7,
+  /** district_drop (warning): one district's rows below this share of its rolling median. */
+  districtDropMinRatio: 0.5,
+  /** stale_latest_survey (warning): newest survey date older than this many days (KST). */
+  staleSurveyDays: 21,
+  /** reject_ratio_spike (warning): rejected rows above this share of rows read. */
+  rejectRatioMax: 0.05,
+  /** market_new_spike / item_new_spike (warning): new markets or items above this × median. */
+  newSpikeFactor: 3,
+  /** by_number_spike (warning): number-only matches above this × median (name drift). */
+  byNumberSpikeFactor: 2,
+  /** Past collections compared against, newest first. */
+  historyRuns: 12,
+  /** Fewer comparable past collections than this → history checks are skipped. */
+  minHistory: 3,
+} as const;
+
+export const BLOCKING_CHECKS: ReadonlySet<string> = new Set(["district_zero_rows", "total_drop"]);
+
+/** What one collection (all batches of one `collect weekly` / `backfill-api` call) did. */
+export interface CollectionSummary {
+  /** Rows written, summed over all batches (import_runs.rows_upserted). */
+  rowsStored: number;
+  rowsRead: number;
+  rowsRejected: number;
+  /** Rows written per district, for every district that was requested (0 included). */
+  districtRows: Record<string, number>;
+  /** Resolver counts for the whole collection; null when unknown (old runs). */
+  resolve: { marketNew: number; itemNew: number; byNumber: number } | null;
 }
 
-export interface Phase2Failure {
+/** A past comparable collection, as read back from import_runs. */
+export type HistoryEntry = CollectionSummary;
+
+export interface Phase2Finding {
   check: string;
   district?: string;
   actual: number;
   expected: number;
-  threshold?: number;
-  thresholdPct?: number;
-  type?: string;
 }
 
-export interface Phase2Warning {
-  check: string;
-  reason: string;
-}
-
-/** Comparison scope for finding similar historical runs */
-export interface ComparisonScope {
-  kind: string;
-  detail: string;
-  district?: string;
-  period: [string, string];
-}
-
-export interface ComparisonRun {
-  runId: number;
-  telemetry: Record<string, unknown>;
-  detail: string;
-  rowsKept: number;
-  rowsRead: number;
-  districts: Record<string, number>;
-}
-
-/**
- * Get comparison runs for rolling median calculation.
- * Filters by kind, detail, district, period for fair comparison.
- */
-export async function getComparisonRuns(
-  db: PoolDb,
-  scope: ComparisonScope,
-  minHistory = 3,
-  maxHistory = 12
-): Promise<ComparisonRun[]> {
-  const { rows } = await db.execute(sql`
-    SELECT id, stage_telemetry, detail, rows_read, rows_upserted, status
-    FROM import_runs
-    WHERE kind = ${scope.kind}
-      AND detail = ${scope.detail}
-      ${scope.district ? sql`AND detail LIKE ${`%${scope.district}%`}` : sql``}
-      AND status = 'succeeded'
-      AND stage_telemetry IS NOT NULL
-    ORDER BY started_at DESC
-    LIMIT ${maxHistory}
-  `);
-
-  const runs: ComparisonRun[] = [];
-  for (const row of rows as Array<{ id: number; stage_telemetry: Record<string, unknown> | null; detail: string; rows_read: number; rows_upserted: number; status: string }>) {
-    const telemetry = row.stage_telemetry;
-    if (!telemetry) continue;
-
-    // Extract district-level rowsKept from clean phase telemetry
-    const cleanTelemetry = telemetry.clean as Record<string, unknown> | undefined;
-    const districts = (cleanTelemetry?.district_rows as Record<string, number>) ?? {};
-
-    runs.push({
-      runId: row.id,
-      telemetry,
-      detail: row.detail,
-      rowsRead: row.rows_read,
-      rowsKept: row.rows_upserted,
-      districts,
-    });
-  }
-
-  return runs;
+export interface Phase2Result {
+  /** false only when a blocking check failed. */
+  passed: boolean;
+  checksRun: number;
+  durationMs: number;
+  blocking: Phase2Finding[];
+  warnings: Phase2Finding[];
+  /** Checks that could not run, e.g. { check: "total_drop", reason: "insufficient_history" }. */
+  skipped: { check: string; reason: string }[];
 }
 
 /**
  * Calculate rolling median with minimum history requirement.
  * Returns { median, insufficientHistory }.
  */
-export function rollingMedian(values: number[], minHistory = 3): { median: number | null; insufficientHistory: boolean } {
+export function rollingMedian(values: number[], minHistory: number = VALIDATION.minHistory): { median: number | null; insufficientHistory: boolean } {
   if (values.length < minHistory) {
     return { median: null, insufficientHistory: true };
   }
@@ -217,269 +191,180 @@ export function rollingMedian(values: number[], minHistory = 3): { median: numbe
   return { median, insufficientHistory: false };
 }
 
-export interface ValidatePhase2Options {
-  districtDropPct?: number;
-  totalDropPct?: number;
-  staleDays?: number;
-  rejectRatioPct?: number;
-  historyRuns?: number;
-  minHistory?: number;
+/** Whole days from `from` to `to` (both YYYY-MM-DD). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+export interface Phase2Input {
+  current: CollectionSummary;
+  /** Comparable past collections, newest first. Empty when nothing is comparable. */
+  history: HistoryEntry[];
+  /** max(prices.survey_date), YYYY-MM-DD, or null when the table is empty. */
+  latestSurvey: string | null;
+  /** KST date of the collection, YYYY-MM-DD. */
+  today: string;
 }
 
 /**
- * Phase 2 (post-store) validation: collection-level checks.
- * Runs after storeBatch, before aggregate. Fails entire collection if fatal.
+ * Phase 2 (post-store) validation: collection-level checks. Pure; the caller loads the
+ * inputs (loadPhase2Input) and decides what to do with blocking findings.
  */
-export async function validatePhase2(
-  db: PoolDb,
-  runId: number,
-  telemetry: Record<string, unknown>,
-  options: ValidatePhase2Options = {}
-): Promise<Phase2Result> {
+export function evaluatePhase2({ current, history, latestSurvey, today }: Phase2Input): Phase2Result {
   const startTime = Date.now();
-  const failures: Phase2Failure[] = [];
-  const warnings: Phase2Warning[] = [];
+  const blocking: Phase2Finding[] = [];
+  const warnings: Phase2Finding[] = [];
+  const skipped: { check: string; reason: string }[] = [];
   let checksRun = 0;
-  let checksPassed = 0;
-  let checksFailed = 0;
+  const fail = (f: Phase2Finding) => (BLOCKING_CHECKS.has(f.check) ? blocking : warnings).push(f);
+  const past = history.slice(0, VALIDATION.historyRuns);
 
-  const districtDropPct = options.districtDropPct ?? 50;
-  const totalDropPct = options.totalDropPct ?? 70;
-  const staleDays = options.staleDays ?? 14;
-  const rejectRatioPct = options.rejectRatioPct ?? 5;
-  const historyRuns = options.historyRuns ?? 12;
-  const minHistory = options.minHistory ?? 3;
-
-  const cleanTelemetry = telemetry.clean as Record<string, unknown>;
-  const storeTelemetry = telemetry.store as Record<string, unknown>;
-  const currentRowsKept = (cleanTelemetry.rows_kept as number) ?? 0;
-  const currentRowsRead = (cleanTelemetry.rows_input as number) ?? 0;
-  const currentRejected = (cleanTelemetry.rejected as Record<string, number>) ?? {};
-
-  // Build scope from current run
-  // We need to extract kind and detail from the telemetry or runId
-  // For now, use a simplified scope - in production this would come from the run record
-  const scope: ComparisonScope = {
-    kind: "api_weekly", // default, should be determined from run
-    detail: "unknown", // should be determined from run
-    period: ["2026-01", "2026-12"], // placeholder
+  /** Compare `actual` with the median of `values`; `bad(actual, median)` decides a finding. */
+  const vsMedian = (
+    check: string,
+    actual: number,
+    values: number[],
+    bad: (actual: number, median: number) => boolean,
+    district?: string,
+  ) => {
+    const { median, insufficientHistory } = rollingMedian(values);
+    if (insufficientHistory || median === null) {
+      if (!skipped.some((s) => s.check === check)) skipped.push({ check, reason: "insufficient_history" });
+      return;
+    }
+    checksRun++;
+    if (bad(actual, median)) fail({ check, district, actual, expected: Math.round(median) });
   };
 
-  const comparisonRuns = await getComparisonRuns(db, scope, historyRuns, minHistory);
-
-  // 1. district_zero_rows: Any district with 0 kept rows
+  // 1. district_zero_rows (blocking): a requested district stored nothing.
   checksRun++;
-  const districtRows = cleanTelemetry?.district_rows as Record<string, number> ?? {};
-  for (const [district, count] of Object.entries(districtRows)) {
-    if (count === 0) {
-      checksFailed++;
-      failures.push({
-        check: "district_zero_rows",
-        district,
-        actual: 0,
-        expected: 1,
-      });
-    } else {
-      checksPassed++;
-    }
+  for (const [district, count] of Object.entries(current.districtRows)) {
+    if (count === 0) fail({ check: "district_zero_rows", district, actual: 0, expected: 1 });
   }
 
-  // 2. district_drop: District row count dropped vs rolling median
-  checksRun++;
-  if (comparisonRuns.length >= minHistory) {
-    for (const district of Object.keys(districtRows)) {
-      const historicalCounts = comparisonRuns
-        .map(r => r.telemetry.clean as Record<string, unknown> ?? {})
-        .map(t => (t.district_rows as Record<string, number> ?? {})[district] ?? 0)
-        .filter(c => c > 0);
-      const { median, insufficientHistory } = rollingMedian(historicalCounts, minHistory);
-      if (!insufficientHistory && median !== null) {
-        const current = districtRows[district] ?? 0;
-        const threshold = median * (districtDropPct / 100);
-        if (current < threshold) {
-          checksFailed++;
-          failures.push({
-            check: "district_drop",
-            district,
-            actual: current,
-            expected: Math.round(median),
-            thresholdPct: districtDropPct,
-          });
-        } else {
-          checksPassed++;
-        }
-      } else {
-        warnings.push({ check: "district_drop", reason: "insufficient_history" });
-      }
-    }
-  } else {
-    warnings.push({ check: "district_drop", reason: "insufficient_history" });
+  // 2. total_drop (blocking): far fewer rows than usual.
+  vsMedian(
+    "total_drop",
+    current.rowsStored,
+    past.map((h) => h.rowsStored).filter((c) => c > 0),
+    (a, m) => a < m * VALIDATION.totalDropMinRatio,
+  );
+
+  // 3. district_drop (warning): one district far below its usual count. Zero is check 1.
+  for (const [district, count] of Object.entries(current.districtRows)) {
+    if (count === 0) continue;
+    vsMedian(
+      "district_drop",
+      count,
+      past.map((h) => h.districtRows[district] ?? 0).filter((c) => c > 0),
+      (a, m) => a < m * VALIDATION.districtDropMinRatio,
+      district,
+    );
   }
 
-  // 3. total_drop: Total kept rows dropped vs rolling median
+  // 4. stale_latest_survey (warning): the newest price is old.
   checksRun++;
-  if (comparisonRuns.length >= minHistory) {
-    const historicalTotals = comparisonRuns.map(r => r.rowsKept).filter(c => c > 0);
-    const { median, insufficientHistory } = rollingMedian(historicalTotals, minHistory);
-    if (!insufficientHistory && median !== null) {
-      const threshold = median * (totalDropPct / 100);
-      if (currentRowsKept < threshold) {
-        checksFailed++;
-        failures.push({
-          check: "total_drop",
-          actual: currentRowsKept,
-          expected: Math.round(median),
-          thresholdPct: totalDropPct,
-        });
-      } else {
-        checksPassed++;
-      }
-    } else {
-      warnings.push({ check: "total_drop", reason: "insufficient_history" });
-    }
+  if (latestSurvey === null) {
+    fail({ check: "stale_latest_survey", actual: -1, expected: VALIDATION.staleSurveyDays });
   } else {
-    warnings.push({ check: "total_drop", reason: "insufficient_history" });
+    const age = daysBetween(latestSurvey, today);
+    if (age > VALIDATION.staleSurveyDays) fail({ check: "stale_latest_survey", actual: age, expected: VALIDATION.staleSurveyDays });
   }
 
-  // 4. stale_latest_survey: Max survey_date in prices older than threshold
+  // 5. reject_ratio_spike (warning).
   checksRun++;
-  const latestSurveyResult = await db.execute(sql`SELECT max(survey_date) as max_date FROM prices`);
-  const latestSurvey = latestSurveyResult.rows[0]?.max_date as string | null;
-  if (latestSurvey) {
-    const latest = new Date(latestSurvey);
-    const today = new Date();
-    const diffDays = Math.floor((today.getTime() - latest.getTime()) / (1000 * 60 * 60 * 24));
-    if (diffDays > staleDays) {
-      checksFailed++;
-      failures.push({
-        check: "stale_latest_survey",
-        actual: diffDays,
-        expected: staleDays,
-        threshold: staleDays,
-      });
-    } else {
-      checksPassed++;
-    }
-  } else {
-    checksFailed++;
-    failures.push({ check: "stale_latest_survey", actual: -1, expected: 0 });
+  const rejectRatio = current.rowsRead > 0 ? current.rowsRejected / current.rowsRead : 0;
+  if (rejectRatio > VALIDATION.rejectRatioMax) {
+    fail({ check: "reject_ratio_spike", actual: Math.round(rejectRatio * 10_000) / 100, expected: VALIDATION.rejectRatioMax * 100 });
   }
 
-  // 5. reject_ratio_spike: Rejected rows / rows_read exceeds threshold
-  checksRun++;
-  const totalRejected = Object.values(currentRejected).reduce((sum, v) => sum + (v as number), 0);
-  const rejectRatio = currentRowsRead > 0 ? (totalRejected / currentRowsRead) * 100 : 0;
-  if (rejectRatio > rejectRatioPct) {
-    checksFailed++;
-    failures.push({
-      check: "reject_ratio_spike",
-      actual: Math.round(rejectRatio * 100) / 100,
-      expected: rejectRatioPct,
-      threshold: rejectRatioPct,
-    });
-  } else {
-    checksPassed++;
-  }
-
-  // 6. market_new_spike: market_new > 3x rolling median
-  checksRun++;
-  const resolveTelemetry = telemetry.resolve as Record<string, unknown> | undefined;
-  const marketNew = resolveTelemetry?.market_new as number ?? 0;
-  if (comparisonRuns.length >= minHistory) {
-    const historicalMarketNew = comparisonRuns
-      .map(r => (r.telemetry.resolve as Record<string, unknown> ?? {}).market_new as number ?? 0)
-      .filter(c => c > 0);
-    const { median, insufficientHistory } = rollingMedian(historicalMarketNew, minHistory);
-    if (!insufficientHistory && median !== null && median > 0) {
-      if (marketNew > median * 3) {
-        checksFailed++;
-        failures.push({
-          check: "market_new_spike",
-          actual: marketNew,
-          expected: Math.round(median),
-          threshold: 3,
-          type: "mapping_anomaly",
-        });
-      } else {
-        checksPassed++;
-      }
-    } else {
-      warnings.push({ check: "market_new_spike", reason: "insufficient_history" });
+  // 6-8. Mapping anomalies (warning), only when resolver counts are known on both sides.
+  const pastResolve = past.flatMap((h) => (h.resolve ? [h.resolve] : []));
+  const spikes = [
+    ["market_new_spike", "marketNew", VALIDATION.newSpikeFactor],
+    ["item_new_spike", "itemNew", VALIDATION.newSpikeFactor],
+    ["by_number_spike", "byNumber", VALIDATION.byNumberSpikeFactor],
+  ] as const;
+  for (const [check, key, factor] of spikes) {
+    if (!current.resolve) {
+      skipped.push({ check, reason: "no_resolver_counts" });
+      continue;
     }
-  } else {
-    warnings.push({ check: "market_new_spike", reason: "insufficient_history" });
-  }
-
-  // 7. item_new_spike: item_new > 3x rolling median
-  checksRun++;
-  const itemNew = resolveTelemetry?.item_new as number ?? 0;
-  if (comparisonRuns.length >= minHistory) {
-    const historicalItemNew = comparisonRuns
-      .map(r => (r.telemetry.resolve as Record<string, unknown> ?? {}).item_new as number ?? 0)
-      .filter(c => c > 0);
-    const { median, insufficientHistory } = rollingMedian(historicalItemNew, minHistory);
-    if (!insufficientHistory && median !== null && median > 0) {
-      if (itemNew > median * 3) {
-        checksFailed++;
-        failures.push({
-          check: "item_new_spike",
-          actual: itemNew,
-          expected: Math.round(median),
-          threshold: 3,
-          type: "mapping_anomaly",
-        });
-      } else {
-        checksPassed++;
-      }
-    } else {
-      warnings.push({ check: "item_new_spike", reason: "insufficient_history" });
-    }
-  } else {
-    warnings.push({ check: "item_new_spike", reason: "insufficient_history" });
-  }
-
-  // 8. by_number_spike: by_number > 2x rolling median (name drift indicator)
-  checksRun++;
-  const marketByNumber = resolveTelemetry?.market_by_number as number ?? 0;
-  const itemByNumber = resolveTelemetry?.item_by_number as number ?? 0;
-  const totalByNumber = marketByNumber + itemByNumber;
-  if (comparisonRuns.length >= minHistory) {
-    const historicalByNumber = comparisonRuns
-      .map(r => {
-        const rt = r.telemetry.resolve as Record<string, unknown> ?? {};
-        return (rt.market_by_number as number ?? 0) + (rt.item_by_number as number ?? 0);
-      })
-      .filter(c => c > 0);
-    const { median, insufficientHistory } = rollingMedian(historicalByNumber, minHistory);
-    if (!insufficientHistory && median !== null && median > 0) {
-      if (totalByNumber > median * 2) {
-        checksFailed++;
-        failures.push({
-          check: "by_number_spike",
-          actual: totalByNumber,
-          expected: Math.round(median),
-          threshold: 2,
-          type: "mapping_anomaly",
-        });
-      } else {
-        checksPassed++;
-      }
-    } else {
-      warnings.push({ check: "by_number_spike", reason: "insufficient_history" });
-    }
-  } else {
-    warnings.push({ check: "by_number_spike", reason: "insufficient_history" });
+    vsMedian(
+      check,
+      current.resolve[key],
+      pastResolve.map((r) => r[key]).filter((c) => c > 0),
+      (a, m) => a > m * factor,
+    );
   }
 
   return {
-    passed: checksFailed === 0,
+    passed: blocking.length === 0,
     checksRun,
-    checksPassed,
-    checksFailed,
     durationMs: Date.now() - startTime,
-    failures,
+    blocking,
     warnings,
+    skipped,
   };
+}
+
+/** One API batch run of a collection, as stored in import_runs. */
+interface RunRow {
+  id: number;
+  day: string;
+  district: string;
+  rows_read: number;
+  rows_upserted: number;
+  rows_rejected: number;
+  resolve: { marketNew: number; itemNew: number; byNumber: number } | null;
+}
+
+/** Sum the batch runs of one collection into a summary. */
+export function summarize(runs: RunRow[], districts?: readonly string[]): CollectionSummary {
+  const districtRows: Record<string, number> = {};
+  for (const d of districts ?? []) districtRows[d] = 0;
+  let rowsStored = 0;
+  let rowsRead = 0;
+  let rowsRejected = 0;
+  let resolve: CollectionSummary["resolve"] = null;
+  for (const r of runs) {
+    rowsStored += r.rows_upserted;
+    rowsRead += r.rows_read;
+    rowsRejected += r.rows_rejected;
+    if (r.district) districtRows[r.district] = (districtRows[r.district] ?? 0) + r.rows_upserted;
+    resolve ??= r.resolve;
+  }
+  return { rowsStored, rowsRead, rowsRejected, districtRows, resolve };
+}
+
+/**
+ * Batch runs of API collections of `kind`, grouped into collections by KST start day
+ * (one weekly collection a day), newest first. `beforeId` leaves out the collection being
+ * checked and everything after it. Failed runs are not history.
+ */
+export async function loadHistory(db: PoolDb, kind: string, beforeId: number): Promise<HistoryEntry[]> {
+  const { rows } = await db.execute(sql`
+    select id, (started_at at time zone 'Asia/Seoul')::date::text as day,
+      split_part(detail, ' ', 3) as district, rows_read, rows_upserted, rows_rejected,
+      stage_telemetry->'resolve' as resolve
+    from import_runs
+    where kind = ${kind} and id < ${beforeId}
+      and status in ('succeeded', 'completed_with_warnings')
+      and started_at > now() - interval '1 year'
+    order by id desc
+  `);
+  const byDay = new Map<string, RunRow[]>();
+  for (const r of rows as unknown as RunRow[]) {
+    const list = byDay.get(r.day) ?? byDay.set(r.day, []).get(r.day)!;
+    list.push({ ...r, rows_read: Number(r.rows_read), rows_upserted: Number(r.rows_upserted), rows_rejected: Number(r.rows_rejected) });
+  }
+  return [...byDay.values()].slice(0, VALIDATION.historyRuns).map((runs) => summarize(runs));
+}
+
+/** max(prices.survey_date) as YYYY-MM-DD, or null. */
+export async function latestSurveyDate(db: PoolDb): Promise<string | null> {
+  const { rows } = await db.execute(sql`select max(survey_date)::text as d from prices`);
+  return (rows[0]?.d as string | null) ?? null;
 }
 
 /** Phase 3 (post-aggregate) validation */
