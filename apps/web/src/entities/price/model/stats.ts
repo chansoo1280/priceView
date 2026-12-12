@@ -1,9 +1,9 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
-import { lastMonthOf, type StatRow } from "../compute";
-import { USUAL_MONTHS, WINDOW_DAYS, YEAR_DAYS } from "../rules";
-import { getBasis } from "./basis";
-import { days, rows } from "./db";
+import { lastMonthOf, type StatRow } from "../model/compute";
+import { USUAL_MONTHS, WINDOW_DAYS, YEAR_DAYS } from "@/lib/rules";
+import { getBasis } from "../api/basis";
+import { days, rows } from "../api/db";
 
 /**
  * Weighted averages (by sample count) for the current and previous window and the same
@@ -18,6 +18,7 @@ export async function recentStats(filter: SQL): Promise<StatRow[]> {
   const prev = days(WINDOW_DAYS * 2);
   const year = days(YEAR_DAYS);
   const yearFrom = days(YEAR_DAYS + WINDOW_DAYS);
+  const usualInterval = sql.raw(`interval '${USUAL_MONTHS} months'`);
   return rows<StatRow>(sql`
     with w as (
       select item_id, district_id, market_type_id,
@@ -37,7 +38,7 @@ export async function recentStats(filter: SQL): Promise<StatRow[]> {
     ), m as (
       select item_id, district_id, market_type_id, avg(avg_price) as usual, count(*) as usual_n
       from agg_monthly_prices
-      where month > ${lastMonth}::date - ${sql.raw(`interval '${USUAL_MONTHS} months'`)} and month <= ${lastMonth}::date and ${filter}
+      where month > ${lastMonth}::date - ${usualInterval} and month <= ${lastMonth}::date and ${filter}
       group by item_id, district_id, market_type_id
     )
     select w.*, m.usual, m.usual_n
