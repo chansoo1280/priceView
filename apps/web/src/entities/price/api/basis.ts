@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { sql } from "drizzle-orm";
-import { pickBasis } from "../compute";
-import { BASIS_SEARCH_DAYS } from "../rules";
+import { pickBasis } from "../model/compute";
+import { BASIS_SEARCH_DAYS } from "@/lib/rules";
 import type { Basis } from "../types";
 import { days, rows } from "./db";
 

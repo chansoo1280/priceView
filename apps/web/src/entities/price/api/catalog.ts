@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { sql } from "drizzle-orm";
-import { CATEGORIES, districtByName, marketKeyByName, SEOUL, type MarketKey } from "../districts";
-import { WINDOW_DAYS } from "../rules";
+import { CATEGORIES, districtByName, marketKeyByName, SEOUL, type MarketKey } from "@/lib/districts";
+import { WINDOW_DAYS } from "@/lib/rules";
 import type { CatalogGroup, Category } from "../types";
 import { getBasis } from "./basis";
 import { days, rows } from "./db";
@@ -62,9 +62,9 @@ export const getCatalog = cache(async (): Promise<{ groups: CatalogGroup[]; cate
     left join item_groups g on g.id = i.group_id
     where not i.hidden
       and exists (
-        select 1 from agg_weekly_prices a
-        where a.item_id = i.id and a.district_id is null and a.market_type_id is null
-          and a.week > ${basis.week}::date - ${days(WINDOW_DAYS)} and a.week <= ${basis.week}::date)
+          select 1 from agg_weekly_prices a
+          where a.item_id = i.id and a.district_id is null and a.market_type_id is null
+            and a.week > ${basis.week}::date - ${days(WINDOW_DAYS)} and a.week <= ${basis.week}::date)
     order by g.sort_order nulls last, i.name`);
 
   const groups = new Map<string, CatalogGroup>();

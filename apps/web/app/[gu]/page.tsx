@@ -9,7 +9,7 @@ import { RememberDistrict } from "@/components/RememberDistrict";
 import { PriceSearchSection } from "@/features/price-search";
 import { DISTRICTS, districtBySlug } from "@/lib/districts";
 import { basisText } from "@/lib/format";
-import { getBasis, getCatalog, getHome, getSeoulCpi } from "@/lib/data";
+import { getBasis, getCatalog, getHome, getSeoulCpi } from "@/entities/price";
 import { WINDOW_WEEKS } from "@/lib/rules";
 
 type Params = { gu: string };

@@ -4,7 +4,7 @@
  * The rule values live in ./rules.ts.
  */
 import { addDays, addMonths } from "@priceview/shared/dates";
-import { MARKET_TYPES, type MarketKey } from "./districts";
+import { MARKET_TYPES, type MarketKey } from "@/lib/districts";
 import {
   COMPLETE_WEEK_LOOKBACK,
   COMPLETE_WEEK_RATIO,
@@ -14,8 +14,10 @@ import {
   MOVER_MIN_SAMPLES,
   USUAL_MIN_MONTHS,
   WINDOW_DAYS,
-} from "./rules";
-import type { Basis, ByMarket, CatalogItem, CpiChange, HomeData, MonthPoint, Mover, Stat } from "./types";
+} from "@/lib/rules";
+import type { Basis, ByMarket, CatalogItem, CpiChange, HomeData, MonthPoint, Mover, Stat } from "../types";
+
+export type { Stat } from "../types";
 
 // ---------------------------------------------------------------------------
 // Basis week

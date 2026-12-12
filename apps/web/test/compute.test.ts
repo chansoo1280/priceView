@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byMarket, cpiChange, EMPTY_STAT, lastMonthOf, monthSeries, pctOf, pickBasis, summarizeHome, toStat, type StatRow } from "../lib/compute";
-import type { Stat } from "../lib/types";
+import { byMarket, cpiChange, EMPTY_STAT, lastMonthOf, monthSeries, pctOf, pickBasis, summarizeHome, toStat, type StatRow, type Stat } from "@/entities/price/model/compute";
 
 const row = (over: Partial<StatRow>): StatRow => ({
   item_id: 1,
