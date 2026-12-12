@@ -67,14 +67,14 @@ Fails the batch immediately if violated (no partial write).
 #### Phase 2: Post-Store Validation (Collection-Level)
 **FR-05** Runs **after** `storeBatch()` completes, **before** `aggregate`. Reads `import_runs` history filtered by **comparison scope** (§3.2.3).
 
-Fails the **entire collection** if any condition met. Raw prices remain in DB (for debugging); aggregates are **skipped**.
+**Blocking** checks (`district_zero_rows`, `total_drop`) fail the collection: raw prices remain in DB (for debugging) and aggregates are **skipped**. All other checks are **warnings only** (recorded in telemetry, run status `completed_with_warnings`, aggregation proceeds). See §13 C1.
 
 | Check | Description | Threshold (configurable) |
 |-------|-------------|--------------------------|
 | `district_zero_rows` | Any district with 0 kept rows | `count == 0` |
-| `district_drop` | District row count dropped vs. rolling median (same scope) | `< 50% of median` |
+| `district_drop` (warning) | District row count dropped vs. rolling median (same scope) | `< 50% of median` |
 | `total_drop` | Total kept rows dropped vs. rolling median (same scope) | `< 70% of median` |
-| `stale_latest_survey` | Max `survey_date` in `prices` older than threshold | `> 14 days` (KST) |
+| `stale_latest_survey` (warning) | Max `survey_date` in `prices` older than threshold | `> 21 days` (KST) |
 | `reject_ratio_spike` | Rejected rows / rows_read exceeds threshold | `> 5%` (configurable) |
 | `market_new_spike` | `market_new` > 3× rolling median (same scope) | `> 3× median` |
 | `item_new_spike` | `item_new` > 3× rolling median (same scope) | `> 3× median` |
@@ -103,7 +103,7 @@ Only runs with **identical scope** are comparable. If fewer than `MIN_HISTORY_RU
 - `completed_with_warnings` — collection succeeded, validation had non-fatal warnings (e.g., `insufficient_history`)
 - `failed` — collection error OR fatal validation failure (Phase 1/2)
 
-**FR-09** On Phase 2 (post-store) fatal failure:
+**FR-09** On Phase 2 (post-store) **blocking** failure (`district_zero_rows`, `total_drop` only):
 - Raw prices already written are **retained** (do not delete)
 - `aggregate` and `prune` stages are **skipped**
 - `stage_telemetry.validation` records `passed: false`, `failures: [...]`
@@ -159,7 +159,7 @@ Only runs with **identical scope** are comparable. If fewer than `MIN_HISTORY_RU
 
 ---
 
-### 3.6 Historical Performance Trend (P1)
+### 3.6 Historical Performance Trend (P1 — deferred, §13 C4)
 
 **FR-20** `collect report --trend [--weeks N]` SHALL output:
 - Stage duration trends (sparkline-style ASCII or table)
@@ -177,7 +177,7 @@ Only runs with **identical scope** are comparable. If fewer than `MIN_HISTORY_RU
 |----|-------------|
 | NFR-01 | Stage telemetry JSONB size ≤ 64 KB per run. Per-request API logs stdout only. |
 | NFR-02 | Validation must complete in < 30 seconds on current data volume. |
-| NFR-03 | Single `ALTER TABLE ... ADD COLUMN jsonb` migration. |
+| NFR-03 | Single migration file (`0005`): add `stage_telemetry jsonb` column and `completed_with_warnings` status value. |
 | NFR-04 | Dry-run prints telemetry + validation to console; no DB writes. |
 | NFR-05 | All new code covered by Vitest unit tests (≥ 80% lines). |
 | NFR-06 | `finishRun()` and validation JSONB update use atomic merge (no overwrite race). |
@@ -310,7 +310,7 @@ The existing collection step (`pnpm collect weekly`) already runs validation int
 | **P0-D** | Phase 3 (post-aggregate) validation | `aggregate.ts`, `validate.ts` |
 | **P0-E** | `collect validate` CLI command + run status enum update | `cli.ts`, `schema.ts` (status enum) |
 | **P1-A** | API request structured logging (stdout, sanitized) | `api.ts` |
-| **P1-B** | `report --trend` command | `report.ts`, `cli.ts` |
+| ~~P1-B~~ | `report --trend` command — **deferred** (§13 C4) | `report.ts`, `cli.ts` |
 
 ---
 
@@ -348,7 +348,7 @@ The existing collection step (`pnpm collect weekly`) already runs validation int
 | # | Question | Recommendation |
 |---|----------|----------------|
 | 1 | `MIN_HISTORY_RUNS` default? | **3** — fewer runs → skip with `insufficient_history` |
-| 2 | Validation thresholds configurable? | **Yes via env** (`VALIDATE_DISTRICT_DROP_PCT=50`, `VALIDATE_STALE_DAYS=14`, `VALIDATE_REJECT_RATIO_PCT=5`, `VALIDATE_HISTORY_RUNS=12`, `VALIDATE_MIN_HISTORY=3`) |
+| 2 | Validation thresholds configurable? | **Deferred (§13 C4); constants in code for now.** Originally proposed: env (`VALIDATE_DISTRICT_DROP_PCT=50`, `VALIDATE_STALE_DAYS=21`, `VALIDATE_REJECT_RATIO_PCT=5`, `VALIDATE_HISTORY_RUNS=12`, `VALIDATE_MIN_HISTORY=3`) |
 | 3 | `validate` command writes back to `import_runs`? | **Yes** — update `stage_telemetry.validation` for queryable history |
 | 4 | Run status enum migration? | **Yes** — add `completed_with_warnings` to `importStatus` enum via migration |
 | 5 | Comparison scope for `detail` field? | Parse `--from/--to` months + district list from `detail` string; exact string match for simplicity |
