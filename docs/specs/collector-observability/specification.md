@@ -372,7 +372,7 @@ The existing collection step (`pnpm collect weekly`) already runs validation int
 
 | # | 우려 | 내용 | 결정 |
 |---|------|------|------|
-| C1 | 오탐 시 집계 차단 | Phase 2 실패 시 aggregate/prune을 건너뛰고 `failed` 처리하면, 설·추석 연휴나 서울시 API 지연 같은 오탐이 사이트 갱신(revalidate)까지 막을 수 있다. 경고만 남기는 방식이 더 안전할 수 있다. | 대기 |
+| C1 | 오탐 시 집계 차단 | Phase 2 실패 시 aggregate/prune을 건너뛰고 `failed` 처리하면, 설·추석 연휴나 서울시 API 지연 같은 오탐이 사이트 갱신(revalidate)까지 막을 수 있다. 경고만 남기는 방식이 더 안전할 수 있다. | **치명 검사만 차단** (구별 0건 등 확실한 결손만 집계 차단, 나머지는 경고) — 2026-12-12 사용자 결정 |
 | C2 | 이력 부족 | 비교 범위가 `kind`/`detail`/구/기간 모두 같아야 하고 최소 3회 이력이 필요하다. 주 1회 수집이라 몇 주간은 Phase 1만 실질적으로 작동한다. | 대기 |
 | C3 | 연휴·지연 임계값 | `stale_latest_survey` 14일, `district_drop` 50%가 연휴 구간에 오탐일 수 있다. | 대기 |
 | C4 | 규모 대비 과잉 | `collect validate`, `report --trend`, 환경변수 임계값 5종은 주 1회 단일 API 규모에 비해 크다. P1/후순위로 미룰지. | 대기 |
