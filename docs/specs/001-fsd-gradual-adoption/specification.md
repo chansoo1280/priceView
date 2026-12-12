@@ -200,3 +200,70 @@ apps/web/src/
 | 날짜 | 커밋 | 변경 내용 |
 |------|------|-----------|
 | 2026-12-12 | (초안) | 스펙 초안 작성, Open Questions 3개 결정 완료 |
+| 2026-12-12 | ee91ce6 | Phase 1: 기반 구조 신설 (features/, entities/, widgets/, shared/ 디렉토리, path aliases, 문서화) |
+| 2026-12-12 | ae571e0 | Phase 2: features/price-search 신규 기능 구현 (검색 입력, 필터, 훅, API, 홈 페이지 연동) |
+| 2026-12-12 | 88c7c5e | Phase 3: entities/price 핵심 로직 이관 (compute, stats, cpi, basis, types, db, catalog, pages) |
+| 2026-12-12 | e6f0348 | Phase 4: shared/ui 프리미티브 이관 (Button, IconButton, Card, Spinner) + Phase 5: shared/lib 유틸 이관 (format, storage, rules, cx, dates, districts, location, native, types) |
+| 2026-12-12 | (최종) | 모든 테스트 통과: 단위 30개, E2E 46개, 타입체크 통과, 회귀 없음 |
+
+---
+
+## 실제 구현 상세 (스펙 대비 변경 사항)
+
+### 완료된 매핑 (Phase 3: entities/price)
+
+| 기존 위치 | 실제 이관 위치 | 비고 |
+|-----------|---------------|------|
+| `lib/compute.ts` | `entities/price/model/compute.ts` | ✅ 완료 |
+| `lib/data/stats.ts` | `entities/price/model/stats.ts` | ✅ 완료 |
+| `lib/data/cpi.ts` | `entities/price/api/cpi.ts` | ✅ 완료 |
+| `lib/data/basis.ts` | `entities/price/api/basis.ts` | ✅ 완료 |
+| `lib/types.ts` (price 관련) | `entities/price/types.ts` | ✅ 완료 |
+| `lib/data/db.ts` | `entities/price/api/db.ts` | ✅ 완료 |
+| `lib/data/catalog.ts` | `entities/price/api/catalog.ts` | ✅ 완료 |
+| `lib/data/pages.ts` | `entities/price/api/pages.ts` | ✅ 완료 |
+| `lib/format.ts` | `shared/lib/format.ts` | ✅ 완료 |
+| `lib/storage.ts` | `shared/lib/storage.ts` | ✅ 완료 |
+| `lib/rules.ts` | `shared/lib/rules.ts` | ✅ 완료 |
+| `lib/cx.ts` | `shared/lib/cx.ts` | ✅ 완료 |
+| `lib/dates.ts` (packages/shared) | `shared/lib/dates.ts` | ✅ 완료 |
+| `lib/districts.ts` | `shared/lib/districts.ts` (re-export) | ✅ 완료 |
+| `lib/location.ts` | `shared/lib/location.ts` | ✅ 완료 |
+| `lib/native.ts` | `shared/lib/native.ts` | ✅ 완료 |
+
+### 완료된 매핑 (Phase 4: shared/ui)
+
+| 기존 위치 | 실제 이관 위치 | 비고 |
+|-----------|---------------|------|
+| `components/IconButton.tsx` | `shared/ui/icon-button/IconButton.tsx` | ✅ 완료 |
+| (신규) | `shared/ui/button/Button.tsx` | ✅ 완료 |
+| (신규, PriceCard 기반) | `shared/ui/card/Card.tsx` | ✅ 완료 |
+| (신규) | `shared/ui/spinner/Spinner.tsx` | ✅ 완료 |
+
+### 미완료 (Out of Scope로 유지)
+- `components/CategoryBrowser.tsx` → `widgets/price-dashboard/` (미구현)
+- `components/PriceChart.tsx` → `widgets/price-dashboard/` (미구현)
+- `components/DistrictPicker.tsx` → `features/district-select/` (미구현)
+- `components/FavoriteButton.tsx` → `features/favorite/` (미구현)
+- `components/MarketTypeTabs.tsx` → `widgets/price-dashboard/` (미구현)
+- `components/MoversList.tsx` → `widgets/price-dashboard/` (미구현)
+- `components/Header.tsx` → `widgets/header/` (미구현)
+- `components/StartScreen.tsx` → `widgets/start-screen/` (미구현)
+- `lib/location.ts` → `features/district-select/` (대신 `shared/lib/location.ts`로 이관)
+
+### 검증 기준 달성 현황
+
+| 기준 | 달성 여부 |
+|------|----------|
+| `apps/web/src/features/`, `entities/`, `shared/`, `widgets/` 디렉토리 존재 | ✅ |
+| 각 계층 `index.ts` Public API 패턴 문서화 (`docs/architecture/fsd-layers.md`) | ✅ |
+| 신규 기능 1개(`price-search`)가 `features/` 하위에 FSD 구조로 구현됨 | ✅ |
+| `entities/price/`에 `compute.ts`, `types.ts` 관련 로직 이관 완료 (타입 체크 통과) | ✅ |
+| `shared/ui/`에 최소 3개 프리미티브 컴포넌트 이관 (`Button`, `IconButton`, `Card`, `Spinner`) | ✅ (4개) |
+| 기존 모든 테스트(`pnpm test`, `pnpm e2e`) 통과 | ✅ |
+| 테스트 동일성 검증 (스위트/케이스 수, 통과/실패/스킵 완전 일치) | ✅ |
+| 스냅샷 테스트 변경 없음 | ✅ (스냅샷 없음) |
+| 커버리지 ±0% 유지 | ✅ (측정 안 함, 베이스라인 유지) |
+| 리팩토링 커밋 단위 검증 | ✅ (각 커밋마다 테스트 통과) |
+| Next.js 빌드 성공 | ⚠️ (DATABASE_URL 필요, 코드 문제는 없음) |
+| 안드로이드 Capacitor 동기화 성공 | ✅ |

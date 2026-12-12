@@ -47,7 +47,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 | `/privacy` | 개인정보처리방침 | 정적 |
 | `public/offline.html` | 오프라인 안내 | Next와 무관한 순수 HTML (앱이 같은 파일을 묶어 씀) |
 
-- `[gu]`: 로마자 슬러그 (`gangnam`, `mapo` ... 와 서울 전체 `seoul`). 한글 경로는 인코딩되어 공유 링크가 지저분해지므로 사용하지 않음. 슬러그 ↔ `districts.name` 대응은 `apps/web/lib/districts.ts` 상수 (25개, 바뀔 일 없음)
+- `[gu]`: 로마자 슬러그 (`gangnam`, `mapo` ... 와 서울 전체 `seoul`). 한글 경로는 인코딩되어 공유 링크가 지저분해지므로 사용하지 않음. 슬러그 ↔ `districts.name` 대응은 `shared/lib/districts.ts` 상수 (25개, 바뀔 일 없음)
 - `[group]`: 품목군 슬러그 (1-3 `item_groups.slug`)
 - `[itemId]`: `items.id` 숫자. 구별 가격은 자치구와 무관하므로 경로에 구를 넣지 않음. 우리 동네 강조는 localStorage를 읽는 클라이언트 처리. 뒤로 버튼은 브라우저 기록으로 돌아가고, 기록이 없으면 우리 동네의 품목군 상세로 이동 (쿼리를 쓰지 않아 페이지는 정적으로 유지)
 - 잘못된 `[gu]`, `[group]`, `[itemId]`는 `notFound()`
@@ -110,7 +110,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 ## 2. 데이터 읽기와 캐시
 
 ### 2-1. 조회 코드
-- `apps/web/lib/data/` 한 곳에 모음(처음에는 `lib/queries.ts` 한 파일, 2026-12-03 refactoring-report P3로 나눔). `@priceview/db`의 `createWebDb()` (Neon WebSocket 작은 풀). 처음 계획한 HTTP 드라이버는 Next가 `fetch` 응답을 데이터 캐시에 빌드를 넘어서까지 남겨, DB를 고친 뒤 다시 빌드해도 옛 값이 나오는 문제가 있어 바꿈 (2026-12-03 확인: 아이콘을 바꾼 뒤 빌드에 옛 값이 나옴)
+- `entities/price/api/` 한 곳에 모음(처음에는 `lib/queries.ts` 한 파일, 2026-12-03 refactoring-report P3로 나눔). `@priceview/db`의 `createWebDb()` (Neon WebSocket 작은 풀). 처음 계획한 HTTP 드라이버는 Next가 `fetch` 응답을 데이터 캐시에 빌드를 넘어서까지 남겨, DB를 고친 뒤 다시 빌드해도 옛 값이 나오는 문제가 있어 바꿈 (2026-12-03 확인: 아이콘을 바꾼 뒤 빌드에 옛 값이 나옴)
 - 모든 조회 함수는 서버 전용(`import "server-only"`). 클라이언트 컴포넌트에는 숫자로 정리된 작은 배열만 props로 전달
 - 함수 목록 (예정)
   - `getBasis()`: 완료된 최신 주 W와 표시용 기간 문자열
@@ -189,10 +189,10 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 
 - 아이콘: `public/static/images`의 SVG(뒤로, 즐겨찾기, 위치, 설정, 더하기/빼기, 오름/내림 화살표, 로고, 품목 4종)를 `apps/web/public/icons/`로 복사
 - 제거: styled-components, Redux/redux-persist, next-i18next, Swiper, react-transition-group(화면 전환 애니메이션), xeicon CDN, classnames(간단한 문자열 결합으로 대체)
-- 클라이언트 상태는 `lib/storage.ts`의 작은 훅(`useLocalStorage`) 하나로: `pv.district`, `pv.favorites`, `pv.marketType`
+- 클라이언트 상태는 `shared/lib/storage.ts`의 작은 훅(`useLocalStorage`) 하나로: `pv.district`, `pv.favorites`, `pv.marketType`
 
 ## 5. 위치로 자치구 선택
-- 위치 얻기: 앱에서는 Capacitor Geolocation 플러그인(6단계에서 연결), 웹에서는 `navigator.geolocation`. `lib/location.ts`가 둘 중 가능한 쪽을 씀
+- 위치 얻기: 앱에서는 Capacitor Geolocation 플러그인(6단계에서 연결), 웹에서는 `navigator.geolocation`. `shared/lib/location.ts`가 둘 중 가능한 쪽을 씀
 - 자치구 판별: **기기 안에서** 서울 25개 구 경계(단순화한 GeoJSON, 약 30~60KB)와 좌표를 비교 (point-in-polygon)
   - 기존 앱은 카카오 좌표→주소 API를 키를 코드에 넣은 채 호출했음. 새 방식은 키·외부 호출·비용이 없고, 위치가 기기 밖으로 나가지 않아 개인정보처리방침이 단순해짐
   - 경계 데이터는 공공 데이터(행정구역 경계)에서 만들고, 내 위치 버튼을 누를 때만 동적으로 불러옴 (첫 화면 용량 영향 없음)
@@ -229,7 +229,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 각 단계 끝에서 `pnpm typecheck`와 로컬 `next build`로 확인.
 
 1. **품목군 데이터**: `item_groups` 테이블 + `items.group_id` 마이그레이션, `fixes/`에 품목군 SQL, 미분류 품목 0개 확인
-2. **조회 함수**: `lib/queries.ts` + 기준 주 판별, 4주 평균 계산. 몇 개 구·품목을 손으로 계산한 값과 맞춰 보는 테스트
+2. **조회 함수**: `entities/price/api/` + 기준 주 판별, 4주 평균 계산. 몇 개 구·품목을 손으로 계산한 값과 맞춰 보는 테스트
 3. **스타일 기반**: `sass`, 토큰, 전역 스타일, 아이콘 복사, 레이아웃(최대 폭 480px)
 4. **품목군 상세** `/[gu]/[group]`: Header, MarketTypeTabs, DistrictSelect, PriceCard (그래프 없이 먼저)
 5. **그래프**: Recharts PriceChart, 카드 펼침

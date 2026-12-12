@@ -66,7 +66,7 @@
 
 # 2. 위치 버튼을 눌러도 반응이 안 보임
 
-대상: 홈 상단 동네 선택 옆 위치 버튼. `components/DistrictPicker.tsx`, `components/IconButton.tsx`, `lib/location.ts`(`useLocateDistrict`).
+대상: 홈 상단 동네 선택 옆 위치 버튼. `components/DistrictPicker.tsx`, `components/IconButton.tsx`, `shared/lib/location.ts`(`useLocateDistrict`).
 
 ## 결론
 

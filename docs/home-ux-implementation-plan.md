@@ -17,7 +17,7 @@
 
 3. **DistrictPicker.tsx**: `useLocateDistrict`의 `busy`를 `IconButton`의 `busy` prop에 바인딩하고, 버튼 아래 `role="status"` 메시지 줄에 로딩/완료/이동 중 문구를 표시한다. `locate()` 중에는 버튼이 `disabled`이므로 중복 클릭을 원천 차단한다. 찾은 구가 현재와 같으면 확인 메시지를 2~3초 표시 후 사라지게 하고, 다른 구면 이동 안내 메시지 후 `router.push`를 호출한다. `useTransition`의 `isPending`으로 페이지 이동 중 피드백을 유지한다(또는 `app/[gu]/loading.tsx` 생성).
 
-4. **lib/location.ts**: `useLocateDistrict`의 `locate()`에 `busy` 중 재호출 방지 가드를 추가해(이중 안전장치) 중복 위치 요청을 막는다.
+4. **shared/lib/location.ts**: `useLocateDistrict`의 `locate()`에 `busy` 중 재호출 방지 가드를 추가해(이중 안전장치) 중복 위치 요청을 막는다.
 
 ## Tech Stack
 
@@ -35,7 +35,7 @@
 | `apps/web/components/CategoryBrowser.tsx` | `isScrolling` ref 가드, rAF 얽힘 방지, `scrollIntoView` → 트랙 `scrollTo`, 패널 `memo`/ `useMemo`, `overscroll-x-contain`, `prefers-reduced-motion` | 27-49, 75-94 |
 | `apps/web/components/IconButton.tsx` | `busy`/`disabled` prop 추가, 스피너 렌더링, `aria-busy` | 5-33 |
 | `apps/web/components/DistrictPicker.tsx` | `busy`→`IconButton` 바인딩, `role="status"` 메시지, 같은 동네/다른 동네 분기, `useTransition` | 17-48 |
-| `apps/web/lib/location.ts` | `locate()` 내부 `busy` 가드(중복 호출 방지) | 125-136 |
+|| `apps/web/shared/lib/location.ts` | `locate()` 내부 `busy` 가드(중복 호출 방지) | 125-136 |
 
 ### Create (선택)
 
@@ -69,9 +69,9 @@
 9. `useTransition`(`startTransition`)로 `router.push` 감싸고 `isPending` 동안 로딩 유지.
 10. `pnpm --filter @priceview/web typecheck` 실행.
 
-### Phase 3: lib/location.ts 중복 호출 방지
+### Phase 3: shared/lib/location.ts 중복 호출 방지
 
-11. `useLocateDistrict`의 `locate()`에서 `busy`면 조기 리턴(이중 안전장치).
+11. `useLocateDistrict`의 `locate()`에서 `busy`면 조기 리턴(이중 안전장치). (`shared/lib/location.ts`)
 12. `pnpm --filter @priceview/web typecheck` 실행.
 
 ### Phase 4: CategoryBrowser 탭 버벅임 수정
