@@ -4,9 +4,9 @@ import { CategoryBrowser } from "@/components/CategoryBrowser";
 import { CpiLine } from "@/components/CpiLine";
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { IconButton } from "@/components/IconButton";
-import { ItemSearch } from "@/components/ItemSearch";
 import { MoversList } from "@/components/MoversList";
 import { RememberDistrict } from "@/components/RememberDistrict";
+import { PriceSearchSection } from "@/features/price-search";
 import { DISTRICTS, districtBySlug } from "@/lib/districts";
 import { basisText } from "@/lib/format";
 import { getBasis, getCatalog, getHome, getSeoulCpi } from "@/lib/data";
@@ -50,7 +50,7 @@ export default async function HomePage({ params }: { params: Promise<Params> }) 
           <IconButton icon="/icons/setting.svg" label="설정" href="/settings" />
         </div>
         <DistrictPicker current={gu} suffix="" saveAsHome />
-        <ItemSearch gu={gu} items={searchItems} />
+        <PriceSearchSection gu={gu} items={searchItems} />
         <p className="text-13 text-muted">{basisText(basis)} · 직전 {WINDOW_WEEKS}주 대비</p>
         <p className="text-17 font-semibold">
           오른 품목 <span className="text-up">{home.up}개</span> · 내린 품목 <span className="text-down">{home.down}개</span>
