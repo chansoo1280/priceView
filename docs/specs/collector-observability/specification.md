@@ -376,5 +376,5 @@ The existing collection step (`pnpm collect weekly`) already runs validation int
 | C2 | 이력 부족 | 비교 범위가 `kind`/`detail`/구/기간 모두 같아야 하고 최소 3회 이력이 필요하다. 주 1회 수집이라 몇 주간은 Phase 1만 실질적으로 작동한다. | 대기 |
 | C3 | 연휴·지연 임계값 | `stale_latest_survey` 14일, `district_drop` 50%가 연휴 구간에 오탐일 수 있다. | **최신 조사일 14→21일, 구별 50% 급감은 경고만, 전체 30% 급감(70% 미만)·거절 5%·구별 0건 유지. 차단은 구별 0건과 전체 급감만** — 2026-12-12 사용자 결정 |
 | C4 | 규모 대비 과잉 | `collect validate`, `report --trend`, 환경변수 임계값 5종은 주 1회 단일 API 규모에 비해 크다. P1/후순위로 미룰지. | **`collect validate`만 유지, `report --trend`와 환경변수 임계값은 미룸** — 2026-12-12 사용자 결정 |
-| C5 | 스펙·계획 불일치 | NFR-03은 마이그레이션 1개, 계획서는 컬럼 추가 + `completed_with_warnings` 상태 추가로 2개. 구현(#57)은 `0005` 하나. 운영 DB 적용 여부 미확인. | 대기 |
+| C5 | 스펙·계획 불일치 | NFR-03은 마이그레이션 1개, 계획서는 컬럼 추가 + `completed_with_warnings` 상태 추가로 2개. 구현(#57)은 `0005` 하나. 운영 DB 적용 여부 미확인. | **구현은 `0005` 한 파일(컬럼+상태 값)이라 NFR-03 문구를 "마이그레이션 파일 1개"로 정정. 운영 DB는 12/16 수집 전에 `pnpm db:migrate` 수동 적용** — 2026-12-12 사용자 결정 |
 | C6 | 저장소 구조 | `.hermes/tasks/` 폴더가 #57에 포함됨. 저장소 구조에 맞는지 확인 필요. | 대기 |
