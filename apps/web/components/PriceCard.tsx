@@ -1,11 +1,14 @@
 "use client";
+
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
-import { formatWon } from "@/lib/format";
-import type { MonthPoint, Stat } from "@/lib/types";
+import { formatWon } from "@/shared/lib/format";
+import type { MonthPoint, Stat } from "@/entities/price";
+import { Card } from "@/shared/ui/card";
 import { Change } from "./Change";
 import { UsualLine } from "./UsualLine";
+import { Spinner } from "@/shared/ui/spinner";
 
 const PriceChart = dynamic(() => import("./PriceChart"), {
   ssr: false,
@@ -27,7 +30,7 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
   const hasPrice = stat.price !== null;
   const hasMonths = months.some((m) => m.price !== null);
   return (
-    <article className="overflow-hidden rounded-card shadow-raised">
+    <Card variant="default" padding="none" interactive as="article">
       <button
         type="button"
         className="flex min-h-24 w-full items-center gap-2 bg-transparent px-5 pt-4 pb-2 text-left text-ink disabled:cursor-default"
@@ -55,7 +58,6 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
         )}
       </button>
       {open && (
-        // Tapping the chart focuses it; the focus ring looks like a bug on touch.
         <div className="px-2 [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
           <PriceChart points={months} seoul={seoulMonths} partialMonth={partialMonth} />
           <p className="px-3 pb-1 text-right text-12 text-muted">
@@ -66,6 +68,6 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
       <Link href={districtsHref} className="block px-5 pt-1 pb-3.5 text-right text-14 text-muted">
         구별 가격 보기 ›
       </Link>
-    </article>
+    </Card>
   );
 }
