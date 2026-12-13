@@ -1,6 +1,6 @@
-import { formatUsual, formatWholePct } from "@/lib/format";
-import { isFlat } from "@/lib/rules";
-import type { Stat } from "@/lib/types";
+import { formatUsual, formatWholePct } from "@/shared/lib/format";
+import { isFlat } from "@/shared/lib/rules";
+import type { Stat } from "@/entities/price";
 
 /**
  * Where the 4-week price sits: vs the usual price (last 12 months) and vs a year ago

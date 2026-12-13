@@ -2,7 +2,7 @@
  * Shapes the pages pass to components. Plain types only, so client components can import
  * them without pulling in server code.
  */
-import type { MarketKey } from "@/lib/districts";
+import type { MarketKey } from "@/shared/lib/districts";
 
 export type Basis = {
   /** Monday of the latest complete week (W). */

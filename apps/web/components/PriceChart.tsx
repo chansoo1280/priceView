@@ -1,7 +1,7 @@
 "use client";
 import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatWon, monthLabel } from "@/lib/format";
-import type { MonthPoint } from "@/lib/types";
+import { formatWon, monthLabel } from "@/shared/lib/format";
+import type { MonthPoint } from "@/entities/price";
 
 // Theme colours from app/globals.css (`@theme static`), read by the SVG attributes.
 const LINE = "var(--color-chart-line)";

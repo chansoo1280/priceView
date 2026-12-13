@@ -1,4 +1,4 @@
-// Manual check of lib/data against Neon: pnpm try-queries
+// Manual check of entities/price/api against Neon: pnpm try-queries
 const q = await import("@/entities/price");
 console.log("basis", await q.getBasis());
 const cat = await q.getCatalog();

@@ -1,7 +1,7 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 import { lastMonthOf, type StatRow } from "../model/compute";
-import { USUAL_MONTHS, WINDOW_DAYS, YEAR_DAYS } from "@/lib/rules";
+import { USUAL_MONTHS, WINDOW_DAYS, YEAR_DAYS } from "@/shared/lib/rules";
 import { getBasis } from "../api/basis";
 import { days, rows } from "../api/db";
 

@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { sql } from "drizzle-orm";
-import { CATEGORIES, districtByName, marketKeyByName, SEOUL, type MarketKey } from "@/lib/districts";
-import { WINDOW_DAYS } from "@/lib/rules";
+import { CATEGORIES, districtByName, marketKeyByName, SEOUL, type MarketKey } from "@/shared/lib/districts";
+import { WINDOW_DAYS } from "@/shared/lib/rules";
 import type { CatalogGroup, Category } from "../types";
 import { getBasis } from "./basis";
 import { days, rows } from "./db";

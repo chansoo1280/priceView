@@ -1,10 +1,10 @@
-/** What each screen needs, assembled from the data layer and lib/compute. */
+/** What each screen needs, assembled from the data layer and model/compute. */
 import "server-only";
 import { sql } from "drizzle-orm";
 import { kstMonthStart, monthsBack } from "@priceview/shared/dates";
 import { byMarket, lastMonthOf, monthSeries, summarizeHome, toStat, type MonthRow } from "../model/compute";
-import { DISTRICTS, SEOUL } from "@/lib/districts";
-import { CHART_MONTHS } from "@/lib/rules";
+import { DISTRICTS, SEOUL } from "@/shared/lib/districts";
+import { CHART_MONTHS } from "@/shared/lib/rules";
 import type { DistrictRow, GroupDetail, HomeData, ItemByDistricts, ItemDetail } from "../types";
 import { getBasis } from "./basis";
 import { getCatalog, getGroup, getLookups, resolveDistrict } from "./catalog";

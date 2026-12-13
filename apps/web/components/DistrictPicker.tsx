@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DISTRICTS, districtBySlug } from "@/lib/districts";
-import { useLocateDistrict } from "@/lib/location";
-import { KEYS, writeStored } from "@/lib/storage";
-import { IconButton } from "./IconButton";
+import { DISTRICTS, districtBySlug } from "@/shared/lib/districts";
+import { useLocateDistrict } from "@/shared/lib/location";
+import { KEYS, writeStored } from "@/shared/lib/storage";
+import { IconButton } from "@/shared/ui/icon-button";
 
 type Props = {
   current: string;

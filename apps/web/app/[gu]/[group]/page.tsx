@@ -4,9 +4,9 @@ import { DistrictPicker } from "@/components/DistrictPicker";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { GroupView } from "@/components/GroupView";
 import { Header } from "@/components/Header";
-import { IconButton } from "@/components/IconButton";
-import { districtBySlug, SEOUL } from "@/lib/districts";
-import { basisText } from "@/lib/format";
+import { IconButton } from "@/shared/ui/icon-button";
+import { districtBySlug, SEOUL } from "@/shared/lib/districts";
+import { basisText } from "@/shared/lib/format";
 import { getBasis, getCatalog, getGroupDetail } from "@/entities/price";
 
 type Params = { gu: string; group: string };

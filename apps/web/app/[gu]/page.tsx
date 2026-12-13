@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { CategoryBrowser } from "@/components/CategoryBrowser";
 import { CpiLine } from "@/components/CpiLine";
 import { DistrictPicker } from "@/components/DistrictPicker";
-import { IconButton } from "@/components/IconButton";
+import { IconButton } from "@/shared/ui/icon-button";
 import { MoversList } from "@/components/MoversList";
 import { RememberDistrict } from "@/components/RememberDistrict";
 import { PriceSearchSection } from "@/features/price-search";
-import { DISTRICTS, districtBySlug } from "@/lib/districts";
-import { basisText } from "@/lib/format";
+import { DISTRICTS, districtBySlug } from "@/shared/lib/districts";
+import { basisText } from "@/shared/lib/format";
 import { getBasis, getCatalog, getHome, getSeoulCpi } from "@/entities/price";
-import { WINDOW_WEEKS } from "@/lib/rules";
+import { WINDOW_WEEKS } from "@/shared/lib/rules";
 
 type Params = { gu: string };
 

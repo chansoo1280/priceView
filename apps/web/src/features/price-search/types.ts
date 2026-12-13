@@ -1,7 +1,7 @@
 // features/price-search/types.ts
 // 슬라이스 내부 타입 정의
 
-import type { MarketKey } from '@/lib/districts';
+import type { MarketKey } from '@/shared/lib/districts';
 
 /** 검색 결과 아이템 */
 export interface SearchItem {

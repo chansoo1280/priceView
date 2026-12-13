@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { KEYS, readStored } from "@/lib/storage";
-import { IconButton } from "./IconButton";
+import { KEYS, readStored } from "@/shared/lib/storage";
+import { IconButton } from "@/shared/ui/icon-button";
 
 /**
  * Back for screens reached from several places: browser history when there is one,
