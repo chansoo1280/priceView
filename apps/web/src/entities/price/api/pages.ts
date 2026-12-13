@@ -3,13 +3,13 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { kstMonthStart, monthsBack } from "@priceview/shared/dates";
 import { byMarket, lastMonthOf, monthSeries, summarizeHome, toStat, type MonthRow } from "../model/compute";
-import { DISTRICTS, SEOUL } from "@/shared/lib/districts";
-import { CHART_MONTHS } from "@/shared/lib/rules";
-import type { DistrictRow, GroupDetail, HomeData, ItemByDistricts, ItemDetail } from "../types";
+import { DISTRICTS, SEOUL } from "@priceview/shared/districts";
+import { CHART_MONTHS } from "../config/rules";
+import type { DistrictRow, GroupDetail, HomeData, ItemByDistricts, ItemDetail } from "../model/types";
 import { getBasis } from "./basis";
 import { getCatalog, getGroup, getLookups, resolveDistrict } from "./catalog";
-import { districtFilter, idList, rows } from "./db";
-import { recentStats } from "../model/stats";
+import { districtFilter, idList, rows } from "@/shared/api";
+import { recentStats } from "./stats";
 
 /** Home: up/down counts and cheap/pricey items for a district (or 서울 전체). */
 export async function getHome(gu: string): Promise<HomeData> {

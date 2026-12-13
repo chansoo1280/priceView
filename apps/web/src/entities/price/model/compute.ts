@@ -1,10 +1,10 @@
 /**
  * Pure calculations behind the screens: no DB, no React, so they run in unit tests
- * (apps/web/test). The data layer (entities/price/api) fetches rows and hands them here.
- * The rule values live in ./rules.ts.
+ * (compute.test.ts). The server queries (../api) fetch rows and hand them here.
+ * The rule values live in ../config/rules.ts.
  */
 import { addDays, addMonths } from "@priceview/shared/dates";
-import { MARKET_TYPES, type MarketKey } from "@/shared/lib/districts";
+import { MARKET_TYPES, type MarketKey } from "@priceview/shared/districts";
 import {
   COMPLETE_WEEK_LOOKBACK,
   COMPLETE_WEEK_RATIO,
@@ -14,10 +14,8 @@ import {
   MOVER_MIN_SAMPLES,
   USUAL_MIN_MONTHS,
   WINDOW_DAYS,
-} from "@/shared/lib/rules";
-import type { Basis, ByMarket, CatalogItem, CpiChange, HomeData, MonthPoint, Mover, Stat } from "../types";
-
-export type { Stat } from "../types";
+} from "../config/rules";
+import type { Basis, ByMarket, CatalogItem, CpiChange, HomeData, MonthPoint, Mover, Stat } from "./types";
 
 // ---------------------------------------------------------------------------
 // Basis week

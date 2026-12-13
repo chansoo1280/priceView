@@ -37,3 +37,7 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      # docs/architecture/fsd-layers.md: layer import rules and public APIs of apps/web/src.
+      - name: FSD lint (steiger)
+        run: pnpm --filter @priceview/web lint:fsd

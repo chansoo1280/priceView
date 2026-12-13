@@ -10,7 +10,7 @@ const BASE = "https://kosis.kr/openapi/Param/statisticsParameterData.do";
 /**
  * Table and codes, checked against the live API on 2026-12-04: DT_1J22003 소비자물가지수(2020=100)
  * has one classification level (시도별, T10 전국, T11 서울특별시) and one item, T 총지수.
- * There is no 전년동월비 item, so the change is computed from the index (web lib/compute).
+ * There is no 전년동월비 item, so the change is computed from the index (web entities/price/model/compute.ts).
  * Sending objL2 makes KOSIS answer err 21.
  */
 export const KOSIS_CPI = {

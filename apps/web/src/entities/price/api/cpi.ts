@@ -3,9 +3,9 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { addMonths, kstMonthStart } from "@priceview/shared/dates";
 import { cpiChange } from "../model/compute";
-import { CPI_MAX_AGE_MONTHS } from "@/shared/lib/rules";
-import type { CpiChange } from "../types";
-import { rows } from "./db";
+import { CPI_MAX_AGE_MONTHS } from "../config/rules";
+import type { CpiChange } from "../model/types";
+import { rows } from "@/shared/api";
 
 /** The home line's figure, or null (no data yet, stale, or the table is missing) so the line hides. */
 export async function getSeoulCpi(): Promise<CpiChange | null> {

@@ -1,5 +1,7 @@
 # FSD 점진적 도입 스펙 (fsd-gradual-adoption)
 
+> 2026-12-13: 이 계획은 끝났고 구조가 더 바뀌었습니다(표준 FSD + pages 계층, widgets 없음, `index.server.ts`, steiger 검사). 현재 기준은 [docs/architecture/fsd-layers.md](/docs/architecture/fsd-layers.md).
+
 기존 리뷰: `docs/refactoring-report.md` (2026-12-04, 아키텍처 현황 분석), `docs/renewal-plan.md` (2026-12-05, 리뉴얼 계획)
 
 ## 목적
