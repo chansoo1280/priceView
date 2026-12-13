@@ -3,6 +3,10 @@
 작성일: 2026-12-03 · 기준: `develop` (PR #26~#31 병합 후, 커밋 `0168d9c`)
 이 문서는 코드를 바꾸지 않고 현재 상태를 설명하고, 손볼 곳을 우선순위와 함께 제안합니다.
 
+> **2026-12-13 갱신**: 웹(`apps/web`)은 이후 FSD 구조로 바뀌었습니다. 폴더 구조와 코드 규칙의 기준은 이제
+> [docs/architecture/fsd-layers.md](architecture/fsd-layers.md) 하나입니다. 아래 본문의 파일 경로는 작성 당시 기준이며,
+> 지금 위치는 그 문서 6장 "옛 경로 → 현재 위치" 표에서 찾습니다. 3-1의 폴더 구조와 P2·P3·P4·P6의 "적용" 줄만 현재 경로로 고쳤습니다.
+
 ---
 
 ## 0. 요약 (비개발자용)
@@ -105,7 +109,7 @@ flowchart LR
 
 ### 2-3. 웹의 조회·캐시·갱신 (`apps/web`)
 
-- **조회는 한 폴더**: `entities/price/api/`가 DB를 읽는 유일한 곳입니다(P3 적용 후. 이전에는 `lib/queries.ts` 한 파일, 이후 `lib/data/`). `server-only`로 막혀 있어 브라우저 번들에 들어가지 않습니다. 계산은 `entities/price/model/compute.ts`, 기준 숫자는 `shared/lib/rules.ts`, 화면과 공유하는 타입은 `entities/price/types.ts`.
+- **조회는 한 폴더**: `entities/price/api/`가 DB를 읽는 유일한 곳입니다(P3 적용 후. 이전에는 `lib/queries.ts` 한 파일, 이후 `lib/data/`). `server-only`로 막혀 있어 브라우저 번들에 들어가지 않습니다. 계산은 `entities/price/model/compute.ts`, 기준 숫자는 `entities/price/config/rules.ts`, 화면과 공유하는 타입은 `entities/price/model/types.ts`.
 - **기준 주 결정**: `getBasis()`가 가장 최근 "완성된 주"를 고릅니다(직전 4주 중앙값의 80% 이상 행이 있는 주). 그 주까지 4주 평균을 그 전 4주와 비교합니다.
 - **통계 계산**: `recentStats()` SQL 하나가 현재 4주, 이전 4주, 작년 같은 4주, 최근 12개월 평균(평소 가격)을 표본 수 가중 평균으로 한 번에 구합니다.
 - **같은 요청 안 중복 제거**: `getBasis`, `getLookups`, `getCatalog`는 React `cache()`로 감싸 한 페이지를 만들 때 한 번만 실행됩니다.
@@ -124,17 +128,15 @@ flowchart LR
 ### 3-1. 폴더와 역할
 
 ```
-app/                      라우트(서버 컴포넌트). 데이터 조회 + 화면 조립만
-  [gu]/page.tsx           홈
-  [gu]/[group]/page.tsx   품목군 화면
-  items/[itemId]/districts/page.tsx  품목 구별 비교
-  settings, privacy, api/revalidate
-components/               컴포넌트가 한 폴더에 평평하게. 스타일은 Tailwind 클래스로 컴포넌트 안에
-lib/                      districts(공용, re-export), storage·location·native(브라우저 전용)
-shared/                   ui/(Button, Card, Spinner...), lib/(format, storage, rules, cx, dates, districts, location, native, types), api/
-entities/price/           model/(compute, stats), api/(db, basis, catalog, pages, cpi), types.ts
-app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크기·모서리·그림자), 기본 스타일
+app/                      라우트 파일만 (라우트 설정 + src/pages 다시 내보내기), globals.css(@theme 토큰)
+src/app/                  NativeBridge (앱 전용 동작)
+src/pages/                화면별 슬라이스: start, home, group, item-districts, settings, privacy
+src/features/             district-select, favorite, market-type-select
+src/entities/price/       config/rules, model/(compute, types), lib/format, ui/Change, api/(DB 조회, server-only)
+src/shared/               api/(DB 연결), lib/(cx, format, native, storage), ui/(Header, BackButton, IconButton, Card ...)
 ```
+
+자세한 규칙: [docs/architecture/fsd-layers.md](architecture/fsd-layers.md)
 
 ### 3-2. 서버/클라이언트 경계
 
@@ -172,7 +174,7 @@ app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크�
 
 ### P2. 판단 기준 숫자를 한곳에 모으기 (적용함, 2026-12-03)
 
-> 적용: `shared/lib/rules.ts`(`WINDOW_WEEKS`, `FLAT_PCT`, `YEAR_DAYS`, `COMPLETE_WEEK_RATIO`, `USUAL_MONTHS`, `MOVER_COUNT`, `CHART_MONTHS` 등)와 `isFlat()`. 값은 그대로이고, 로컬 Postgres에 가짜 데이터를 넣어 조회 결과(기준 주, 홈, 품목군 26개 조합, 구별 비교)가 바뀌기 전과 바이트 단위로 같음을 확인했습니다.
+> 적용: `entities/price/config/rules.ts`(`WINDOW_WEEKS`, `FLAT_PCT`, `YEAR_DAYS`, `COMPLETE_WEEK_RATIO`, `USUAL_MONTHS`, `MOVER_COUNT`, `CHART_MONTHS` 등)와 `isFlat()`. 값은 그대로이고, 로컬 Postgres에 가짜 데이터를 넣어 조회 결과(기준 주, 홈, 품목군 26개 조합, 구별 비교)가 바뀌기 전과 바이트 단위로 같음을 확인했습니다.
 
 - **현재**: "가격이 몇 %면 오름/내림인가" 같은 규칙이 흩어져 있습니다.
   - 1% 기준: `shared/lib/format.ts`의 `trend()`, `formatUsual()`, `entities/price/api/pages.ts`의 `getHome()`(오른/내린 품목 수, 싼/비싼 품목), `UsualLine.tsx`에서 각각 `1`을 따로 씀
@@ -184,7 +186,7 @@ app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크�
 
 ### P3. `lib/queries.ts` 나누기 (적용함, 2026-12-03)
 
-> 적용: `entities/price/api/`(`db.ts` 연결·SQL 도우미, `basis.ts`, `catalog.ts`, `stats.ts`, `pages.ts`, `index.ts`), 순수 계산은 `entities/price/model/compute.ts`(`pickBasis`, `toStat`, `byMarket`, `summarizeHome`, `monthSeries`), 타입은 `entities/price/types.ts`. 컴포넌트는 `@/entities/price`에서 가져옵니다. `apps/web/test/compute.test.ts` 단위 테스트 6개를 추가해 CI(`check.yml`)에서 돕니다. 시리즈 채우기는 `Map`으로 바꿨습니다. 로컬 Postgres 가짜 데이터로 모든 조회 결과가 분리 전과 바이트 단위로 같음을 확인했습니다.
+> 적용: `entities/price/api/`(`basis.ts`, `catalog.ts`, `stats.ts`, `pages.ts`, `cpi.ts`, 공개 진입점은 `entities/price/index.server.ts`), DB 연결·SQL 도우미는 `shared/api/db.ts`, 순수 계산은 `entities/price/model/compute.ts`(`pickBasis`, `toStat`, `byMarket`, `summarizeHome`, `monthSeries`), 타입은 `entities/price/model/types.ts`. 클라이언트 컴포넌트는 `@/entities/price`(서버 코드 없음)만 import합니다.
 
 - **현재**: 437줄 한 파일에 (1) 모듈을 불러오는 순간 DB 풀 생성, (2) 기준 주 계산, (3) 카탈로그, (4) 통계 SQL, (5) 화면별 가공(`getHome`, `getGroupDetail`, `getItemByDistricts`), (6) 날짜 유틸과 타입이 모두 들어 있습니다. 가공 로직(`toStat`, 기준 주 고르기, 12개월 시리즈 채우기)은 순수 계산인데 DB가 있는 파일 안에 있어 단위 테스트를 못 합니다. 클라이언트 컴포넌트도 타입을 이 파일에서 가져옵니다(`import type`이라 동작에는 문제없음).
 - **제안**
@@ -207,7 +209,7 @@ app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크�
 
 ### P4. 수집기와 웹의 중복 정리 → 작은 공용 패키지 (적용함, 2026-12-03)
 
-> 적용: `shared/lib/`(`districts.ts`: 자치구·시장 유형·분류와 `marketKeyByName`, `dates.ts`: `kstToday`, `kstMonthStart`, `addDays`, `addMonths`, `monthRange`, `monthsBack`, 단위 테스트 5개). 웹 `lib/districts.ts`는 이를 다시 내보내기만 하고, 수집기의 `SEOUL_DISTRICTS`·날짜 함수·`retentionStart`도 이를 씁니다. `item_groups.category` CHECK 제약은 P5와 함께 적용(마이그레이션 0003).
+> 적용: `packages/shared`(`@priceview/shared`, `districts.ts`: 자치구·시장 유형·분류와 `marketKeyByName`, `dates.ts`: `kstToday`, `kstMonthStart`, `addDays`, `addMonths`, `monthRange`, `monthsBack`, 단위 테스트 5개). 웹 `lib/districts.ts`는 이를 다시 내보내기만 하고, 수집기의 `SEOUL_DISTRICTS`·날짜 함수·`retentionStart`도 이를 씁니다. `item_groups.category` CHECK 제약은 P5와 함께 적용(마이그레이션 0003).
 
 - **현재 중복**
   - 자치구 목록: 웹 `lib/districts.ts`의 `DISTRICTS`(slug+이름, 26개)와 수집기 `sources/api.ts`의 `SEOUL_DISTRICTS`(이름 25개)
@@ -232,7 +234,7 @@ app/globals.css           Tailwind 가져오기, @theme 토큰(색·글자 크�
 
 ### P6. 컴포넌트 다듬기 (중복 정리는 적용함, 2026-12-03)
 
-> 적용: `useLocateDistrict()` 훅(`shared/lib/location.ts`), `basisText`를 `shared/lib/format.ts`로 옮기고 `BasisLabel.tsx` 삭제, `useMarketType`을 `shared/lib/storage.ts`로, 시장 유형을 이름 문자열 대신 `marketKeyByName`으로. 스타일 관련 항목(짝 없는 스타일, 그래프 색, 하드코딩 색)은 P9에서 처리합니다.
+> 적용: `useLocateDistrict()` 훅(현재 `features/district-select`), `basisText`를 format으로 옮기고(현재 `entities/price/lib/format.ts`) `BasisLabel.tsx` 삭제, `useMarketType`을 storage로(현재 `features/market-type-select`), 시장 유형을 이름 문자열 대신 `marketKeyByName`으로. 스타일 관련 항목(짝 없는 스타일, 그래프 색, 하드코딩 색)은 P9에서 처리합니다.
 
 | 항목 | 현재 | 제안 |
 | --- | --- | --- |

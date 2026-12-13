@@ -1,40 +1,23 @@
-// entities/price/index.ts
-// Public API export
-
-export {
-  pickBasis,
-  lastMonthOf,
-  toStat,
-  byMarket,
-  summarizeHome,
-  monthSeries,
-  cpiChange,
-  pctOf,
-  EMPTY_STAT,
-} from "./model/compute";
-
-export { recentStats } from "./model/stats";
-export { getSeoulCpi } from "./api/cpi";
-export { getBasis } from "./api/basis";
-export { getCatalog, getGroup, getLookups, resolveDistrict } from "./api/catalog";
-export { getHome, getGroupDetail, getItemByDistricts } from "./api/pages";
-export { rows, days, districtFilter, idList } from "./api/db";
-
+/**
+ * Public API of the price entity, safe for client and server components.
+ * Server-only DB reads are in ./index.server.ts (`@/entities/price/index.server`).
+ */
+export { isFlat, WINDOW_WEEKS } from "./config/rules";
+export { basisText, formatUsual, trend } from "./lib/format";
+export { Change } from "./ui/Change";
 export type {
   Basis,
-  CatalogItem,
-  CatalogGroup,
-  Category,
-  Stat,
   ByMarket,
-  Mover,
+  CatalogGroup,
+  CatalogItem,
+  Category,
   CpiChange,
-  HomeData,
-  MonthPoint,
-  ItemDetail,
-  GroupDetail,
   DistrictRow,
+  GroupDetail,
+  HomeData,
   ItemByDistricts,
-  StatRow,
-  MonthRow,
-} from "./types";
+  ItemDetail,
+  MonthPoint,
+  Mover,
+  Stat,
+} from "./model/types";

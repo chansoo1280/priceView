@@ -1,290 +1,139 @@
-# FSD 계층 아키텍처 문서 (Feature-Sliced Design)
+# 웹 앱 폴더 구조 (Feature-Sliced Design)
 
-priceView 웹 앱(`apps/web`)에 적용된 FSD 계층 구조와 규칙을 정의합니다.
+`apps/web`의 폴더 구조와 코드 규칙은 이 문서 하나가 기준입니다. 계층 import 규칙은 PR마다
+`pnpm --filter @priceview/web lint:fsd`([steiger](https://github.com/feature-sliced/steiger), FSD 공식 린터)가
+검사합니다(`.github/workflows/check.yml`).
 
----
-
-## 계층 구조 개요
-
-```
-apps/web/src/
-├── app/                    # Next.js App Router 라우트 (기존 유지)
-├── features/               # 사용자 시나리오 단위 (비즈니스 액션)
-├── entities/               # 핵심 도메인 엔티티 (데이터·타입·계산)
-├── widgets/                # 페이지 조립 블록 (독립적 UI)
-├── shared/                 # 순수 재사용 코드 (비즈니스 로직 없음)
-└── processes/              # (필요 시) 복잡한 멀티스텝 플로우
-```
+참고: [FSD 공식 문서](https://feature-sliced.design/kr/), [Next.js와 함께 쓰기](https://feature-sliced.design/kr/docs/guides/tech/with-nextjs)
 
 ---
 
-## 계층별 역할과 의존성 방향
-
-### 의존성 매트릭스 (상위 → 하위만 허용)
-
-| 계층 | 의존 가능 대상 | 의존 불가 대상 |
-|------|----------------|----------------|
-| `app` | `pages`, `widgets`, `features`, `entities`, `shared` | - |
-| `pages` | `widgets`, `features`, `entities`, `shared` | `app` |
-| `widgets` | `features`, `entities`, `shared` | `app`, `pages`, `widgets` |
-| `features` | `entities`, `shared` | `app`, `pages`, `widgets`, `features` (다른 슬라이스) |
-| `entities` | `shared` | `app`, `pages`, `widgets`, `features` |
-| `shared` | (없음) | 모든 상위 계층 |
-| `processes` | `features`, `entities`, `shared` | `app`, `pages`, `widgets` |
-
-> **핵심 원칙**: 의존성은 **단방향(상위→하위)**만 허용. 역방향 의존성 금지 (`entities` → `features` ❌, `shared` → `entities` ❌)
-
----
-
-## 각 계층 상세
-
-### 1. `app/` — 애플리케이션 진입점
-- Next.js App Router 라우트 (`app/[gu]/page.tsx` 등)
-- 레이아웃, 프로바이더, 전역 스타일
-- **직접 비즈니스 로직 포함 금지** — `widgets`/`features` 조합만 담당
-
-### 2. `features/` — 사용자 시나리오 (비즈니스 액션)
-**역할**: 사용자 액션(클릭, 입력, 제출)을 트리거로 하는 기능 단위
+## 1. 한눈에 보기
 
 ```
-features/
-├── price-search/    # 품목 검색·필터·정렬
-├── favorite/        # 즐겨찾기 토글·목록
-├── district-select/ # 자치구 선택 플로우
-└── index.ts
+apps/web/
+├── app/                 Next.js App Router. 라우팅만 (아래 2장)
+├── pages/README.md      빈 폴더. src/pages가 Pages Router로 읽히지 않게 막는 용도. 파일을 넣지 않음
+└── src/                 FSD 계층. `@/` = `src/`
+    ├── app/             전역 설정: native/NativeBridge (앱 뒤로 가기·연결 끊김 배너)
+    ├── pages/           화면 하나 = 슬라이스 하나
+    │   ├── start/          `/` 동네 고르기
+    │   ├── home/           `/[gu]` 우리 동네 홈 (싼/비싼 품목, 분류 탭, 품목 검색)
+    │   ├── group/          `/[gu]/[group]` 품목군 카드·그래프
+    │   ├── item-districts/ `/items/[id]/districts` 구별 가격
+    │   ├── settings/       `/settings`
+    │   └── privacy/        `/privacy`
+    ├── features/        두 화면 이상에서 쓰는 사용자 동작
+    │   ├── district-select/    동네 고르기, 내 위치로 찾기, 우리 동네 기억
+    │   ├── favorite/           즐겨찾기
+    │   └── market-type-select/ 전체·전통시장·대형마트 탭
+    ├── entities/
+    │   └── price/       가격 도메인: 판단 규칙, 계산, 타입, DB 조회, 등락 표시
+    └── shared/          도메인 모름
+        ├── api/         DB 연결과 SQL 도우미 (server-only)
+        ├── lib/         cx, format(숫자·날짜), native(Capacitor), storage(localStorage)
+        └── ui/          back-button, button, card, header, icon-button, spinner
 ```
 
-**슬라이스 내부 구조**:
-```
-features/price-search/
-├── ui/              # 컴포넌트 (검색 입력, 필터 패널)
-├── model/           # 상태·로직 (hooks, stores)
-├── api/             # API 호출 (선택)
-├── types.ts         # 슬라이스 내부 타입
-└── index.ts         # Public API export
-```
+widgets 계층은 없습니다. 여러 화면에서 같이 쓰는 큰 블록이 생길 때 만듭니다. 빈 계층·빈 슬라이스는 만들지 않습니다.
 
-**규칙**:
-- `entities/*`, `shared/*`만 의존 가능
-- 다른 `features/` 슬라이스 직접 의존 금지 (필요시 `shared` 통해 공통화)
-- `index.ts`로만 Public API 노출
+## 2. 계층과 import 방향
 
-### 3. `entities/` — 핵심 도메인 엔티티
-**역할**: 비즈니스 데이터 모델, 타입 정의, 계산 로직 (순수 데이터 계층)
+위 계층은 아래 계층만 가져다 씁니다. 같은 계층의 다른 슬라이스는 가져다 쓰지 않습니다.
 
 ```
-entities/
-├── price/       # 가격 타입, 계산(compute), 통계, CPI, 기준가격
-├── district/    # 자치구·동네 엔티티, 메타데이터
-├── item/        # 품목 엔티티, 카탈로그
-└── index.ts
+app/(라우트) → src/app → pages → features → entities → shared
 ```
 
-**슬라이스 내부 구조**:
-```
-entities/price/
-├── model/       # 계산 로직 (compute, stats, cpi, basis)
-├── api/         # 데이터 접근 (DB, 외부 API)
-├── types.ts     # 엔티티 타입 정의 (Price, PriceStat, CPIData 등)
-└── index.ts     # Public API export
-```
+| 계층 | 넣는 것 | 넣지 않는 것 |
+| --- | --- | --- |
+| 루트 `app/` | `page.tsx`, `layout.tsx`, `route.ts`, `globals.css`. 라우트 설정(`revalidate`, `dynamicParams`, `generateStaticParams`)과 `src/pages` 다시 내보내기 | 화면 마크업, 데이터 가공 |
+| `src/app` | 모든 화면에 한 번 붙는 것 (`NativeBridge`) | 특정 화면 코드 |
+| `pages` | 화면 조립, 그 화면에서만 쓰는 컴포넌트·훅 (예: `home/ui/CategoryBrowser`, `group/ui/PriceChart`) | 다른 화면과 같이 쓰는 것 → `features`·`entities`로 |
+| `features` | 두 화면 이상에서 쓰는 사용자 동작 (UI + 상태 훅) | 한 화면에서만 쓰는 동작 → 그 화면 `pages` 슬라이스로 |
+| `entities` | 도메인 데이터: 타입, 순수 계산, DB 조회, 도메인 표시 조각(`Change`) | 사용자 동작, 화면 조립 |
+| `shared` | 도메인을 모르는 도구와 UI 기본 조각 | `@/entities` 등 위 계층 import |
 
-**규칙**:
-- `shared/*`만 의존 가능
-- UI 컴포넌트, 훅(상태 관리) 포함 금지 — 순수 함수/타입만
-- `index.ts`로만 Public API 노출
+화면 하나에서만 쓰던 것을 두 번째 화면이 쓰게 되면 그때 `features`나 `entities`로 올립니다
+(steiger `insignificant-slice` 규칙이 참조 1곳짜리 슬라이스를 알려 줌). 예: 품목 검색은 홈에서만 써서 `pages/home`에 있습니다.
 
-### 4. `widgets/` — 페이지 조립 블록
-**역할**: 여러 features/entities를 조합해 독립적인 UI 블록 생성
+### 계층 밖 공용 코드: `@priceview/shared`
 
-```
-widgets/
-├── price-dashboard/   # 메인 대시보드 (카테고리+가격카드+차트+상승/하락)
-├── item-detail-card/  # 품목 상세 카드
-├── header/            # 앱 헤더
-├── start-screen/      # 초기 화면
-└── index.ts
-```
+`packages/shared`(`@priceview/shared/districts`, `@priceview/shared/dates`)는 웹과 수집기가 같이 쓰는 **워크스페이스 패키지**입니다.
+FSD의 `src/shared` 계층(`@/shared/...`)과 이름만 같고 다른 것입니다. 외부 라이브러리처럼 어느 계층에서든 바로 import합니다
+(자치구·시장 유형·분류 목록, KST 날짜 함수). 웹 안에서 다시 내보내는 파일은 두지 않습니다.
 
-**슬라이스 내부 구조**:
-```
-widgets/price-dashboard/
-├── ui/              # 컴포넌트 (탭, 카드 리스트, 차트 컨테이너)
-├── model/           # 위젯 레벨 상태 (최소화)
-├── index.ts         # Public API export
-```
+## 3. 슬라이스 안: 세그먼트와 공개 API
 
-**규칙**:
-- `features/*`, `entities/*`, `shared/*` 의존 가능
-- 비즈니스 로직 최소화 — `features` 훅/컴포넌트 조합 위주
-- 다른 `widgets/` 직접 의존 금지
+| 세그먼트 | 용도 |
+| --- | --- |
+| `ui/` | 컴포넌트 |
+| `model/` | 타입, 상태 훅, 순수 계산 |
+| `api/` | DB 조회 (`import "server-only"`) |
+| `lib/` | 슬라이스 안에서 쓰는 도우미 (예: `entities/price/lib/format.ts`의 `trend`, `basisText`) |
+| `config/` | 상수 (예: `entities/price/config/rules.ts`) |
 
-### 5. `shared/` — 순수 재사용 코드
-**역할**: 비즈니스 로직 없는 유틸리티·UI 프리미티브·API 클라이언트
+`types.ts`, `components/`, `hooks/`처럼 "무엇인지"로 이름 짓지 않고 "무엇에 쓰는지"로 짓습니다(steiger `segments-by-purpose`).
 
-```
-shared/
-├── ui/           # 프리미티브 컴포넌트 (Button, Card, Input, Spinner, IconButton...)
-├── lib/          # 순수 유틸 함수 (format, storage, dates, rules, cx...)
-├── api/          # 공통 fetcher, 에러 핸들링, 네이티브 브리지
-└── index.ts
-```
+**공개 API**: 슬라이스 밖에서는 `index.ts`로만 가져옵니다. `@/features/favorite/ui/FavoriteButton` 같은 안쪽 경로 import는 금지입니다.
+슬라이스 안에서는 상대 경로(`../model/types`)를 씁니다. `shared`는 슬라이스가 없으므로 `@/shared/lib/format`, `@/shared/ui/header`처럼
+라이브러리·컴포넌트 폴더마다 `index.ts`가 있습니다. 계층 전체를 묶는 `index.ts`(예: `src/shared/index.ts`)는 두지 않습니다.
 
-**하위 계층 가이드**:
+### 서버 전용 진입점: `@/entities/price/index.server`
 
-#### `shared/ui/` — 프리미티브 컴포넌트
-- Props로만 동작, 상태 없음, 비즈니스 로직 없음
-- 예시: `Button`, `Card`, `Input`, `Select`, `Spinner`, `IconButton`, `Modal`, `Toast`
-- 각 컴포넌트별 폴더 + `index.ts` export
+`entities/price`는 진입점이 둘입니다.
 
-#### `shared/lib/` — 순수 유틸 함수
-- 사이드 이펙트 없음, 테스트 가능, 타입 안전
-- 예시: `formatPrice`, `formatDate`, `formatPercent`, `cn` (className 합치기), `storage` (localStorage 래퍼), `dates` (KST 날짜 유틸)
+- `@/entities/price` (`index.ts`): 타입, 판단 규칙(`WINDOW_WEEKS`, `isFlat`), 표시 함수(`basisText`, `trend`, `formatUsual`), `Change`. 클라이언트 컴포넌트에서도 import 가능
+- `@/entities/price/index.server` (`index.server.ts`): `getBasis`, `getCatalog`, `getHome`, `getGroupDetail`, `getItemByDistricts`, `getSeoulCpi`.
+  `import "server-only"`라 클라이언트 컴포넌트가 가져오면 빌드가 실패합니다. 서버 컴포넌트(`pages/*/ui/*Page.tsx`)와 루트 `app/`만 씁니다
 
-#### `shared/api/` — 공통 API 클라이언트
-- 인증 헤더, 에러 변환, 재시도 로직만 담당
-- 예시: `fetcher` (fetch 래퍼), `handleApiError`, `nativeBridge` (Capacitor 네이티브 통신)
+FSD 도구는 `index.*.ts`를 모두 공개 API로 인정합니다. 다른 슬라이스에 서버 조회가 생기면 같은 방식으로 `index.server.ts`를 둡니다.
 
-**규칙**:
-- **어떤 상위 계층에도 의존하지 않음** (최하위 계층)
-- `index.ts`로 barrel export
+## 4. 코드 규칙 (2026-12-03 리팩토링 보고서에서 옮김)
 
----
+1. **화면 판단 기준 숫자는 한 파일**: `src/entities/price/config/rules.ts` (4주 창, 1% 보합, 평소 가격 12개월, 싼/비싼 품목 수, 그래프 12개월, CPI 표시 기한).
+   다른 파일에 숫자를 직접 쓰지 않습니다. 수집기 쪽 기준은 `jobs/collector/src/aggregate.ts`, `validate.ts` 상단
+2. **DB 조회는 `api` 세그먼트에만**: `entities/<slice>/api/*.ts`, 각 파일 첫 줄 `import "server-only"`. 연결·SQL 도우미는 `shared/api`.
+   페이지가 빌드될 때만 실행되고 방문자마다 DB에 접속하지 않습니다(`revalidate = false` + 수집 후 `/api/revalidate`)
+3. **순수 계산은 `model`, 단위 테스트는 옆에**: `entities/price/model/compute.ts` ↔ `compute.test.ts`. DB도 React도 import하지 않습니다.
+   `pnpm test`가 `src/**/*.test.ts`를 돌립니다
+4. **공유 타입은 엔티티 `model/types.ts`**: 서버 페이지와 클라이언트 컴포넌트가 같이 쓰는 모양(`Stat`, `ItemDetail` 등). DB 행 모양(`StatRow`, `MonthRow`)은 `compute.ts` 안
+5. **저장값은 `shared/lib/storage` 한 곳**: 키(`KEYS`)와 `useStored`만 둡니다. 즐겨찾기·시장 유형 훅은 각 feature의 `model`에
+6. **스타일**: Tailwind 클래스. 토큰은 루트 `app/globals.css`의 `@theme` 하나
 
-## Path Aliases (tsconfig.json)
+## 5. 검사
 
-```json
-{
-  "compilerOptions": {
-    "paths": {
-      "@/*": ["./*"],
-      "@/features/*": ["./src/features/*"],
-      "@/entities/*": ["./src/entities/*"],
-      "@/widgets/*": ["./src/widgets/*"],
-      "@/shared/*": ["./src/shared/*"]
-    }
-  }
-}
-```
+| 명령 | 내용 |
+| --- | --- |
+| `pnpm typecheck` | 타입 |
+| `pnpm test` | 단위 테스트 |
+| `pnpm --filter @priceview/web lint:fsd` | 계층 방향, 공개 API 우회, 세그먼트 이름, 참조 1곳짜리 슬라이스 |
+| `pnpm --filter @priceview/web e2e` | 화면 E2E (CI `e2e.yml`) |
 
-**사용 예시**:
-```ts
-import { PriceSearchInput, usePriceSearch } from '@/features/price-search';
-import { calculatePrice, Price } from '@/entities/price';
-import { PriceDashboard } from '@/widgets/price-dashboard';
-import { Button, Card } from '@/shared/ui';
-import { formatPrice, cn } from '@/shared/lib';
-import { fetcher } from '@/shared/api';
-```
+새 파일을 어디 둘지 헷갈리면: 한 화면에서만 쓰면 그 `pages` 슬라이스, 두 화면 이상이 쓰는 사용자 동작이면 `features`, 가격 데이터 자체면 `entities/price`, 도메인을 모르면 `shared`.
 
----
+## 6. 옛 경로 → 현재 위치
 
-## Public API 패턴 (필수)
+오래된 문서(`docs/refactoring-report.md`, `docs/home-ux-specification.md` 등)에 나오는 경로를 찾을 때 씁니다.
 
-**모든 슬라이스/계층은 `index.ts`에서만 공개 API를 export합니다.**
-
-```ts
-// ✅ 올바른 예: entities/price/index.ts
-export { calculatePrice, getStats, getCpiChange } from './model';
-export { fetchPriceData } from './api';
-export type { Price, PriceStat, CPIData } from './types';
-
-// ❌ 잘못된 예: 내부 구현 직접 import
-import { calculatePrice } from '@/entities/price/model/compute'; // 금지
-import { PriceCard } from '@/widgets/price-dashboard/ui/PriceCard'; // 금지
-```
-
-**이유**:
-- 내부 구현 은닉 (리팩토링 시 외부 영향 최소화)
-- 의존성 방향 강제 (순환 의존 방지)
-- API 변경 시 한 곳만 수정
-
----
-
-## 네이밍 컨벤션
-
-| 종류 | 네이밍 | 예시 |
-|------|--------|------|
-| 계층/슬라이스 디렉토리 | kebab-case | `price-search`, `price-dashboard` |
-| 컴포넌트 파일/export | PascalCase | `PriceSearchInput`, `Button`, `PriceDashboard` |
-| 훅 | `use` + PascalCase | `usePriceSearch`, `useDebounce` |
-| 유틸 함수 | camelCase | `formatPrice`, `cn`, `storageGet` |
-| 타입/인터페이스 | PascalCase | `Price`, `District`, `ApiResponse` |
-| 상수 | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT`, `DEFAULT_PAGE_SIZE` |
-| 내부 파일 (ui/model/api) | PascalCase | `PriceCard.tsx`, `usePriceSearch.ts`, `search.ts` |
-
----
-
-## 마이그레이션 가이드 (기존 코드 → FSD)
-
-### 기존 `components/` 매핑
-
-| 기존 컴포넌트 | 목표 계층·슬라이스 | 비고 |
-|--------------|-------------------|------|
-| `CategoryBrowser.tsx` | `widgets/price-dashboard/` | 탭+패널 조립 블록 |
-| `PriceCard.tsx` | `widgets/price-dashboard/` 또는 `shared/ui/` | 재사용성 판단 후 결정 |
-| `PriceChart.tsx` | `widgets/price-dashboard/` | 대시보드 전용 |
-| `DistrictPicker.tsx` | `features/district-select/` | 사용자 액션 트리거 |
-| `FavoriteButton.tsx` | `features/favorite/` | 즐겨찾기 액션 |
-| `ItemSearch.tsx` | `features/price-search/` | 검색 입력·필터 |
-| `MarketTypeTabs.tsx` | `widgets/price-dashboard/` | 탭 UI |
-| `MoversList.tsx` | `widgets/price-dashboard/` | 상승/하락 리스트 |
-| `Header.tsx` | `widgets/header/` (신규) | 앱 헤더 |
-| `StartScreen.tsx` | `widgets/start-screen/` (신규) | 초기 화면 |
-
-### 기존 `lib/` 매핑
-
-| 기존 파일 | 목표 계층·슬라이스 | 비고 |
-|-----------|-------------------|------|
-| `compute.ts` | `entities/price/model/` | 가격 계산 핵심 로직 |
-| `types.ts` | `entities/price/`, `entities/item/`, `entities/district/` | 타입 정의 분할 |
-| `data/catalog.ts` | `entities/item/` | 품목 카탈로그 |
-| `data/districts.ts` | `entities/district/` | 자치구 메타데이터 |
-| `data/pages.ts` | `entities/item/` | 페이지네이션 메타 |
-| `data/stats.ts` | `entities/price/model/` | 통계 계산 |
-| `data/cpi.ts` | `entities/price/model/` | CPI 계산 |
-| `data/basis.ts` | `entities/price/model/` | 기준가격 |
-| `data/db.ts` | `shared/api/` 또는 `entities/price/api/` | DB 접근 |
-| `format.ts` | `shared/lib/` | 포맷 유틸 |
-| `storage.ts` | `shared/lib/` | 스토리지 유틸 |
-| `rules.ts` | `shared/lib/` | 비즈니스 규칙 유틸 |
-| `location.ts` | `features/district-select/` | 위치 기반 자치구 선택 |
-| `native.ts` | `shared/api/` | 네이티브 브리지 |
-| `cx.ts` | `shared/lib/` | className 유틸 |
-| `districts.ts` | `entities/district/` | 자치구 유틸 |
-
----
-
-## 검증 체크리스트
-
-### 코드 리뷰 시 확인 사항
-
-- [ ] 의존성 방향 위반 없음 (`features` → `widgets` ❌, `entities` → `features` ❌)
-- [ ] 모든 슬라이스에 `index.ts` Public API 존재
-- [ ] 내부 구현(`ui/`, `model/`, `api/`) 직접 import 없음
-- [ ] `shared/`가 상위 계층 의존하지 않음
-- [ ] `entities/`에 UI 컴포넌트/훅 없음
-- [ ] `features/` 슬라이스 간 직접 의존 없음
-- [ ] Path alias 사용 일관성 (`@/features/*` 등)
-
-### 자동 검증 (추후 도입)
-
-- `eslint-plugin-import` 커스텀 룰로 의존성 방향 강제
-- `madge`로 순환 의존성 감지
-
----
-
-## 참고 자료
-
-- [Feature-Sliced Design 공식 문서](https://feature-sliced.design/)
-- [FSD 한국어 가이드](https://feature-sliced.design/ko/)
-- 프로젝트 스펙: `docs/specs/001-fsd-gradual-adoption/specification.md`
-- 구현 계획: `docs/plans/2026-12-12_143000-fsd-gradual-adoption.md`
-
----
-
-## 변경 이력
-
-| 날짜 | 버전 | 변경 내용 |
-|------|------|-----------|
-| 2026-12-12 | 1.0 | 초기 작성 (FSD 점진적 도입 1단계 기반 구조) |
+| 옛 경로 | 현재 |
+| --- | --- |
+| `app/[gu]/page.tsx` 등 화면 본문 | `src/pages/<화면>/ui/*Page.tsx` (루트 `app/`에는 라우트 설정만) |
+| `components/CategoryBrowser`, `MoversList`, `CpiLine`, `GroupIcon`, `ItemSearch` | `src/pages/home/ui/` (`ItemSearch`는 `PriceSearch*`로 대체) |
+| `components/GroupView`, `PriceCard`, `PriceChart`, `UsualLine` | `src/pages/group/ui/` |
+| `components/DistrictPriceList` | `src/pages/item-districts/ui/` |
+| `components/CreditsItem`, `settingList` | `src/pages/settings/ui/` |
+| `components/StartScreen` | `src/pages/start/ui/StartPage.tsx` |
+| `components/DistrictPicker`, `RememberDistrict`, `lib/location.ts` | `src/features/district-select/` |
+| `components/FavoriteButton`, `useFavorites` | `src/features/favorite/` |
+| `components/MarketTypeTabs`, `useMarketType` | `src/features/market-type-select/` |
+| `components/Change` | `src/entities/price/ui/Change.tsx` |
+| `components/Header`, `BackButton`, `IconButton` | `src/shared/ui/` |
+| `components/NativeBridge` | `src/app/native/NativeBridge.tsx` |
+| `lib/rules.ts` | `src/entities/price/config/rules.ts` |
+| `lib/compute.ts`, `lib/types.ts` | `src/entities/price/model/` |
+| `lib/data/*` (`queries.ts`) | `src/entities/price/api/`, 연결은 `src/shared/api/db.ts` |
+| `lib/format.ts` | 숫자·날짜는 `src/shared/lib/format/`, 등락·평소 대비·기준 기간 문구는 `src/entities/price/lib/format.ts` |
+| `lib/storage.ts`, `native.ts`, `cx.ts` | `src/shared/lib/<이름>/` |
+| `lib/districts.ts`, `dates.ts` | `@priceview/shared/districts`, `@priceview/shared/dates` 직접 import |
+| `test/compute.test.ts` | `src/entities/price/model/compute.test.ts` |

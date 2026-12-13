@@ -1,11 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { sql } from "drizzle-orm";
-import { CATEGORIES, districtByName, marketKeyByName, SEOUL, type MarketKey } from "@/shared/lib/districts";
-import { WINDOW_DAYS } from "@/shared/lib/rules";
-import type { CatalogGroup, Category } from "../types";
+import { CATEGORIES, districtByName, marketKeyByName, SEOUL, type MarketKey } from "@priceview/shared/districts";
+import { WINDOW_DAYS } from "../config/rules";
+import type { CatalogGroup, Category } from "../model/types";
 import { getBasis } from "./basis";
-import { days, rows } from "./db";
+import { days, rows } from "@/shared/api";
 
 type Lookups = {
   districtId: Map<string, number>; // slug -> id
