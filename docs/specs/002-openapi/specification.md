@@ -15,7 +15,7 @@
 
 - AI 비서는 먼저 `https://price-view.vercel.app/api/openapi.json`을 읽어 사용 가능한 API와 요청 방법을 파악하고, 질문에 맞는 API를 선택해 **실제로 조회한 데이터만 근거로** 답변한다. 데이터에 없는 내용은 추측하지 않는다.
 - 따라서 명세는 인간용 참조 문서가 아니라 **AI가 도구(tool)를 선택·호출하는 기계 가독 인터페이스**로 설계한다: 무인증 읽기, 안정적인 경로, 명시적 enum, operation별 사용 시점 설명과 예시, 한국어 단위·기간·지역·판매처 유형 표기 (FR-09~FR-12).
-- 사용자가 앱의 AI 비서 설정에 넣는 운영 프롬프트는 부록 A에 원문 그대로 보존한다. 이 프롬프트는 앱 코드에 내장하는 것이 아니라 **소비자(AI 비서) 측 계약**이며, 본 스펙은 그 프롬프트가 요구하는 능력(부록 A "주요 활용 기능")을 API·명세가 실제로 충족하는지를 검증 대상으로 삼는다.
+- 사용자가 앱의 AI 비서 설정에 넣는 운영 프롬프트는 부록 A에 원문 그대로 보존하고, 설정 화면의 "AI 비서 연결하기" 항목(FR-18)에서 사용자가 확인·복사할 수 있게 제공한다. 이 프롬프트는 **소비자(AI 비서) 측 계약**이며, 본 스펙은 그 프롬프트가 요구하는 능력(부록 A "주요 활용 기능")을 API·명세가 실제로 충족하는지를 검증 대상으로 삼는다.
 
 ### 1.2 AI 활용 기능 → API 매핑과 지원 한계 (실측 근거)
 
@@ -100,6 +100,7 @@
 2. **`GET /api/docs`** — Swagger UI 페이지. 위 명세를 로드해 전 엔드포인트를 **Try it out**으로 직접 호출할 수 있고, `POST /api/revalidate`용 Bearer 토큰을 Authorize로 입력할 수 있다 (토큰은 사용자가 직접 입력하는 값이며 서버에 저장·주입되지 않는다).
 3. **읽기 엔드포인트들** — §2.2의 6개 공개 함수를 HTTP로 노출한다. 파라미터·응답·오류는 아래 FR대로 명세에 정의하고, 실제 응답이 명세와 일치하는지 테스트로 검증한다.
 4. **기존 `POST /api/revalidate`** 를 명세에 포함한다 (현재 동작 그대로: 200/401/500과 `{error}` 응답 포함).
+5. **설정 화면 "AI 비서 연결하기" 항목** — `/settings`에서 팝업으로 부록 A 프롬프트 전문을 표시하고 복사할 수 있게 한다 (FR-18).
 
 ### 3.2 엔드포인트 인벤토리 (OQ-1 확정: A. 함수 1:1 평면 매핑)
 
@@ -153,6 +154,12 @@
 - **FR-15 (조회 범위 서버 강제)** 반환 범위는 서버가 고정하며 클라이언트 파라미터로 넓힐 수 없다: 기간은 최근 12개월(`CHART_MONTHS`)로 고정되고, 자치구 응답은 26행 고정, 정렬·임의 SQL 조건 파라미터는 존재하지 않는다. 향후 파라미터가 생겨도 서버 측 상한으로 강제하고, 명세에 적는 것만으로 갈음하지 않는다. §4.1 enum·양의 정수 `itemId` 검증(§3.3)은 파라미터 검증 계층으로 재사용한다.
 - **FR-16 (캐싱·비용 보호)** 동일 조건의 반복 조회는 DB에 닿지 않아야 한다: `Cache-Control: public, s-maxage=3600` + `stale-while-revalidate` 공유 캐시를 적용하고(OQ-5 확정, TTL은 실제 갱신 주기에 맞춰 조정), 주간 수집 후 기존 `POST /api/revalidate` 흐름과 연동해 캐시를 무효화한다. 캐시 히트/미스는 §8에서 검증 가능해야 한다.
 - **FR-17 (스캔 탐지 로그)** 요청 로그로 데이터 스캔 패턴을 기록한다: 짧은 시간의 서로 다른 품목·품목군 대량 조회, 26개 자치구(`gu`) 반복 순회, slug/`itemId` 무차별 대입으로 인한 비정상적 404율, 다중 API 조합 수집. 본 API에는 페이지네이션이 없으므로 "연속 페이지 조회"는 품목군·품목 열거로 번역한다. 탐지 시 1차 대응은 제한 강화이며, 자동 차단 봇 탐지 시스템은 범위 밖 (§7). 로그에는 비밀값·개인정보를 남기지 않는다.
+- **FR-18 (설정 화면 "AI 비서 연결하기")** 설정 화면(`/settings`)에 "AI 비서 연결하기" 항목을 추가해, 사용자가 부록 A의 운영 프롬프트를 확인하고 자기 AI 비서 설정에 붙여넣을 수 있게 한다.
+  - **진입**: 설정 화면의 행(row) 아이템으로 제공한다. 기존 `CreditsItem` 선례처럼 행 버튼을 누르면 팝업이 열린다 — 버튼 이름·행 라벨은 "AI 비서 연결하기"로 통일한다.
+  - **팝업 내용**: 프롬프트 전문(부록 A 원문)을 스크롤 가능한 영역에 표시한다. 전문은 문자 단위로 부록 A와 일치해야 하며, 단일 상수에서 렌더링해 화면 표시본과 복사본이 어긋날 수 없게 한다.
+  - **복사**: 팝업에 복사 버튼을 두어 프롬프트 전문을 클립보드에 복사한다. 복사 성공 시 사용자에게 완료 피드백을 보여야 한다. 클립보드 사용이 불가한 환경에서는 실패 사실을 알리고, 화면에 전문이 그대로 있어 수동 선택·복사가 가능해야 한다.
+  - **닫기·접근성**: 확인 버튼과 배경 탭으로 닫을 수 있어야 하고, 팝업 제목을 스크린 리더가 읽을 수 있게 연결한다 (`CreditsItem`의 native `<dialog>` 패턴 준수).
+  - **무부작용**: 팝업을 열거나 복사해도 네트워크 호출·DB 조회·localStorage 저장이 없어야 한다. 설정 화면은 기존처럼 정적이며, 프롬프트에는 공개 명세 URL만 포함되고 비밀값은 없다.
 
 ### 4.1 `gu` slug enum (실측: `packages/shared/src/districts.ts` `DISTRICTS`)
 
@@ -164,7 +171,7 @@
 
 | ID | 요구사항 |
 |----|----------|
-| NFR-01 | **비침습성**: 기존 함수·SQL·`compute`·`rules`·DB 스키마·페이지를 수정하지 않는다. 신규 코드는 Route Handler(얇은 래퍼)와 명세/문서 코드뿐이다. |
+| NFR-01 | **비침습성**: 기존 함수·SQL·`compute`·`rules`·DB 스키마·페이지를 수정하지 않는다. 신규 코드는 Route Handler(얇은 래퍼)·명세/문서 코드·설정 화면의 "AI 비서 연결하기" 항목(FR-18)뿐이다. |
 | NFR-02 | **FSD 준수**: `app/api/**/route.ts`는 라우팅만 담당하고, 데이터는 `@/entities/price/index.server` 공개 API로만 가져온다. `pnpm --filter @priceview/web lint:fsd` 통과 필수. |
 | NFR-03 | **비밀 보호**: 명세·Docs·응답 어디에도 `DATABASE_URL`, `REVALIDATE_SECRET`, 서울 OpenAPI 키, KOSIS 키가 포함되지 않는다. Docs의 Authorize는 사용자가 브라우저에 직접 입력하는 값만 사용한다. |
 | NFR-04 | **인증 정책 유지**: 읽기 엔드포인트는 공개 페이지와 같은 데이터이므로 무인증으로 둔다(단, 호출 제한 FR-14의 적용 대상이다). 유일한 쓰기성 엔드포인트 `POST /api/revalidate`의 Bearer 인증과 `timingSafeEqual` 비교는 변경하지 않는다. |
@@ -275,7 +282,7 @@ OWASP API Security Top 10의 "Unrestricted Resource Consumption"과 WSTG Rate Li
 - `/v1` 버전 접두사와 GraphQL 등 대안 인터페이스
 - `legacy/backend`(NestJS) API의 문서화 — 현행 웹 API가 아니므로 대상에서 제외한다
 - Swagger UI **안의** 코드 구현 방식(CDN 스크립트 vs 번들 패키지 등) — Plan 단계에서 확정
-- 앱 내장 AI 챗봇·프롬프트 자동 주입 기능 — AI 비서는 외부 소비자이며(§1.1), 부록 A 프롬프트는 앱 코드에 넣지 않는다. 본 스펙의 범위 밖은 **AI 비서 구현 자체**이고, 범위 안은 AI가 조회할 수 있는 API·명세·문서다
+- 앱 내장 AI 챗봇·프롬프트 자동 주입 기능 — AI 비서는 외부 소비자이며(§1.1), 앱이 프롬프트를 AI에 자동으로 전달하지는 않는다. 단, 설정 화면에서 프롬프트를 보여 주고 복사하게 하는 것(FR-18)은 본 스펙 범위 내다. 본 스펙의 범위 밖은 **AI 비서 구현 자체**이고, 범위 안은 AI가 조회할 수 있는 API·명세·문서와 설정 화면의 프롬프트 안내다
 - §1.2에서 "부분 지원"으로 판정한 전 품목 등락 목록 제공 — 필요하면 별도 스펙에서 서버 함수 확장을 다룬다
 
 ## 8. Acceptance Criteria (검증 기준)
@@ -294,6 +301,7 @@ OWASP API Security Top 10의 "Unrestricted Resource Consumption"과 WSTG Rate Li
 - [ ] 동일 조건 반복 조회가 `s-maxage=3600` + `stale-while-revalidate` 공유 캐시로 처리되어 DB에 닿지 않고, 수집 갱신 시 무효화된다 (FR-16, OQ-5)
 - [ ] Vercel Firewall/WAF 기본 방어와 API 경로 규칙이 운영 설정에 반영되어 있다 (플랫폼 측 확인 항목, §5.1 우선순위 1)
 - [ ] FR-17 스캔 패턴(품목·자치구 순회, 높은 404율)이 로그로 기록되고, 로그에 비밀값·개인정보가 없다
+- [ ] **설정 화면 검증 (FR-18)**: `/settings`의 "AI 비서 연결하기"를 누르면 팝업이 열리고 부록 A 프롬프트 전문(명세 URL 포함)이 표시되며, 복사 버튼으로 전문을 복사할 수 있고 복사 완료 피드백이 나타나고, 확인·배경 탭으로 닫힌다. 기존 설정 E2E(외부 링크·`CreditsItem` 팝업·개인정보 이동)가 깨지지 않는다
 
 ## 9. 참고 문서·코드
 
@@ -303,6 +311,7 @@ OWASP API Security Top 10의 "Unrestricted Resource Consumption"과 WSTG Rate Li
 - 상수: `packages/shared/src/districts.ts`, `packages/shared/src/dates.ts`
 - 기존 HTTP API: `apps/web/app/api/revalidate/route.ts`
 - 페이지 검증·404: `apps/web/src/pages/{home,group,item-districts}/ui/*Page.tsx`, `apps/web/e2e/errors.spec.ts`
+- 설정 화면 (FR-18 근거): `apps/web/src/pages/settings/ui/{SettingsPage.tsx, CreditsItem.tsx, settingList.ts}`, `apps/web/e2e/settings.spec.ts` (팝업 패턴은 `CreditsItem`의 native `<dialog>` 선례)
 - 아키텍처: `docs/architecture/fsd-layers.md`, `docs/web-plan.md`(2-3절 revalidate)
 - 보안 근거 (2026-12-15 검토 메모): [Vercel Firewall](https://vercel.com/docs/vercel-firewall), [Vercel DDoS Mitigation](https://vercel.com/docs/vercel-firewall/ddos-mitigation), [Vercel Rate Limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting), [OWASP API Security Top 10 — Unrestricted Resource Consumption](https://api-security.owasp.org/editions/2023/en/0xa4-unrestricted-resource-consumption/), [OWASP WSTG — Rate Limiting and Resource Consumption](https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/)
 
@@ -310,7 +319,7 @@ OWASP API Security Top 10의 "Unrestricted Resource Consumption"과 WSTG Rate Li
 
 ## 부록 A. AI 비서 운영 프롬프트 (사용자 제공, 소비자 측 계약)
 
-아래는 사용자가 앱의 AI 비서 설정에 넣는 프롬프트 원문이다. 본 스펙은 이 프롬프트가 전제하는 능력(§1.2)이 실제 API·명세로 충족되는지를 보장한다. 프롬프트 문구 자체는 본 스펙의 변경 대상이 아니며, API 경로가 확정되면 프롬프트의 명세 URL이 실제 제공 URL과 일치하는지만 확인한다.
+아래는 사용자가 앱의 AI 비서 설정에 넣는 프롬프트 원문이다. 본 스펙은 이 프롬프트가 전제하는 능력(§1.2)이 실제 API·명세로 충족되는지를 보장하며, 설정 화면의 "AI 비서 연결하기" 항목(FR-18)이 이 원문을 그대로 표시·복사하게 한다. 프롬프트 문구 자체는 본 스펙의 변경 대상이 아니며, API 경로가 확정되면 프롬프트의 명세 URL이 실제 제공 URL과 일치하는지만 확인한다.
 
 > 너는 '알고싶은 서울물가' 앱의 데이터를 활용하는 AI 비서야.
 >
