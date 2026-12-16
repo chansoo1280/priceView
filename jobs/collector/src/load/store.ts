@@ -1,5 +1,5 @@
 import { cpiMonthly, importRuns, prices, rejectedRows, type PoolDb } from "@priceview/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { CleanRow } from "../clean/clean.ts";
 import type { RawRow } from "../sources/fields.ts";
 
@@ -12,11 +12,15 @@ export async function startRun(db: PoolDb, kind: ImportKind, detail: string) {
   return run!.id;
 }
 
-export async function finishRun(
-  db: PoolDb,
-  runId: number,
-  result: { rowsRead: number; rowsUpserted: number; rowsDuplicate: number; rowsRejected: number; error?: string },
-) {
+export interface FinishRunResult {
+  rowsRead: number;
+  rowsUpserted: number;
+  rowsDuplicate: number;
+  rowsRejected: number;
+  error?: string;
+}
+
+export async function finishRun(db: PoolDb, runId: number, result: FinishRunResult) {
   await db
     .update(importRuns)
     .set({
@@ -25,6 +29,29 @@ export async function finishRun(
       finishedAt: new Date(),
     })
     .where(eq(importRuns.id, runId));
+}
+
+export type CollectionStatus = "succeeded" | "completed_with_warnings" | "failed";
+
+/**
+ * Record the outcome of a whole collection (all its batch runs) after validation:
+ * the status goes on every batch run, the collection telemetry on the first one.
+ * Runs that already failed on their own stay failed.
+ */
+export async function finishCollection(
+  db: PoolDb,
+  runIds: number[],
+  status: CollectionStatus,
+  telemetry: Record<string, unknown>,
+  error?: string,
+) {
+  if (runIds.length === 0) return;
+  const [head] = runIds;
+  await db
+    .update(importRuns)
+    .set({ status, ...(error ? { error } : {}) })
+    .where(and(inArray(importRuns.id, runIds), ne(importRuns.status, "failed")));
+  await db.update(importRuns).set({ stageTelemetry: telemetry }).where(eq(importRuns.id, head!));
 }
 
 export async function saveRejected(db: PoolDb, runId: number, rejected: { reason: string; raw: RawRow }[]) {

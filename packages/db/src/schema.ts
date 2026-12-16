@@ -224,7 +224,7 @@ export const prices = pgTable(
 // ---------------------------------------------------------------------------
 
 export const importKind = pgEnum("import_kind", ["api_weekly", "api_backfill", "csv"]);
-export const importStatus = pgEnum("import_status", ["running", "succeeded", "failed"]);
+export const importStatus = pgEnum("import_status", ["running", "succeeded", "completed_with_warnings", "failed"]);
 
 export const importRuns = pgTable("import_runs", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -239,6 +239,7 @@ export const importRuns = pgTable("import_runs", {
   error: text("error"),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
+  stageTelemetry: jsonb("stage_telemetry"),
 });
 
 /** Rows that could not be cleaned. Raw values kept as-is so they can be fixed later. */

@@ -11,9 +11,9 @@ on:
     paths:
       - "apps/android/**"
       - "apps/web/public/offline.html"
-      - "apps/web/components/NativeBridge*"
-      - "apps/web/lib/native.ts"
-      - "apps/web/lib/location.ts"
+      - "apps/web/src/app/native/**"
+      - "apps/web/src/shared/lib/native/**"
+      - "apps/web/src/features/district-select/model/location.ts"
       - ".github/workflows/android-e2e.yml"
   workflow_dispatch:
     inputs:

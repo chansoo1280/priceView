@@ -1,5 +1,5 @@
-// Manual check of lib/data against Neon: pnpm try-queries
-const q = await import("../lib/data/index.ts");
+// Manual check of entities/price (index.server) against Neon: pnpm try-queries
+const q = await import("@/entities/price/index.server");
 console.log("basis", await q.getBasis());
 const cat = await q.getCatalog();
 console.log("groups", cat.groups.length, "items", cat.groups.flatMap((g) => g.items).length, cat.categories.map((c) => `${c.name}:${c.groups.length}`).join(" "));

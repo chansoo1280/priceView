@@ -4,7 +4,7 @@ Loads the deployed web app (`WEB_URL` in `capacitor.config.ts`); only the offlin
 Package: `io.github.chansoo1280.priceview`. Native feature: Geolocation plugin for "내 위치로 찾기"
 (approximate location only: `ACCESS_COARSE_LOCATION`).
 
-App behaviour that lives in the web code (`apps/web/components/NativeBridge.tsx`, active only inside
+App behaviour that lives in the web code (`apps/web/src/app/native/NativeBridge.tsx`, active only inside
 the app, so it ships with a web deploy): back button (on home, press twice within 2s to exit),
 remembering the last page for the offline retry. Edge-to-edge: SystemBars `insetsHandling: "css"`
 injects `--safe-area-inset-*`, the web pads its headers and paints `#ecedef` behind the status bar;

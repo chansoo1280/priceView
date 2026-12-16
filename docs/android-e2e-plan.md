@@ -12,7 +12,7 @@
 | 앱 구조 | 배포된 웹(`https://price-view.vercel.app`)을 로드, 오프라인 화면만 앱에 포함 | `apps/android/capacitor.config.ts` |
 | 패키지명 | `io.github.chansoo1280.priceview` | `build.gradle`, `strings.xml` |
 | SDK | minSdk 26, compileSdk/targetSdk 37 (Play 신규 앱 요구치 API 36 이상 충족) | `variables.gradle` |
-| 네이티브 위치 | `@capacitor/geolocation` 설치, 웹 `lib/location.ts`가 앱 안에서는 플러그인을 씀 | **웹 재배포 전이라 앱에서는 아직 동작 안 함** |
+|| 네이티브 위치 | `@capacitor/geolocation` 설치, 웹 `shared/lib/location.ts`가 앱 안에서는 플러그인을 씀 | **웹 재배포 전이라 앱에서는 아직 동작 안 함** |
 | 오프라인 화면 | `errorPath: offline.html`, "다시 시도"는 배포 주소로 이동하도록 변환해 묶음 | `scripts/prepare-www.mjs` |
 | 스플래시 | Android 12+ SplashScreen API, 아이콘 초록(#46A636) 배경 | `styles.xml`, `drawable/splash.xml` |
 | 아이콘 | 기존 앱 아이콘으로 adaptive icon (전경 + 초록 배경) | `mipmap-*` |
@@ -78,7 +78,7 @@
   - 오프라인 화면: 홈과 같이 두 번 눌러 종료
   - 안내는 웹에서 그리는 작은 토스트(기존 디자인 색, 하단 safe area 위). 네이티브 Toast 플러그인은 쓰지 않음
 - 구현 위치 (4장 결정 C)
-  - 추천: 웹에 작은 클라이언트 컴포넌트(`NativeBridge`)를 레이아웃에 두고, 앱 안일 때만 `App.addListener("backButton", …)`로 위 규칙 처리 (현재 경로가 홈이면 두 번 눌러 종료와 토스트, 아니면 `canGoBack`에 따라 `history.back()` 또는 홈으로 이동, 종료는 `App.exitApp()`). `lib/location.ts`처럼 `window.Capacitor.Plugins`를 직접 써서 웹 번들에 Capacitor 패키지를 넣지 않음. 앱 업데이트 없이 고칠 수 있음
+  - 추천: 웹에 작은 클라이언트 컴포넌트(`NativeBridge`)를 레이아웃에 두고, 앱 안일 때만 `App.addListener("backButton", …)`로 위 규칙 처리 (현재 경로가 홈이면 두 번 눌러 종료와 토스트, 아니면 `canGoBack`에 따라 `history.back()` 또는 홈으로 이동, 종료는 `App.exitApp()`). `shared/lib/location.ts`처럼 `window.Capacitor.Plugins`를 직접 써서 웹 번들에 Capacitor 패키지를 넣지 않음. 앱 업데이트 없이 고칠 수 있음
   - 오프라인 화면은 웹 코드가 없으므로 묶음용 `offline.html`(prepare-www가 만드는 사본)에 두 번 눌러 종료 스크립트와 토스트를 추가
   - 대안: `MainActivity`에서 `OnBackPressedCallback`으로 처리. 웹과 무관하게 동작하지만 고칠 때마다 앱 업데이트 필요
 - 주의: 시작 화면 `/`는 `router.replace`로 우리 동네로 보내므로 기록에 남지 않음. 구별 가격 화면의 화면 안 뒤로 버튼(`BackButton`)과 하드웨어 뒤로가 같은 결과인지 확인
@@ -164,7 +164,7 @@
 | 10 | 오프라인 화면 | `/offline.html` 열림, "다시 시도" 버튼 있음, `context.setOffline(true)`로 앱 사용 중 끊김 띠 표시와 복구 시 사라짐 |
 | 11 | safe area (1-3 적용 후) | `--safe-area-inset-top`을 주입했을 때 헤더가 그만큼 내려감 |
 
-- 함께 추가할 단위 테스트(`node --test`): `prepare-www.mjs`의 변환(다시 시도 버튼이 배포 주소로 바뀌는지), `lib/location.ts`의 `districtAt`(구 경계 안팎 좌표)
+- 함께 추가할 단위 테스트(`node --test`): `prepare-www.mjs`의 변환(다시 시도 버튼이 배포 주소로 바뀌는지), `shared/lib/location.ts`의 `districtAt`(구 경계 안팎 좌표)
 - 앱 안에서만 동작하는 경로(네이티브 위치, 하드웨어 뒤로)는 Playwright로 `window.Capacitor`를 가짜로 넣어 웹 쪽 분기만 검증할 수 있음 (선택)
 
 ### 2-4. CI에서 돌릴지

@@ -22,7 +22,7 @@
 - 탭이 바뀌어도 그리드 타일(링크·이미지·그림자)은 불필요하게 재렌더링되지 않는다(패널 분리 `memo`, `panels` `useMemo` 등).
 - Playwright(Chromium, 390px)로 탭 클릭 시 `aria-selected` 변화가 누른 탭 1회로만 기록된다.
 
-### 2. 위치 버튼 (`apps/web/components/DistrictPicker.tsx`, `IconButton.tsx`, `lib/location.ts`)
+### 2. 위치 버튼 (`apps/web/components/DistrictPicker.tsx`, `apps/web/components/IconButton.tsx`, `shared/lib/location.ts`)
 
 - 버튼을 누르면 즉시 시각적 로딩 상태가 표시된다: 아이콘 대신 스피너(또는 아이콘 회전·흐림), 버튼 `disabled`, `aria-busy="true"`.
 - 버튼 아래 `role="status"` 메시지 줄에 "내 위치를 찾는 중이에요…"가 표시되어 화면 읽기 프로그램에도 전달된다.
@@ -47,7 +47,7 @@
 ## Out of Scope (나중에 구현 예정)
 
 - 카테고리 그리드의 가상 스크롤링(Windowing). 현재 패널 수(분류 7개, 분류당 8개)에서는 불필요.
-- 위치 찾기 결과를 영구 저장(캐시)하는 기능. `maximumAge`는 이미 `lib/location.ts`에서 처리 중.
+- 위치 찾기 결과를 영구 저장(캐시)하는 기능. `maximumAge`는 이미 `shared/lib/location.ts`에서 처리 중.
 - `DistrictPicker`를 서버 컴포넌트로 분리하여 클라이언트에 `picker` prop으로 주입하는 리팩토링(`docs/refactoring-report.md` 참고).
 
 ## Open Questions

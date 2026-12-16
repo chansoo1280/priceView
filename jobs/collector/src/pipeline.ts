@@ -4,6 +4,8 @@ import type { Resolver } from "./load/resolve.ts";
 import { finishRun, saveRejected, startRun, upsertPrices, type ImportKind, type ResolvedRow } from "./load/store.ts";
 import { normNo, normText } from "./clean/normalize.ts";
 import type { RawRow } from "./sources/fields.ts";
+import { createTelemetryContext } from "./telemetry.ts";
+import { validatePhase1, type Phase1Result } from "./validate.ts";
 
 /**
  * Some rows carry the market number but an empty market name. Borrow the name that the
@@ -42,7 +44,10 @@ export interface Report {
   markets: number;
   items: number;
   districts: number;
+  districtRows: Record<string, number>;
   upserted?: number;
+  /** Phase 1 (pre-store) validation result */
+  phase1?: Phase1Result;
 }
 
 export interface CleanBatch {
@@ -53,11 +58,17 @@ export interface CleanBatch {
 
 /** Clean and de-duplicate one batch. Pure; does not touch the DB. */
 export function cleanBatch(detail: string, input: RawRow[], keep?: (r: CleanRow) => boolean): CleanBatch {
+  const telemetryCtx = createTelemetryContext();
+
+  telemetryCtx.markStage("clean", { rows_input: input.length });
   const { rows: raws, filled } = fillMarketNames(input);
+  telemetryCtx.addCounter("market_names_filled", filled);
+
   const ok: CleanRow[] = [];
   const rejected: { reason: RejectReason; raw: RawRow }[] = [];
   const counts: Partial<Record<RejectReason, number>> = {};
   const samples: Partial<Record<RejectReason, RawRow[]>> = {};
+
   for (const raw of raws) {
     const res = cleanRow(raw);
     if (res.ok) {
@@ -69,8 +80,32 @@ export function cleanBatch(detail: string, input: RawRow[], keep?: (r: CleanRow)
     const s = (samples[res.reason] ??= []);
     if (s.length < 3) s.push(raw);
   }
+
+  telemetryCtx.addCounter("rows_input", raws.length);
+  telemetryCtx.addCounter("rejected", rejected.length);
+
   const { rows, duplicates, conflicts } = dedupe(ok);
+  telemetryCtx.addCounter("rows_kept", rows.length);
+  telemetryCtx.addCounter("duplicates_removed", duplicates);
+  telemetryCtx.addCounter("conflicts_resolved", conflicts);
+
+  // Phase 1 validation (pre-store)
+  const phase1 = validatePhase1({ rows, rejected, report: { detail, rowsRead: raws.length, rowsKept: rows.length, duplicates, duplicateConflicts: conflicts, monthMismatch: 0, marketNamesFilled: filled, rejected: {}, rejectedSamples: {}, dateRange: null, markets: 0, items: 0, districts: 0, districtRows: {} } });
+  telemetryCtx.addCounter("phase1_checks_run", phase1.checksRun);
+  telemetryCtx.addCounter("phase1_checks_passed", phase1.checksPassed);
+  telemetryCtx.addCounter("phase1_checks_failed", phase1.checksFailed);
+
+  // Collect district-level row counts for Phase 2 validation
+  const districtRows: Record<string, number> = {};
+  for (const row of rows) {
+    const district = row.districtName ?? "unknown";
+    districtRows[district] = (districtRows[district] || 0) + 1;
+  }
+  telemetryCtx.addCounter("district_rows_count", Object.keys(districtRows).length);
+
   const dates = rows.map((r) => r.surveyDate).sort();
+  telemetryCtx.endStage();
+
   return {
     rows,
     rejected,
@@ -88,6 +123,8 @@ export function cleanBatch(detail: string, input: RawRow[], keep?: (r: CleanRow)
       markets: new Set(rows.map((r) => `${r.marketNo}|${r.marketName}`)).size,
       items: new Set(rows.map((r) => `${r.itemNo}|${r.itemName}`)).size,
       districts: new Set(rows.map((r) => r.districtName)).size,
+      districtRows,
+      phase1,
     },
   };
 }
@@ -117,6 +154,7 @@ export async function storeBatch(
       rowsRejected: batch.rejected.length,
     });
     batch.report.upserted = upserted;
+    return runId;
   } catch (err) {
     await finishRun(db, runId, {
       rowsRead: batch.report.rowsRead,

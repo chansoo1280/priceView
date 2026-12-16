@@ -162,7 +162,7 @@ apps/android/e2e/
 트리거 (결정 3)
 | 방식 | 대상 | 월 예상 |
 |---|---|---|
-| ① PR + 경로 필터 (추천) | `develop`/`master` 대상 PR 중 `apps/android/**`, `apps/web/public/offline.html`, `apps/web/components/NativeBridge*`, `apps/web/lib/native.ts`, `apps/web/lib/location.ts`, 워크플로 파일이 바뀐 경우 + 수동 실행 | 수십~150분 |
+| ① PR + 경로 필터 (추천) | `develop`/`master` 대상 PR 중 `apps/android/**`, `apps/web/public/offline.html`, `apps/web/components/NativeBridge*`, `apps/web/shared/lib/native.ts`, `apps/web/shared/lib/location.ts`, 워크플로 파일이 바뀐 경우 + 수동 실행 | 수십~150분 |
 | ② 수동 + 릴리스 전 | `workflow_dispatch`만. 앱 빌드를 올리기 전에 직접 실행 | 수십 분 |
 | ③ 매주 한 번 | 주간 수집 뒤 운영 주소로 (2장 a) | 약 60분 |
 

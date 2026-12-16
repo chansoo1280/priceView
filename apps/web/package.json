@@ -8,10 +8,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc -p .",
-    "test": "tsx --test test/*.test.ts",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "try-queries": "tsx --env-file=../../.env --conditions=react-server scripts/try-queries.ts",
     "e2e": "playwright test",
-    "e2e:report": "playwright show-report"
+    "e2e:report": "playwright show-report",
+    "lint:fsd": "steiger ./src"
   },
   "dependencies": {
     "@priceview/db": "workspace:*",
@@ -24,11 +25,13 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@feature-sliced/steiger-plugin": "^0.8.2",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "steiger": "^0.10.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"

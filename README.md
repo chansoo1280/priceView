@@ -46,6 +46,15 @@ docs/         설계 문서와 화면 자료
 - pnpm 11.22.0
 - 웹 데이터 연결을 위한 Neon PostgreSQL 데이터베이스
 
+이 저장소는 pnpm 워크스페이스라서 `npm install`, `npm run dev`는 동작하지 않습니다. pnpm이 없다면 Node.js에 포함된 corepack으로 `package.json`의 `packageManager`(pnpm@11.22.0)를 활성화합니다.
+
+```sh
+corepack enable
+pnpm --version   # 11.22.0
+```
+
+`corepack` 명령이 없다면 `npm install -g corepack` 후 다시 실행하거나, `npm install -g pnpm@11.22.0`으로 직접 설치합니다.
+
 저장소를 내려받은 뒤 의존성을 설치합니다.
 
 ```sh
@@ -54,7 +63,11 @@ cd priceView
 pnpm install
 ```
 
-`.env.example`을 참고해 저장소 루트에 `.env` 파일을 만들고 필요한 값을 설정합니다.
+저장소 루트에서 `.env.example`을 `.env`로 복사한 뒤 값을 채웁니다. 웹 앱만 실행한다면 `DATABASE_URL`만 있으면 됩니다. 값은 [Neon 콘솔](https://console.neon.tech)의 프로젝트 Dashboard에서 Connect를 눌러 나오는 연결 문자열(pooled)을 복사해 쓰며, 저장소 관리자에게 공유받아도 됩니다. `.env`는 Git에서 제외되어 있으니 커밋하지 마세요.
+
+```sh
+cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
+```
 
 | 변수 | 용도 |
 | --- | --- |
@@ -69,7 +82,7 @@ pnpm install
 pnpm --filter @priceview/web dev
 ```
 
-기본 개발 주소는 [http://localhost:3000](http://localhost:3000)입니다. 데이터베이스가 준비되어 있고 `DATABASE_URL`이 설정되어 있어야 가격 데이터가 표시됩니다.
+기본 개발 주소는 [http://localhost:3000](http://localhost:3000)입니다. 개발 서버는 루트가 아니라 위 명령(`--filter @priceview/web`)으로 실행합니다. 데이터베이스가 준비되어 있고 `DATABASE_URL`이 설정되어 있어야 가격 데이터가 표시됩니다.
 
 ### 데이터베이스 준비 및 수집
 
