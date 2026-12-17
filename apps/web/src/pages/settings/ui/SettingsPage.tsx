@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackButton } from "@/shared/ui/back-button";
+import { VersionItems } from "./VersionItems";
 import { CreditsItem } from "./CreditsItem";
 import { Header } from "@/shared/ui/header";
 import { settingList as s } from "./settingList";
@@ -18,6 +19,7 @@ export function SettingsPage() {
         <section className={s.section}>
           <h2 className={s.heading}>앱 정보</h2>
           <ul className={s.list}>
+            <VersionItems />
             <li className={s.item}>
               데이터 출처
               <a className={s.value} href="https://data.seoul.go.kr/dataList/OA-1170/S/1/datasetView.do" target="_blank" rel="noreferrer">

@@ -1,0 +1,67 @@
+name: Production smoke
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  statuses: read
+  issues: write
+
+concurrency:
+  group: production-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BASE_URL: https://price-view.vercel.app
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Wait for Vercel and confirm the production revision
+        id: deploy
+        timeout-minutes: 10
+        run: |
+          for attempt in {1..50}; do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '[.statuses[] | select(.context=="Vercel")][0].state')
+            case "$status" in
+              failure|error) exit 1 ;;
+              success)
+                curl -sS --max-time 8 -D headers.txt -o /dev/null "$PLAYWRIGHT_BASE_URL/api/app-policy/android" || true
+                if grep -iq "^x-web-revision: $GITHUB_SHA[[:space:]]*$" headers.txt; then
+                  id=$(awk 'tolower($1)=="x-deployment:" {print $2}' headers.txt | tr -d '\r')
+                  [[ "$id" =~ ^[a-zA-Z0-9_-]+$ ]]
+                  echo "deployment=$id" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi ;;
+            esac
+            sleep 10
+          done
+          exit 1
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @priceview/web...
+      - run: pnpm --filter @priceview/web exec playwright install --with-deps chromium
+      - name: Check policy and core navigation
+        working-directory: apps/web
+        env:
+          EXPECTED_DEPLOYMENT: ${{ steps.deploy.outputs.deployment }}
+        run: pnpm exec playwright test production.spec.ts --reporter=list
+      - name: Report failure
+        if: failure()
+        env:
+          DEPLOYMENT: ${{ steps.deploy.outputs.deployment }}
+          DEPLOY_STEP: ${{ steps.deploy.outcome }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh issue create --title "운영 점검 실패 ${GITHUB_SHA:0:7}" \
+            --body "@$OWNER $(date -u +%FT%TZ) · 배포 ${DEPLOYMENT:-미확인} · 커밋 $GITHUB_SHA · 배포 확인 $DEPLOY_STEP
+          실패 단계 및 로그 $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

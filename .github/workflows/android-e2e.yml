@@ -10,6 +10,11 @@ on:
     branches: [develop, master]
     paths:
       - "apps/android/**"
+      - "apps/web/app/api/app-policy/**"
+      - "apps/web/src/shared/lib/app-policy/**"
+      - "apps/web/src/features/app-update/**"
+      - "apps/web/app/layout.tsx"
+      - "apps/web/next.config.ts"
       - "apps/web/public/offline.html"
       - "apps/web/src/app/native/**"
       - "apps/web/src/shared/lib/native/**"
