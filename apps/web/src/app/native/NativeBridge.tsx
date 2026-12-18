@@ -49,6 +49,8 @@ export function NativeBridge() {
     if (!app) return;
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
     const handle = app.addListener("backButton", ({ canGoBack }) => {
+      // The update dialog owns navigation until dismissed or the policy is checked again.
+      if (document.querySelector("dialog[data-update-dialog][open]")) return;
       if (isHome(pathRef.current)) {
         const now = Date.now();
         if (now - lastPress.current < EXIT_WINDOW_MS) {

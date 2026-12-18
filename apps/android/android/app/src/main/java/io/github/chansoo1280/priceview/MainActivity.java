@@ -1,5 +1,7 @@
 package io.github.chansoo1280.priceview;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -31,6 +33,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(PlayUpdate.class);
         super.onCreate(savedInstanceState);
         // Edge-to-edge on every API level (forced from targetSdk 35). The web is light-only,
         // so both bars keep dark icons even in dark mode; the web paints behind them
@@ -66,6 +69,25 @@ public class MainActivity extends BridgeActivity {
                  * onPageFinished), and it must not replace the last screen that did load.
                  */
                 private String failedUrl;
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    Uri uri = request.getUrl();
+                    Uri site = Uri.parse(bridge.getServerUrl());
+                    boolean trusted = site.getScheme().equals(uri.getScheme())
+                        && site.getEncodedAuthority().equals(uri.getEncodedAuthority());
+                    if (trusted) return super.shouldOverrideUrlLoading(view, request);
+                    if (uri.toString().equals(bridge.getErrorUrl())) return false;
+                    if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme())
+                            && uri.getHost() != null && uri.getUserInfo() == null) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        } catch (ActivityNotFoundException ignored) {
+                            // Never fall back to loading an external URL inside the bridge.
+                        }
+                    }
+                    return true;
+                }
 
                 @Override
                 public void onPageStarted(WebView view, String url, Bitmap favicon) {
@@ -116,7 +138,7 @@ public class MainActivity extends BridgeActivity {
 
     private boolean isOfflinePage(String url) {
         String errorUrl = getBridge().getErrorUrl();
-        return url != null && errorUrl != null && url.startsWith(errorUrl);
+        return url != null && errorUrl != null && url.equals(errorUrl);
     }
 
     private void updateOfflineBack(String url) {
@@ -145,7 +167,7 @@ public class MainActivity extends BridgeActivity {
 
     /** Same rule as offline.html: a same-site absolute path that isn't the offline page. */
     private static boolean isSafePath(String path) {
-        return path != null && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/offline");
+        return path != null && path.startsWith("/") && !path.startsWith("//") && !path.contains("\\") && !path.startsWith("/offline");
     }
 
     /** Exposed to pages as window.PriceViewApp; it only reveals which screen was last open. */

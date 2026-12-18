@@ -43,6 +43,13 @@
       "when": 1797064892405,
       "tag": "0005_massive_the_captain",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797415797406,
+      "tag": "0006_android_policy",
+      "breakpoints": true
     }
   ]
 }
