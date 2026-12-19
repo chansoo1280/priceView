@@ -1,6 +1,6 @@
 # 내 위치로 찾기 정확도 개선 Specification
 
-> 상태: **Draft — 구현 PR 단계** · 2026-12-20 · develop 기준
+> 상태: **확정 — 정확한 위치 권한 추가 승인됨** · 2026-12-20 · develop 기준
 > 관련 문서: [웹 E2E 계획](../../android-e2e-plan.md) 1-1·결정 B · [Android E2E 계획](../../android-native-e2e-plan.md) 3-2 · [웹 계획](../../web-plan.md) 구 경계
 
 ## 1. 목표와 범위
