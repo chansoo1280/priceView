@@ -42,3 +42,19 @@ test("설정에 주소로 바로 들어와 뒤로를 누르면 우리 동네 홈
   await fresh.getByRole("button", { name: "뒤로" }).click();
   await expect(fresh).toHaveURL("/mapo");
 });
+
+test("AI 비서 연결하기 팝업에서 프롬프트를 보고 복사한다", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: /AI 비서 연결하기/ }).click();
+  const dialog = page.getByRole("dialog", { name: "AI 비서 연결하기" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/price-view\.vercel\.app\/api\/openapi\.json/)).toBeVisible();
+  await dialog.getByRole("button", { name: "프롬프트 복사" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("프롬프트를 복사했어요.");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^너는 '알고싶은 서울물가' 앱의 데이터를 활용하는 AI 비서야\./);
+  expect(copied).toContain("조회한 것처럼 답변하지 마.");
+  await dialog.getByRole("button", { name: "확인" }).click();
+  await expect(dialog).toBeHidden();
+});

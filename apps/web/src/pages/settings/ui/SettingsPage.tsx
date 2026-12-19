@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackButton } from "@/shared/ui/back-button";
+import { AiAssistantItem } from "./AiAssistantItem";
 import { VersionItems } from "./VersionItems";
 import { CreditsItem } from "./CreditsItem";
 import { Header } from "@/shared/ui/header";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "설정" };
 
 const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL;
 
-/** App info, data sources, privacy policy, review link (renewal-plan 3-11 설정). */
+/** App info, data sources, AI assistant prompt, privacy policy, review link (renewal-plan 3-11 설정, spec 002 FR-18). */
 export function SettingsPage() {
   return (
     <>
@@ -57,6 +58,12 @@ export function SettingsPage() {
               <span className={s.value}>매주 수요일</span>
             </li>
             <CreditsItem />
+          </ul>
+        </section>
+        <section className={s.section}>
+          <h2 className={s.heading}>AI 비서</h2>
+          <ul className={s.list}>
+            <AiAssistantItem />
           </ul>
         </section>
         <section className={s.section}>

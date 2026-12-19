@@ -1,6 +1,6 @@
 # OpenAPI 명세 (서울 물가 조회 API) Specification
 
-> 상태: **Draft — Specify 단계** (구현 전 단일 진실 공급원, 사용자 검토 대기)
+> 상태: **구현됨 (2026-12-20)** — 구현에서 정한 사항은 §10 구현 메모
 > 실측 기준일: 2026-12-15, 브랜치 `develop`
 > 관련 스펙: `docs/specs/collector-observability/specification.md`, `docs/specs/001-fsd-gradual-adoption/specification.md`
 > 관련 문서: `docs/architecture/fsd-layers.md`, `docs/web-plan.md`
@@ -314,6 +314,20 @@ OWASP API Security Top 10의 "Unrestricted Resource Consumption"과 WSTG Rate Li
 - 설정 화면 (FR-18 근거): `apps/web/src/pages/settings/ui/{SettingsPage.tsx, CreditsItem.tsx, settingList.ts}`, `apps/web/e2e/settings.spec.ts` (팝업 패턴은 `CreditsItem`의 native `<dialog>` 선례)
 - 아키텍처: `docs/architecture/fsd-layers.md`, `docs/web-plan.md`(2-3절 revalidate)
 - 보안 근거 (2026-12-15 검토 메모): [Vercel Firewall](https://vercel.com/docs/vercel-firewall), [Vercel DDoS Mitigation](https://vercel.com/docs/vercel-firewall/ddos-mitigation), [Vercel Rate Limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting), [OWASP API Security Top 10 — Unrestricted Resource Consumption](https://api-security.owasp.org/editions/2023/en/0xa4-unrestricted-resource-consumption/), [OWASP WSTG — Rate Limiting and Resource Consumption](https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/)
+
+## 10. 구현 메모 (2026-12-20)
+
+Plan 단계로 넘긴 항목과, 구현하면서 스펙과 다르게 정한 것을 기록한다.
+
+- **명세 위치**: `apps/web/src/entities/price/config/openapi.ts` (순수 객체, `@/entities/price`에서 export). 라우트 처리(검증·404·`{basis, data}` 래핑·로그)는 `entities/price/api/http.ts`, `app/api/**/route.ts`는 핸들러 선택과 캐시 설정만 한다.
+- **FR-01**: `/api/docs`·`/api/openapi.json` 자체는 명세 operation에 넣지 않았다.
+- **Swagger UI (§7 Plan 항목)**: jsDelivr의 `swagger-ui-dist@5.36.0`을 SRI 해시로 고정해 불러오는 정적 HTML. `next.config.ts`가 `/api/docs`에만 CSP `script-src`에 `https://cdn.jsdelivr.net`을 더한다.
+- **캐시 (OQ-5·FR-16, 변경)**: `Cache-Control: s-maxage=3600` 헤더 대신 페이지와 같은 ISR(`revalidate = false`)을 쓴다. 첫 요청 뒤로는 DB에 닿지 않고, 주간 수집 후 기존 `POST /api/revalidate`(`revalidatePath("/", "layout")`)가 API 캐시까지 비운다. TTL을 따로 둘 필요가 없어 주간 갱신과 정확히 맞는다. `/api/home/{gu}` 26개와 `basis`·`catalog`·`cpi`는 빌드 때 만들어진다.
+- **500 응답 (FR-06, 변경)**: ISR은 핸들러가 돌려준 응답을 상태와 관계없이 캐시하므로, 오류를 `{error}` JSON으로 돌려주면 일시적인 DB 오류가 다음 수집까지 굳는다. 그래서 오류는 로그만 남기고 다시 던진다(캐시되지 않고, 이전 정상 응답이 있으면 그것이 계속 나간다). 500 본문 형식은 보장하지 않으며 명세에도 그렇게 적었다. 404는 `{error: "district|group|item not found"}`.
+- **CORS (FR-13)**: 읽기 경로와 `/api/openapi.json`에 `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, HEAD, OPTIONS` (`next.config.ts`). `/api/revalidate`에는 붙이지 않는다.
+- **로그 (FR-17)**: 캐시되지 않은 요청마다 `{"api", "status", ...경로 파라미터}` JSON 한 줄. IP·헤더는 남기지 않는다. 캐시 히트는 앱 코드를 거치지 않으므로 전체 요청 패턴은 Vercel 요청 로그로 본다.
+- **호출 제한 (FR-14, 미완)**: OQ-9대로 앱 코드에는 넣지 않았다. Vercel Firewall에 §5.1 등급별 규칙을 대시보드에서 설정해야 하며, Hobby 요금제에서 쓸 수 있는 규칙 수를 확인해야 한다.
+- **테스트 (FR-07)**: `config/openapi.test.ts` — OpenAPI 3.1 문서 검증(`@seriousme/openapi-schema-validator`), 예시값·`compute` 결과의 스키마 일치(`ajv`), `gu` enum, 비밀값 없음. `e2e/api.spec.ts` — 실제 DB로 띄운 사이트의 응답 전부를 `/api/openapi.json` 스키마로 검증하고 404·CORS·문서 페이지를 확인한다.
 
 ---
 

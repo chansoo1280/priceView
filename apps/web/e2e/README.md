@@ -9,7 +9,8 @@
 | `start.spec.ts` | 1 첫 방문, 2 동네 선택과 저장, 3 내 위치로 찾기 (마포구 좌표, 서울 밖, 권한 없음) |
 | `home.spec.ts` | 4 홈: 카테고리 탭, 즐겨찾기 빈 안내, 동네 바꾸기, 설정 이동 |
 | `group.spec.ts` | 5 품목군 상세(그래프, 시장 유형 유지, 즐겨찾기), 6 구별 가격 26행과 우리 동네 강조, 7 화면 안 뒤로 버튼 |
-| `settings.spec.ts` | 8 설정 외부 링크 `target="_blank"`, 도움을 주신 사람들 팝업, 개인정보처리방침 |
+| `api.spec.ts` | 공개 API 응답이 `/api/openapi.json` 스키마와 일치, 404·CORS, `/api/docs` |
+| `settings.spec.ts` | 8 설정 외부 링크 `target="_blank"`, 도움을 주신 사람들 팝업, AI 비서 연결하기 팝업·복사, 개인정보처리방침 |
 | `errors.spec.ts` | 9 잘못된 주소는 404 |
 | `offline.spec.ts` | 10 오프라인 화면(다시 시도, 아직 끊김 안내), 사용 중 끊김 띠, 11 safe area (`--safe-area-inset-*`를 넣었을 때 헤더와 띠 여백) |
 
