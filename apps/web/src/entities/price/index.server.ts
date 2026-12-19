@@ -4,3 +4,11 @@ export { getBasis } from "./api/basis";
 export { getCatalog } from "./api/catalog";
 export { getSeoulCpi } from "./api/cpi";
 export { getGroupDetail, getHome, getItemByDistricts } from "./api/pages";
+export {
+  basisResponse,
+  catalogResponse,
+  cpiResponse,
+  groupResponse,
+  homeResponse,
+  itemDistrictsResponse,
+} from "./api/http";
