@@ -5,12 +5,9 @@
  * when the location button is pressed.
  */
 import { useRef, useState } from "react";
-import { districtByName, type District } from "@priceview/shared/districts";
+import type { District } from "@priceview/shared/districts";
 import { nativePlugin } from "@/shared/lib/native";
-
-type Ring = [number, number][];
-type Geometry = { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] };
-type Feature = { properties: { name: string }; geometry: Geometry };
+import { districtAt, type Feature } from "./districtAt";
 
 export type LocateResult =
   | { ok: true; district: District }
@@ -28,11 +25,22 @@ export function locateMessage(reason: keyof typeof MESSAGES): string {
 }
 
 type Coords = { coords: { latitude: number; longitude: number } };
+type LocateOptions = { enableHighAccuracy: boolean; timeout: number; maximumAge: number };
+
+/**
+ * docs/specs/005-precise-location FR-02: ask for a precise, fresh position first; if that times out
+ * or finds nothing (GPS indoors, or an app build without the precise permission), try once more
+ * with network location. A denied permission is not retried.
+ */
+const PRECISE: LocateOptions = { enableHighAccuracy: true, timeout: 8_000, maximumAge: 60_000 };
+const FALLBACK: LocateOptions = { enableHighAccuracy: false, timeout: 8_000, maximumAge: 60_000 };
 
 /** Capacitor's Geolocation plugin, present when this page runs inside the Android app. */
 type NativeGeolocation = {
-  requestPermissions(opts: { permissions: ("location" | "coarseLocation")[] }): Promise<{ coarseLocation: string }>;
-  getCurrentPosition(opts: { enableHighAccuracy: boolean; timeout: number; maximumAge: number }): Promise<Coords>;
+  requestPermissions(opts: {
+    permissions: ("location" | "coarseLocation")[];
+  }): Promise<{ location?: string; coarseLocation: string }>;
+  getCurrentPosition(opts: LocateOptions): Promise<Coords>;
 };
 
 function nativeGeolocation(): NativeGeolocation | undefined {
@@ -43,60 +51,40 @@ function nativeGeolocation(): NativeGeolocation | undefined {
 async function getNativePosition(geo: NativeGeolocation): Promise<Coords> {
   let perm: { coarseLocation: string };
   try {
-    // Approximate location is enough to find the district; the app declares only
-    // ACCESS_COARSE_LOCATION (android-e2e-plan 1-1). Older app builds that also declare
-    // FINE still get the same "approximate" request.
-    perm = await geo.requestPermissions({ permissions: ["coarseLocation"] });
+    // Precise and approximate together (spec 005 FR-01): Android 12+ shows both choices, and
+    // either one grants coarseLocation. App builds up to 1.0.2 declare only COARSE; Android
+    // refuses the undeclared FINE without a dialog and still asks for approximate location.
+    perm = await geo.requestPermissions({ permissions: ["location", "coarseLocation"] });
   } catch {
     // Location services turned off on the device.
     throw { code: 2 };
   }
   if (perm.coarseLocation !== "granted") throw { code: 1 };
   try {
-    return await geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 });
+    return await geo.getCurrentPosition(PRECISE);
   } catch {
-    throw { code: 2 };
+    try {
+      return await geo.getCurrentPosition(FALLBACK);
+    } catch {
+      throw { code: 2 };
+    }
   }
 }
 
-function getPosition(): Promise<Coords> {
+function getBrowserPosition(opts: LocateOptions): Promise<Coords> {
+  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, opts));
+}
+
+async function getPosition(): Promise<Coords> {
   const geo = nativeGeolocation();
   if (geo) return getNativePosition(geo);
-  return new Promise((resolve, reject) => {
-    if (!("geolocation" in navigator)) {
-      reject(new Error("unavailable"));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: false,
-      timeout: 10_000,
-      maximumAge: 10 * 60_000,
-    });
-  });
-}
-
-/** Ray casting. Rings are [lng, lat]. */
-function inRing(lng: number, lat: number, ring: Ring): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]!;
-    const [xj, yj] = ring[j]!;
-    if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  if (!("geolocation" in navigator)) throw new Error("unavailable");
+  try {
+    return await getBrowserPosition(PRECISE);
+  } catch (e) {
+    if ((e as { code?: number }).code === 1) throw e;
+    return getBrowserPosition(FALLBACK);
   }
-  return inside;
-}
-
-function inPolygon(lng: number, lat: number, rings: Ring[]): boolean {
-  const [outer, ...holes] = rings;
-  return !!outer && inRing(lng, lat, outer) && !holes.some((h) => inRing(lng, lat, h));
-}
-
-export function districtAt(lng: number, lat: number, features: Feature[]): District | undefined {
-  for (const f of features) {
-    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
-    if (polys.some((p) => inPolygon(lng, lat, p))) return districtByName(f.properties.name);
-  }
-  return undefined;
 }
 
 export async function locateDistrict(): Promise<LocateResult> {

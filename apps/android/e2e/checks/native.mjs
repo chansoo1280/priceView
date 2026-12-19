@@ -275,11 +275,12 @@ test("N-34 오프라인 화면: 뒤로 한 번은 토스트, 2초 안 한 번 �
   }
 });
 
-test("N-10 위치 권한은 대략적 위치만 요청한다", async () => {
+test("N-10 위치 권한은 정확한 위치와 대략적 위치를 함께 요청한다", async () => {
+  // docs/specs/005-precise-location FR-01: Android 12+ needs both declared to offer precise location.
   const out = shell(`dumpsys package ${PKG}`);
   const requested = out.split("requested permissions:")[1]?.split(/\n\s*\S+ permissions:|\n\s*User \d+:/)[0] ?? "";
   assert(requested.includes("android.permission.ACCESS_COARSE_LOCATION"), "ACCESS_COARSE_LOCATION is not requested");
-  assert(!requested.includes("android.permission.ACCESS_FINE_LOCATION"), "ACCESS_FINE_LOCATION is requested");
+  assert(requested.includes("android.permission.ACCESS_FINE_LOCATION"), "ACCESS_FINE_LOCATION is not requested");
 });
 
 test("N-40 기기를 가로로 돌려도 세로로 유지된다", async () => {

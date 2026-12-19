@@ -245,6 +245,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - 1~10단계 완료. `next build` 결과: 홈 26개, 서울 품목군 46개, 설정·개인정보·시작 화면이 정적 생성. 구별 품목군·구별 가격은 첫 방문 때 생성 후 캐시(MISS → HIT 확인), `/api/revalidate` 호출 후 다시 MISS → HIT 확인
 - 품목군: 141개 품목을 51개 품목군으로 묶음(처음엔 `fixes/2026-12-03-item-groups.sql`, 지금은 `packages/db/src/seed/itemGroups.ts`), 최근 4주에 값이 있는 115개 품목·46개 품목군이 화면에 나옴
 - 구 경계: southkorea/seoul-maps `seoul_municipalities_geo_simple.json`(통계청 2013, Apache-2.0)을 이름만 남기고 줄여 `public/geo/seoul-districts.json`(31KB). 5% 단순화라 구 경계 바로 근처(예: 서울시청은 종로구로 판별)는 이웃 구로 나올 수 있음. 직접 고치면 되므로 그대로 둠
+  - 2026-12-20: 원본 `seoul_municipalities_geo.json`을 위상 보존 10m 단순화로 다시 만듦(약 150KB, 서울시청 → 중구). [스펙 005](specs/005-precise-location/specification.md) FR-04
 - 개인정보처리방침의 문의처는 `NEXT_PUBLIC_CONTACT_EMAIL`이 있으면 그 주소, 없으면 GitHub 프로필 링크
 - 남은 일: 11단계 Vercel 배포, 12단계 수집 워크플로에 갱신 호출 추가
 
