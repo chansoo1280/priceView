@@ -4,7 +4,6 @@
 
 import { usePriceSearch } from "../model/usePriceSearch";
 import { PriceSearchInput } from "./PriceSearchInput";
-import { PriceSearchFilters } from "./PriceSearchFilters";
 import type { SearchItem } from "../model/priceSearch";
 
 interface PriceSearchSectionProps {
@@ -12,35 +11,21 @@ interface PriceSearchSectionProps {
   items: SearchItem[];
 }
 
-/** 검색 입력 + 필터 통합 섹션 */
+/**
+ * 홈 품목 검색 (feature-proposals 3-4). 홈에는 검색창만 둔다:
+ * 시장 유형 탭은 품목군·구별 가격 화면에만 있고(web-plan 1-2), 홈 검색 결과는 품목 이름만 보여 주므로 정렬도 없다.
+ */
 export function PriceSearchSection({ gu, items }: PriceSearchSectionProps) {
-  const {
-    query,
-    setQuery,
-    filters,
-    setMarketType,
-    setSortBy,
-    setSortOrder,
-    filteredItems,
-    isSearching,
-  } = usePriceSearch(gu, items);
+  const { query, setQuery, filteredItems, isSearching } = usePriceSearch(items);
 
   return (
-    <div className="flex flex-col gap-2">
-      <PriceSearchInput
-        gu={gu}
-        items={items}
-        query={query}
-        onQueryChange={setQuery}
-        filteredItems={filteredItems}
-        isSearching={isSearching}
-      />
-      <PriceSearchFilters
-        filters={filters}
-        onMarketTypeChange={setMarketType}
-        onSortByChange={setSortBy}
-        onSortOrderChange={setSortOrder}
-      />
-    </div>
+    <PriceSearchInput
+      gu={gu}
+      items={items}
+      query={query}
+      onQueryChange={setQuery}
+      filteredItems={filteredItems}
+      isSearching={isSearching}
+    />
   );
 }
