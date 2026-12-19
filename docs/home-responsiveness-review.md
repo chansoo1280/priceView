@@ -78,7 +78,7 @@
    `useLocateDistrict`는 `busy` 상태를 갖고 있지만, 홈의 `DistrictPicker`는 이것을 `IconButton`의 `aria-label`("위치 찾는 중")에만 넘긴다.
    `IconButton`에는 로딩·비활성 표시가 없어 아이콘·색이 그대로다. (시작 화면 `StartScreen`은 같은 훅으로 "위치 찾는 중…" 문구와 `disabled`를 보여 주므로 반응이 있다.)
 2. **기다리는 시간이 길 수 있음**
-   위치 찾기는 권한 확인 → `getCurrentPosition`(웹·앱 모두 `timeout: 10_000`, 최대 10초) → `/geo/seoul-districts.json`(약 31KB) 내려받기 순서라,
+   위치 찾기는 권한 확인 → `getCurrentPosition`(웹·앱 모두 `timeout: 10_000`, 최대 10초) → `/geo/seoul-districts.json`(약 31KB) 내려받기 순서라 (2026-12-20부터 높은 정확도 8초 + 실패 시 한 번 더 8초, 경계 파일 약 150KB: [스펙 005](specs/005-precise-location/specification.md)),
    GPS가 늦거나 캐시된 위치가 없으면 수 초 동안 무반응으로 보인다.
 3. **같은 동네면 끝나도 아무 일도 없음**
    찾은 구가 지금 동네와 같으면 `go()`가 `slug !== current`일 때만 이동하므로 이동도, 메시지도 없다. 홈은 보통 우리 동네(=내 위치)라 이 경우가 가장 흔하다.
