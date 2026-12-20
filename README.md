@@ -14,7 +14,7 @@
 
 | 시작 | 우리 동네 | 품목군 |
 | --- | --- | --- |
-| ![시작 화면](docs/screenshots/start.png) | ![홈 화면](docs/screenshots/home.png) | ![품목군 화면](docs/screenshots/group.png) |
+| ![첫 실행 소개 화면](docs/screenshots/start.png) | ![홈 화면](docs/screenshots/home.png) | ![품목군 화면](docs/screenshots/group.png) |
 
 ## 프로젝트 구성
 

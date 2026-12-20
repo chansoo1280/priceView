@@ -1,4 +1,4 @@
-# Fresh start: no saved district, no permissions except the local network one that debug
+# Fresh start (first intro card, spec 006): no saved district, no permissions except the local network one that debug
 # builds need to reach the host's web build (Android 17+, ignored elsewhere).
 appId: io.github.chansoo1280.priceview
 ---
@@ -17,5 +17,5 @@ appId: io.github.chansoo1280.priceview
       - tapOn:
           id: "android:id/aerr_wait"
 - extendedWaitUntil:
-    visible: "우리 동네를 골라 주세요"
+    visible: "서울 생필품 물가를 한눈에"
     timeout: 30000

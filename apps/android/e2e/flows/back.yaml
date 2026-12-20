@@ -14,3 +14,16 @@ name: 뒤로 버튼
 - back
 - assertVisible: "우리 동네 물가"
 - assertNotVisible: "한 번 더 누르면 종료됩니다"
+
+# N-27: first-run intro cards (spec 006): back on card 2 turns to card 1 (no 이전 there), no toast.
+- runFlow: common/launch.yaml
+- tapOn: "다음"
+- extendedWaitUntil:
+    visible: "이전"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    notVisible: "이전"
+    timeout: 10000
+- assertVisible: "다음"
+- assertNotVisible: "한 번 더 누르면 종료됩니다"
