@@ -1,0 +1,11 @@
+# On the last intro card, pick ${DISTRICT} from the 직접 고르기 select (spec 006). The WebView
+# opens the native option list; scroll it until the district shows.
+appId: io.github.chansoo1280.priceview
+---
+- tapOn: "직접 고르기"
+- scrollUntilVisible:
+    element:
+      text: ${DISTRICT}
+    direction: DOWN
+    timeout: 10000
+- tapOn: ${DISTRICT}

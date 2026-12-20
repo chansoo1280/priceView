@@ -1,4 +1,4 @@
-import { expect, openFirstGroup, test } from "./fixtures";
+import { expect, openFirstGroup, test, toDistrictCard } from "./fixtures";
 import { validPolicy } from "../src/shared/lib/app-policy";
 
 test("운영 정책과 지역 선택 및 상세 조회", async ({ request, page }) => {
@@ -10,7 +10,8 @@ test("운영 정책과 지역 선택 및 상세 조회", async ({ request, page 
     expect(validPolicy(await response.json())).toBe(true);
   }
   await page.goto("/");
-  await page.getByRole("link", { name: "마포구" }).click();
+  await toDistrictCard(page);
+  await page.getByRole("combobox", { name: "직접 고르기" }).selectOption({ label: "마포구" });
   await expect(page).toHaveURL("/mapo");
   await openFirstGroup(page);
   await expect(page.getByRole("article").first()).toBeVisible();

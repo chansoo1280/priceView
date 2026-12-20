@@ -58,3 +58,26 @@ test("AI 비서 연결하기 팝업에서 프롬프트를 보고 복사한다", 
   await dialog.getByRole("button", { name: "확인" }).click();
   await expect(dialog).toBeHidden();
 });
+
+test("사용자 가이드에서 앱 소개를 다시 보고 닫으면 설정으로 돌아온다 (저장된 동네는 그대로)", async ({ page }) => {
+  await saveDistrict(page, "mapo");
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "사용자 가이드" })).toBeVisible();
+  await page.getByRole("link", { name: /앱 소개 보기/ }).click();
+  await expect(page).toHaveURL("/settings/intro");
+  await expect(page.getByRole("heading", { name: "서울 생필품 물가를 한눈에" })).toBeVisible();
+  await page.getByRole("button", { name: "다음" }).click();
+  await page.getByRole("button", { name: "다음" }).click();
+  await expect(page.getByRole("heading", { name: "우리 동네부터 볼까요?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "내 위치로 찾기" })).toHaveCount(0);
+  await page.getByRole("button", { name: "닫기" }).click();
+  await expect(page).toHaveURL("/settings");
+  expect(await page.evaluate(() => window.localStorage.getItem("pv.district"))).toBe("mapo");
+});
+
+test("설정에서 연 앱 소개의 건너뛰기도 설정으로 돌아온다", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByRole("link", { name: /앱 소개 보기/ }).click();
+  await page.getByRole("button", { name: "건너뛰기" }).click();
+  await expect(page).toHaveURL("/settings");
+});

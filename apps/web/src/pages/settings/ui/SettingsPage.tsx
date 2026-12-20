@@ -11,12 +11,22 @@ export const metadata: Metadata = { title: "설정" };
 
 const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL;
 
-/** App info, data sources, AI assistant prompt, privacy policy, review link (renewal-plan 3-11 설정, spec 002 FR-18). */
+/** 사용자 가이드 (spec 006), app info, data sources, AI assistant prompt, privacy policy, review link (renewal-plan 3-11 설정, spec 002 FR-18). */
 export function SettingsPage() {
   return (
     <>
       <Header title="설정" left={<BackButton suffix="" />} />
       <main>
+        <section className={s.section}>
+          <h2 className={s.heading}>사용자 가이드</h2>
+          <ul className={s.list}>
+            <li>
+              <Link href="/settings/intro" className={s.item}>
+                앱 소개 보기 <span className={s.value}>›</span>
+              </Link>
+            </li>
+          </ul>
+        </section>
         <section className={s.section}>
           <h2 className={s.heading}>앱 정보</h2>
           <ul className={s.list}>

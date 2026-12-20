@@ -6,6 +6,7 @@ name: 위치
 ---
 # N-12: deny -> guidance.
 - runFlow: common/launch.yaml
+- runFlow: common/district-card.yaml
 - setLocation:
     latitude: 37.5663
     longitude: 126.9019
@@ -25,6 +26,7 @@ name: 위치
 # N-11: allow -> the dialog offers precise and approximate location (docs/specs/005-precise-location)
 # -> precise is the default choice -> 마포구 home.
 - runFlow: common/launch.yaml
+- runFlow: common/district-card.yaml
 - tapOn: "내 위치로 찾기"
 - extendedWaitUntil:
     visible:
@@ -54,9 +56,13 @@ name: 위치
       android.permission.ACCESS_COARSE_LOCATION: allow
       android.permission.ACCESS_FINE_LOCATION: allow
 - extendedWaitUntil:
-    visible: "우리 동네를 골라 주세요"
+    visible: "서울 생필품 물가를 한눈에"
     timeout: 30000
-- tapOn: "노원구"
+- runFlow: common/district-card.yaml
+- runFlow:
+    file: common/pick-district.yaml
+    env:
+      DISTRICT: "노원구"
 - extendedWaitUntil:
     visible: "우리 동네 물가"
     timeout: 40000
