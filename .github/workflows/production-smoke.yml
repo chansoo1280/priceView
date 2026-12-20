@@ -9,12 +9,52 @@ permissions:
   statuses: read
   issues: write
 
+# 진행 중인 실행은 끊지 않는다(마이그레이션 도중 취소 방지). 대기 중인 실행만 최신 것으로 바뀐다.
 concurrency:
   group: production-smoke-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  # master에 들어온 DB 마이그레이션(packages/db/drizzle)을 운영 DB에 먼저 적용한다.
+  # 새 마이그레이션이 없으면 drizzle-kit이 아무것도 하지 않는다. 점검(verify)은 이 작업이
+  # 끝난 뒤에 돌아서, 새 테이블을 쓰는 코드가 테이블 없이 점검되는 일이 없다.
+  # 필요한 첫 데이터(예: 정책 첫 행)도 마이그레이션 SQL에 넣어야 함께 적용된다.
+  migrate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # DATABASE_URL은 "API_KEY" environment에 있다(collect-weekly.yml과 같음).
+    environment: API_KEY
+    # 마이그레이션은 중간에 끊지 않고 한 번에 하나씩만 돌린다.
+    concurrency:
+      group: db-migrate
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @priceview/db...
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::DATABASE_URL secret is missing (API_KEY environment)"; exit 1; fi
+          pnpm db:migrate
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh issue create --title "운영 DB 마이그레이션 실패 ${GITHUB_SHA:0:7}" \
+            --body "@$OWNER $(date -u +%FT%TZ) · 커밋 $GITHUB_SHA
+          새 코드는 배포됐지만 DB 변경이 적용되지 않았을 수 있어요. 로그 $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
   verify:
+    needs: migrate
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 20

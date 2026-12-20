@@ -100,6 +100,12 @@ pnpm db:migrate
 pnpm db:seed
 ```
 
+운영 DB는 손으로 바꾸지 않아도 됩니다. `packages/db/drizzle`의 마이그레이션은 master에 병합되면 [Production smoke](.github/workflows/production-smoke.yml) 워크플로가 운영 점검 전에 `pnpm db:migrate`로 적용합니다. 그래서 스키마를 바꿀 때는 다음을 지켜 주세요.
+
+- 코드가 바로 읽는 첫 데이터(예: 기본 설정 행)는 `fixes/` SQL이 아니라 마이그레이션 SQL에 넣습니다(`pnpm db:generate --custom`).
+- 배포가 끝나기 전 1~2분은 옛 코드가 새 스키마를 읽습니다. 컬럼·테이블 삭제나 이름 변경은 "새 코드 배포 → 다음 PR에서 삭제"처럼 두 번에 나눕니다.
+- 마이그레이션이 든 PR에는 검사 요약에 "DB 마이그레이션 포함"이 표시됩니다.
+
 최근 4주 데이터를 미리 확인하려면 `--dry-run`을 사용합니다. 실제 저장에는 `API_KEY`와 `DATABASE_URL`이 필요합니다.
 
 ```sh
