@@ -13,6 +13,13 @@ test("설정 화면의 외부 링크는 새 창으로 열린다", async ({ page 
   }
 });
 
+test("문의하기·버그 제보는 GitHub 이슈 양식으로 연결된다", async ({ page }) => {
+  await page.goto("/settings");
+  const issues = "https://github.com/chansoo1280/priceView/issues/new?template=";
+  await expect(page.getByRole("link", { name: /문의하기/ })).toHaveAttribute("href", `${issues}question.yml`);
+  await expect(page.getByRole("link", { name: /버그 제보/ })).toHaveAttribute("href", `${issues}bug_report.yml`);
+});
+
 test("도움을 주신 사람들 팝업이 열리고 닫힌다", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: /도움을 주신 사람들/ }).click();
