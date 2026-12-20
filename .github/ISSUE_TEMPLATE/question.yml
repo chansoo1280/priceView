@@ -1,17 +1,17 @@
 name: 문의하기
-description: 앱 사용법, 데이터, 기능 제안 등 궁금한 점을 남겨 주세요.
+description: 앱 사용법, 데이터, 기능 제안 등 문의 사항을 남겨 주시기 바랍니다.
 title: "[문의] "
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        우리 동네 물가 앱에 관심 가져 주셔서 고마워요. 이 글은 누구나 볼 수 있으니 이름, 연락처 같은 개인정보는 적지 말아 주세요.
+        우리 동네 물가 앱에 관심을 가져 주셔서 감사합니다. 이 글은 누구나 열람할 수 있으므로 이름, 연락처 등 개인정보는 기재하지 말아 주시기 바랍니다.
   - type: textarea
     id: question
     attributes:
       label: 문의 내용
-      description: 궁금한 점이나 제안을 자유롭게 적어 주세요.
+      description: 문의 사항이나 제안을 자유롭게 기재해 주시기 바랍니다.
     validations:
       required: true
   - type: dropdown
