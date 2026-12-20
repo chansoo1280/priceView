@@ -53,8 +53,9 @@ test("AI 비서 연결하기 팝업에서 프롬프트를 보고 복사한다", 
   await dialog.getByRole("button", { name: "프롬프트 복사" }).click();
   await expect(dialog.getByRole("status")).toHaveText("프롬프트를 복사했어요.");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toMatch(/^너는 '알고싶은 서울물가' 앱의 데이터를 활용하는 AI 비서야\./);
-  expect(copied).toContain("조회한 것처럼 답변하지 마.");
+  expect(copied).toMatch(/^'알고싶은 서울물가' 앱의 서울시 생필품 가격 데이터를 조회하는 방법입니다\./);
+  expect(copied).toContain("https://price-view.vercel.app/api/openapi.json");
+  expect(copied).not.toContain("AI 비서야");
   await dialog.getByRole("button", { name: "확인" }).click();
   await expect(dialog).toBeHidden();
 });
