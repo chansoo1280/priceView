@@ -1,24 +1,24 @@
 name: 버그 제보
-description: 앱이나 웹에서 이상하게 동작하는 부분을 알려 주세요.
+description: 앱이나 웹에서 정상적으로 동작하지 않는 부분을 알려 주시기 바랍니다.
 title: "[버그] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        제보해 주셔서 고마워요. 이 글은 누구나 볼 수 있으니 이름, 연락처, 정확한 주소 같은 개인정보는 적지 말아 주세요.
+        제보해 주셔서 감사합니다. 이 글은 누구나 열람할 수 있으므로 이름, 연락처, 정확한 주소 등 개인정보는 기재하지 말아 주시기 바랍니다.
   - type: textarea
     id: what
     attributes:
-      label: 어떤 문제가 있었나요?
-      description: 무엇이 잘못됐고, 원래는 어떻게 보여야 했는지 적어 주세요.
+      label: 어떤 문제가 발생했습니까?
+      description: 무엇이 잘못되었는지, 본래 어떻게 표시되어야 하는지 기재해 주시기 바랍니다.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 다시 겪으려면 어떻게 하나요?
-      description: 어느 화면에서 무엇을 눌렀는지 순서대로 적어 주세요. (예. 마포구 → 채소 → 배추)
+      label: 문제를 재현하려면 어떻게 해야 합니까?
+      description: 어느 화면에서 무엇을 선택했는지 순서대로 기재해 주시기 바랍니다. (예: 마포구 → 채소 → 배추)
       placeholder: |
         1.
         2.
@@ -39,14 +39,14 @@ body:
     id: version
     attributes:
       label: 앱 버전 / 기기
-      description: 설정 → 앱 정보의 "현재 앱 버전"과 휴대폰 기종을 알면 적어 주세요.
-      placeholder: 예. 1.0.2 / 갤럭시 S24, 크롬
+      description: 설정 → 앱 정보의 "현재 앱 버전"과 휴대폰 기종을 알고 계시면 기재해 주시기 바랍니다.
+      placeholder: 예: 1.0.2 / 갤럭시 S24, 크롬
     validations:
       required: false
   - type: textarea
     id: screenshot
     attributes:
       label: 화면 캡처
-      description: 있으면 이미지를 끌어다 놓아 주세요.
+      description: 가능하면 이미지를 끌어다 놓아 주시기 바랍니다.
     validations:
       required: false
