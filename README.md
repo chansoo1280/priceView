@@ -146,6 +146,26 @@ GitHub Actions가 매주 수요일 오전 4시(KST)에 최근 가격 데이터�
 
 버그, 데이터 오류, 기능 제안은 [GitHub Issues](https://github.com/chansoo1280/priceView/issues)에 남겨 주세요. 가능하면 화면(자치구·품목)과 재현 방법, 스크린샷을 함께 적어 주세요. 보안 문제는 공개 이슈 대신 GitHub 프로필([@chansoo1280](https://github.com/chansoo1280))의 연락처로 알려 주세요.
 
+## 기여하는 방법
+
+버그 수정, 데이터 오류 제보, 기능 제안 모두 환영합니다.
+
+1. **이슈 먼저**: 작업을 시작하기 전에 [Issues](https://github.com/chansoo1280/priceView/issues)에서 비슷한 이슈가 있는지 찾아보고, 없으면 새 이슈로 무엇을 왜 바꾸려는지 남겨 주세요. 작은 오타 수정은 바로 PR을 보내도 됩니다.
+2. **포크와 작업 브랜치**: 저장소를 포크한 뒤 `develop`에서 작업 브랜치를 만듭니다(예: `fix/district-picker`, `feat/item-search`).
+3. **로컬 실행**: 위 [개발 환경 설정](#개발-환경-설정)대로 `pnpm install` 후 `pnpm --filter @priceview/web dev`로 확인합니다.
+4. **규칙 지키기**: 웹 코드는 [FSD 계층 규칙](docs/architecture/fsd-layers.md)을 따릅니다. 가격 판단 숫자는 `src/entities/price/config/rules.ts`에, 순수 계산은 테스트와 함께 둡니다.
+5. **검사**: PR을 보내기 전에 아래 명령이 모두 통과하는지 확인합니다.
+
+   ```sh
+   pnpm typecheck
+   pnpm test
+   pnpm --filter @priceview/web lint:fsd
+   ```
+
+6. **Pull request**: `develop` 브랜치를 대상으로 PR을 엽니다(`master`는 배포용). 무엇을 바꿨는지, 관련 이슈 번호, 화면이 바뀌면 스크린샷을 적어 주세요. CI 검사가 통과하고 리뷰가 끝나면 병합됩니다.
+
+비밀값(`.env`, API 키, DB 연결 문자열)은 절대 커밋하지 마세요. 포크 PR에서는 저장소 시크릿이 필요한 E2E 검사가 돌지 않을 수 있습니다.
+
 ## 데이터 출처
 
 - 생필품 가격: [서울 열린데이터광장](https://data.seoul.go.kr) 생필품 농수축산물 가격 정보
