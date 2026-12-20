@@ -50,7 +50,7 @@ export function AiAssistantItem() {
             AI 비서 연결하기
           </h2>
           <p id="ai-assistant-desc" className="text-14 text-muted">
-            아래 프롬프트를 복사해 사용하는 AI 비서의 지침(설정)에 붙여 넣으면, AI 비서가 이 앱의 데이터를 조회해 답해요.
+            아래 내용을 복사해 AI 비서와의 대화에 붙여 넣고 궁금한 것을 물어보면, AI 비서가 이 앱의 데이터를 조회해 답해요.
           </p>
           <pre
             tabIndex={0}

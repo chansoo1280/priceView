@@ -6,7 +6,7 @@ import { INTRO_CARDS } from "../config/cards";
 type Props = {
   /** 건너뛰기 on cards before the last one. */
   onSkip: () => void;
-  /** Right-hand button on the last card (first run: 서울 전체로 시작, from settings: 닫기). */
+  /** Right-hand button on the last card (시작: go to the district picked on that card). */
   lastAction: ReactNode;
   /** Extra content under the last card's text (first run: 내 위치로 찾기 + 동네 셀렉트). */
   lastExtra?: ReactNode;

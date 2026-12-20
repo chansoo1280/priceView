@@ -19,7 +19,7 @@ export const INTRO_CARDS: readonly IntroCard[] = [
     summary: "우리 동네 장바구니 물가, 가입 없이 바로",
     body: [
       "서울 열린데이터광장이 공개하는 가격 자료로 서울 전체와 25개 자치구의 생필품 가격을 보여 드려요.",
-      "가격은 매주 수요일에 새로 바뀌어요.",
+      "매주 수요일, 최신 가격으로 업데이트돼요.",
     ],
     icon: "/icons/logo.svg",
   },
@@ -30,7 +30,7 @@ export const INTRO_CARDS: readonly IntroCard[] = [
       "최근 4주 가격을 평소 가격과 비교해서 지금 싼 품목과 비싼 품목을 골라 드려요.",
       "전통시장과 대형마트 가격을 나눠 보고, 최근 12개월 흐름과 구별 가격도 비교할 수 있어요.",
     ],
-    icon: "/icons/arr-price-down.svg",
+    icon: "/icons/chart.svg",
   },
   {
     title: "우리 동네부터 볼까요?",

@@ -23,14 +23,19 @@ test("마지막 장에 위치 버튼과 서울 전체·25개 구 셀렉트가 �
   await toDistrictCard(page);
   await expect(page.getByRole("button", { name: "내 위치로 찾기" })).toBeVisible();
   const select = page.getByRole("combobox", { name: "직접 고르기" });
-  await expect(select.locator("option:not([disabled])")).toHaveCount(26);
+  await expect(select.locator("option")).toHaveCount(26);
   await expect(select.locator("option", { hasText: "마포구" })).toHaveCount(1);
 });
 
-test("셀렉트로 구를 고르면 그 동네 홈으로 가고, 다음에 열면 바로 그 동네로 간다", async ({ page }) => {
+test("셀렉트로 구를 고르고 시작을 누르면 그 동네 홈으로 가고, 다음에 열면 바로 그 동네로 간다", async ({ page }) => {
   await page.goto("/");
   await toDistrictCard(page);
+  await expect(page.getByRole("combobox", { name: "직접 고르기" })).toHaveValue("seoul");
   await page.getByRole("combobox", { name: "직접 고르기" }).selectOption({ label: "마포구" });
+  // Picking only marks the district; the card's 시작 button moves.
+  await expect(page).toHaveURL("/");
+  expect(await stored(page, "pv.district")).toBeNull();
+  await page.getByRole("button", { name: "시작", exact: true }).click();
   await expect(page).toHaveURL("/mapo");
   await expect(page.getByRole("heading", { name: "우리 동네 물가" })).toBeVisible();
   expect(await stored(page, "pv.district")).toBe("mapo");
@@ -48,10 +53,10 @@ test("건너뛰기를 누르면 서울 전체로 시작하고 다음부터 소�
   await expect(page).toHaveURL("/seoul");
 });
 
-test("마지막 장에서 서울 전체로 시작을 누르면 서울 전체 홈으로 간다", async ({ page }) => {
+test("마지막 장에서 아무것도 안 고르고 시작을 누르면 서울 전체 홈으로 간다", async ({ page }) => {
   await page.goto("/");
   await toDistrictCard(page);
-  await page.getByRole("button", { name: "서울 전체로 시작" }).click();
+  await page.getByRole("button", { name: "시작", exact: true }).click();
   await expect(page).toHaveURL("/seoul");
   expect(await stored(page, "pv.district")).toBe("seoul");
 });
