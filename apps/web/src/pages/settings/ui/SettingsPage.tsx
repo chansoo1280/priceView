@@ -6,12 +6,14 @@ import { VersionItems } from "./VersionItems";
 import { CreditsItem } from "./CreditsItem";
 import { Header } from "@/shared/ui/header";
 import { settingList as s } from "./settingList";
+import { feedbackLinks } from "../config/feedback";
 
 export const metadata: Metadata = { title: "설정" };
 
 const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL;
 
-/** 사용자 가이드 (spec 006), app info, data sources, AI assistant prompt, privacy policy, review link (renewal-plan 3-11 설정, spec 002 FR-18). */
+/** 사용자 가이드 (spec 006), app info, data sources, AI assistant prompt, privacy policy, review link (renewal-plan 3-11 설정, spec 002 FR-18),
+ * and 문의·버그 제보 as GitHub issue forms (last, so the rows above keep their place for Android E2E). */
 export function SettingsPage() {
   return (
     <>
@@ -92,6 +94,19 @@ export function SettingsPage() {
               </li>
             )}
           </ul>
+        </section>
+        <section className={s.section}>
+          <h2 className={s.heading}>문의</h2>
+          <ul className={s.list}>
+            {feedbackLinks.map(({ label, href }) => (
+              <li key={label}>
+                <a href={href} className={s.item} target="_blank" rel="noreferrer">
+                  {label} <span className={s.value}>GitHub ›</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mx-1.5 mt-2 text-13 text-muted">GitHub 이슈로 받아요. 글은 누구나 볼 수 있으니 개인정보는 적지 말아 주세요.</p>
         </section>
       </main>
     </>
