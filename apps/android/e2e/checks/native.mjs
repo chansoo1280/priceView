@@ -111,7 +111,7 @@ async function checkBelowStatusBar(wv, container) {
 for (const [id, name, path, heading, container, colour, district] of [
   ["N-01", "홈", "/mapo", "우리 동네 물가", "header", SURFACE, "mapo"],
   ["N-05a", "설정", "/settings", "설정", "header", SURFACE, "mapo"],
-  ["N-05b", "동네 선택", "/", "우리 동네를 골라 주세요", "main", BG, null],
+  ["N-05b", "첫 실행 소개", "/", "알고싶은 물가 소개", "main", BG, null],
 ]) {
   test(`${id} ${name}: 상태바 색과 어두운 아이콘, 헤더가 상태바 아래`, async () => {
     const wv = await openScreen(path, { district, heading });
@@ -225,10 +225,10 @@ async function expectExit(wv) {
   throw new Error(`Timed out waiting for app to close on the second back press (${extra} extra presses)`);
 }
 
-test("N-23 동네 선택 화면: 뒤로 한 번은 토스트, 2초 안 한 번 더는 종료", async () => {
+test("N-23 첫 실행 소개 1장: 뒤로 한 번은 토스트, 2초 안 한 번 더는 종료", async () => {
   await launch();
   const wv = await connectWebView();
-  await wv.waitFor(heading("우리 동네를 골라 주세요"));
+  await wv.waitFor(heading("알고싶은 물가 소개"));
   await bridgeReady(wv);
   pressBack();
   // Right after a cold start the slow CI emulator took over 1.8s to deliver the key and render
@@ -275,11 +275,12 @@ test("N-34 오프라인 화면: 뒤로 한 번은 토스트, 2초 안 한 번 �
   }
 });
 
-test("N-10 위치 권한은 대략적 위치만 요청한다", async () => {
+test("N-10 위치 권한은 정확한 위치와 대략적 위치를 함께 요청한다", async () => {
+  // docs/specs/005-precise-location FR-01: Android 12+ needs both declared to offer precise location.
   const out = shell(`dumpsys package ${PKG}`);
   const requested = out.split("requested permissions:")[1]?.split(/\n\s*\S+ permissions:|\n\s*User \d+:/)[0] ?? "";
   assert(requested.includes("android.permission.ACCESS_COARSE_LOCATION"), "ACCESS_COARSE_LOCATION is not requested");
-  assert(!requested.includes("android.permission.ACCESS_FINE_LOCATION"), "ACCESS_FINE_LOCATION is requested");
+  assert(requested.includes("android.permission.ACCESS_FINE_LOCATION"), "ACCESS_FINE_LOCATION is not requested");
 });
 
 test("N-40 기기를 가로로 돌려도 세로로 유지된다", async () => {

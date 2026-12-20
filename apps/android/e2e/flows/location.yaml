@@ -6,6 +6,7 @@ name: 위치
 ---
 # N-12: deny -> guidance.
 - runFlow: common/launch.yaml
+- runFlow: common/district-card.yaml
 - setLocation:
     latitude: 37.5663
     longitude: 126.9019
@@ -22,38 +23,46 @@ name: 위치
 # emulator a second request after "Don't allow" leaves the button at "위치 찾는 중…" and the
 # dialog only appears about 20s later. Check on a real device before adding it back.
 
-# N-11: allow -> the dialog only offers approximate location -> 마포구 home.
+# N-11: allow -> the dialog offers precise and approximate location (docs/specs/005-precise-location)
+# -> precise is the default choice -> 마포구 home.
 - runFlow: common/launch.yaml
+- runFlow: common/district-card.yaml
 - tapOn: "내 위치로 찾기"
 - extendedWaitUntil:
     visible:
       id: "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
     timeout: 10000
 - assertVisible:
-    id: "com.android.permissioncontroller:id/permission_location_accuracy_coarse_only"
-- assertNotVisible:
     id: "com.android.permissioncontroller:id/permission_location_accuracy_radio_fine"
+- assertVisible:
+    id: "com.android.permissioncontroller:id/permission_location_accuracy_radio_coarse"
 - tapOn:
     id: "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
-# Approximate location is blurred by up to ~2 km, so the district can be a neighbour of 마포구
-# (CI got 서대문구 once): check that a district home opened, not which one.
+# Precise location: the device position itself, so the district is 마포구 (with approximate location
+# CI once got 서대문구).
 - extendedWaitUntil:
     visible: "우리 동네 물가"
     timeout: 40000
+- assertVisible: "마포구"
 
 # N-16: the home location button moves 우리 동네 to where the device is (around 마포구, far
-# from 노원구 so the blur of approximate location can't land there).
-# The plugin accepts a position up to 10 minutes old, so the device location is not moved here.
+# from 노원구).
+# The plugin accepts a position up to 1 minute old, so the device location is not moved here.
 - launchApp:
     clearState: true
     permissions:
       all: unset
       android.permission.ACCESS_LOCAL_NETWORK: allow
       android.permission.ACCESS_COARSE_LOCATION: allow
+      android.permission.ACCESS_FINE_LOCATION: allow
 - extendedWaitUntil:
-    visible: "우리 동네를 골라 주세요"
+    visible: "서울 생필품 물가를 한눈에"
     timeout: 30000
-- tapOn: "노원구"
+- runFlow: common/district-card.yaml
+- runFlow:
+    file: common/pick-district.yaml
+    env:
+      DISTRICT: "노원구"
 - extendedWaitUntil:
     visible: "우리 동네 물가"
     timeout: 40000
@@ -65,5 +74,5 @@ name: 위치
 - assertVisible: "우리 동네 물가"
 
 # N-15 (outside Seoul) is covered by the web E2E (same district lookup, start.spec.ts): here the
-# plugin would reuse the 마포구 position from N-11 (maximumAge 10 minutes), so it can't be
+# plugin would reuse the 마포구 position from N-11 (maximumAge 1 minute), so it can't be
 # checked reliably right after.

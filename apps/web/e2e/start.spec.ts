@@ -1,23 +1,41 @@
-import { expect, saveDistrict, stored, test } from "./fixtures";
+import { expect, saveDistrict, stored, test, toDistrictCard } from "./fixtures";
 
-// Scenarios 1-3: first visit, picking a district, 내 위치로 찾기 (browser path).
+// Scenarios 1-3 (spec 006): first-run intro cards, picking a district, 내 위치로 찾기 (browser path).
 
 const MAPO = { latitude: 37.5638, longitude: 126.9084 }; // 마포구청 부근
 const BUSAN = { latitude: 35.1796, longitude: 129.0756 };
 
-test("첫 방문이면 동네 선택 화면에 25개 구와 서울 전체가 보인다", async ({ page }) => {
+test("첫 방문이면 소개 카드 3장을 다음과 이전으로 넘겨 본다", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "우리 동네를 골라 주세요" })).toBeVisible();
-  const districts = page.getByRole("main").getByRole("list").getByRole("link");
-  await expect(districts).toHaveCount(26);
-  await expect(districts.filter({ hasText: "서울 전체" })).toHaveCount(1);
-  await expect(districts.filter({ hasText: "마포구" })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "내 위치로 찾기" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "서울 생필품 물가를 한눈에" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "이전" })).toHaveCount(0);
+  await expect(page.getByText(/서울 생필품 물가를 한눈에, 1 \/ 3/)).toBeAttached();
+  await toDistrictCard(page);
+  await expect(page.getByText(/우리 동네부터 볼까요\?, 3 \/ 3/)).toBeAttached();
+  await expect(page.getByRole("button", { name: "건너뛰기" })).toHaveCount(0);
+  await page.getByRole("button", { name: "이전" }).click();
+  await expect(page.getByRole("button", { name: "다음" })).toBeVisible();
+  await expect(page.getByText(/지금 살 때인지 알려 드려요, 2 \/ 3/)).toBeAttached();
 });
 
-test("구를 고르면 그 동네 홈으로 가고, 다음에 열면 바로 그 동네로 간다", async ({ page }) => {
+test("마지막 장에 위치 버튼과 서울 전체·25개 구 셀렉트가 있다", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "마포구" }).click();
+  await toDistrictCard(page);
+  await expect(page.getByRole("button", { name: "내 위치로 찾기" })).toBeVisible();
+  const select = page.getByRole("combobox", { name: "직접 고르기" });
+  await expect(select.locator("option")).toHaveCount(26);
+  await expect(select.locator("option", { hasText: "마포구" })).toHaveCount(1);
+});
+
+test("셀렉트로 구를 고르고 시작을 누르면 그 동네 홈으로 가고, 다음에 열면 바로 그 동네로 간다", async ({ page }) => {
+  await page.goto("/");
+  await toDistrictCard(page);
+  await expect(page.getByRole("combobox", { name: "직접 고르기" })).toHaveValue("seoul");
+  await page.getByRole("combobox", { name: "직접 고르기" }).selectOption({ label: "마포구" });
+  // Picking only marks the district; the card's 시작 button moves.
+  await expect(page).toHaveURL("/");
+  expect(await stored(page, "pv.district")).toBeNull();
+  await page.getByRole("button", { name: "시작", exact: true }).click();
   await expect(page).toHaveURL("/mapo");
   await expect(page.getByRole("heading", { name: "우리 동네 물가" })).toBeVisible();
   expect(await stored(page, "pv.district")).toBe("mapo");
@@ -26,10 +44,27 @@ test("구를 고르면 그 동네 홈으로 가고, 다음에 열면 바로 그 
   await expect(page).toHaveURL("/mapo");
 });
 
-test("저장된 동네가 잘못된 값이면 선택 화면을 보여 준다", async ({ page }) => {
+test("건너뛰기를 누르면 서울 전체로 시작하고 다음부터 소개가 나오지 않는다", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "건너뛰기" }).click();
+  await expect(page).toHaveURL("/seoul");
+  expect(await stored(page, "pv.district")).toBe("seoul");
+  await page.goto("/");
+  await expect(page).toHaveURL("/seoul");
+});
+
+test("마지막 장에서 아무것도 안 고르고 시작을 누르면 서울 전체 홈으로 간다", async ({ page }) => {
+  await page.goto("/");
+  await toDistrictCard(page);
+  await page.getByRole("button", { name: "시작", exact: true }).click();
+  await expect(page).toHaveURL("/seoul");
+  expect(await stored(page, "pv.district")).toBe("seoul");
+});
+
+test("저장된 동네가 잘못된 값이면 소개 카드를 보여 준다", async ({ page }) => {
   await saveDistrict(page, "nowhere");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "우리 동네를 골라 주세요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "서울 생필품 물가를 한눈에" })).toBeVisible();
 });
 
 test.describe("내 위치로 찾기", () => {
@@ -37,6 +72,7 @@ test.describe("내 위치로 찾기", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation(MAPO);
     await page.goto("/");
+    await toDistrictCard(page);
     await page.getByRole("button", { name: "내 위치로 찾기" }).click();
     await expect(page).toHaveURL("/mapo");
     expect(await stored(page, "pv.district")).toBe("mapo");
@@ -46,6 +82,7 @@ test.describe("내 위치로 찾기", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation(BUSAN);
     await page.goto("/");
+    await toDistrictCard(page);
     await page.getByRole("button", { name: "내 위치로 찾기" }).click();
     await expect(page.getByRole("status")).toHaveText("서울 안에서만 자동으로 고를 수 있어요.");
     await expect(page).toHaveURL("/");
@@ -54,6 +91,7 @@ test.describe("내 위치로 찾기", () => {
   test("위치 권한이 없으면 직접 고르라고 안내한다", async ({ page, context }) => {
     await context.clearPermissions();
     await page.goto("/");
+    await toDistrictCard(page);
     await page.getByRole("button", { name: "내 위치로 찾기" }).click();
     await expect(page.getByRole("status")).toHaveText("위치 권한이 없어요. 동네를 직접 골라 주세요.");
   });
@@ -87,6 +125,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     });
 
     await page.goto("/");
+    await toDistrictCard(page);
 
     // busy 상태일 때는 버튼 텍스트가 "위치 찾는 중…"로 변경되므로 정규표현식으로 매칭
     const button = page.getByRole("button", {
@@ -119,6 +158,7 @@ test.describe("위치 버튼 로딩 상태", () => {
     });
 
     await page.goto("/");
+    await toDistrictCard(page);
 
     const button = page.getByRole("button", {
       name: /내 위치로 찾기|위치 찾는 중/,

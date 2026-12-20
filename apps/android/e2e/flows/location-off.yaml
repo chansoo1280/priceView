@@ -8,9 +8,11 @@ name: 위치 서비스 꺼짐
       all: unset
       android.permission.ACCESS_LOCAL_NETWORK: allow
       android.permission.ACCESS_COARSE_LOCATION: allow
+      android.permission.ACCESS_FINE_LOCATION: allow
 - extendedWaitUntil:
-    visible: "우리 동네를 골라 주세요"
+    visible: "서울 생필품 물가를 한눈에"
     timeout: 30000
+- runFlow: common/district-card.yaml
 - tapOn: "내 위치로 찾기"
 - extendedWaitUntil:
     visible: "위치를 찾지 못했어요. 동네를 직접 골라 주세요."

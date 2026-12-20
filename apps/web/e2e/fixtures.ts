@@ -59,3 +59,12 @@ export async function openDirect(from: Page, path: string): Promise<Page> {
   await popup.waitForLoadState();
   return popup;
 }
+
+/** First run (spec 006): turn the intro cards with 다음 to the last one, where 우리 동네 is picked. */
+export async function toDistrictCard(page: Page) {
+  await expect(page.getByRole("heading", { name: "서울 생필품 물가를 한눈에" })).toBeVisible();
+  await page.getByRole("button", { name: "다음" }).click();
+  await expect(page.getByText("지금 살 때인지 알려 드려요, 2 / 3")).toBeAttached();
+  await page.getByRole("button", { name: "다음" }).click();
+  await expect(page.getByText("우리 동네부터 볼까요?, 3 / 3")).toBeAttached();
+}

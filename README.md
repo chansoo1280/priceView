@@ -1,6 +1,9 @@
 # 알고싶은 서울물가
 
-서울특별시의 생필품 가격을 서울 전체와 자치구별로 살펴보는 웹 앱입니다. 최근 4주 평균과 직전 4주 평균을 비교해 품목별 가격 변화를 보여 줍니다. 웹 앱은 Android 앱 안에서도 실행할 수 있습니다.
+서울특별시의 생필품 가격을 서울 전체와 자치구별로 살펴보는 웹 앱입니다. 최근 4주 평균과 직전 4주 평균을 비교해 특정 품목이 우리 동네에서 지금 싼지 비싼지, 월별로 어떻게 움직였는지 보여 줍니다. 같은 웹 앱을 Android 앱으로도 제공합니다.
+
+- 웹: https://price-view.vercel.app
+- Android: Google Play 비공개 테스트 중
 
 ## 주요 기능
 
@@ -8,13 +11,15 @@
 - 전체·전통시장·대형마트별 가격 비교
 - 품목군별 가격과 최근 6개월 추이 확인
 - 자치구별 가격 비교, 즐겨찾기, 위치를 이용한 자치구 선택
+- 홈 화면의 서울 소비자물가지수 전년 동월 대비 한 줄
+- AI 비서가 실제 가격 데이터를 조회할 수 있는 공개 읽기 API
 - 서울 열린데이터광장 가격 자료 주간 수집 및 집계
 
 ## 화면 미리보기
 
 | 시작 | 우리 동네 | 품목군 |
 | --- | --- | --- |
-| ![시작 화면](docs/screenshots/start.png) | ![홈 화면](docs/screenshots/home.png) | ![품목군 화면](docs/screenshots/group.png) |
+| ![첫 실행 소개 화면](docs/screenshots/start.png) | ![홈 화면](docs/screenshots/home.png) | ![품목군 화면](docs/screenshots/group.png) |
 
 ## 프로젝트 구성
 
@@ -27,12 +32,14 @@ jobs/
 packages/
   db/         Neon PostgreSQL 스키마와 마이그레이션
   shared/     공유 타입과 서울 자치구·날짜 유틸리티
-docs/         설계 문서와 화면 자료
+docs/         설계 문서, 기능 스펙(docs/specs), 화면 자료
 ```
+
+웹 코드는 Feature-Sliced Design 계층을 따릅니다. 규칙은 [docs/architecture/fsd-layers.md](docs/architecture/fsd-layers.md)에 있습니다.
 
 ## 기술 스택
 
-- 웹: Next.js, React, TypeScript
+- 웹: Next.js(App Router), React, TypeScript, Tailwind CSS, Recharts, Vercel
 - Android: Capacitor
 - 데이터베이스: Neon PostgreSQL, Drizzle ORM
 - 패키지 관리: pnpm workspace
@@ -117,11 +124,52 @@ pnpm --filter @priceview/android sync
 ```sh
 pnpm typecheck
 pnpm test
+pnpm --filter @priceview/web lint:fsd   # FSD 계층 규칙 검사
 ```
+
+웹 E2E(Playwright)는 `pnpm --filter @priceview/web e2e`로 실행합니다. Pull request마다 같은 검사가 GitHub Actions에서 실행됩니다.
+
+## 공개 API와 AI 비서 연결
+
+가격 데이터는 누구나 읽을 수 있는 JSON API로도 제공합니다. 인증 없이 쓸 수 있으며 과도한 호출은 제한됩니다.
+
+- API 문서(Swagger UI): https://price-view.vercel.app/api/docs
+- OpenAPI 명세: https://price-view.vercel.app/api/openapi.json
+
+앱의 설정 화면에서 "AI 비서 연결하기"를 누르면 ChatGPT, Claude 같은 AI 비서에 붙여 넣을 프롬프트를 복사할 수 있습니다. 자세한 내용은 [스펙 002](docs/specs/002-openapi/specification.md)를 참고하세요.
 
 ## 데이터 자동화
 
 GitHub Actions가 매주 수요일 오전 4시(KST)에 최근 가격 데이터를 수집합니다. 웹 재검증과 작업에 필요한 키는 저장소의 `API_KEY` GitHub Actions 환경에 설정합니다. 자세한 설정과 실행 기록은 [워크플로](.github/workflows/collect-weekly.yml)를 참고하세요.
+
+## 문의와 버그 제보
+
+버그, 데이터 오류, 기능 제안은 [GitHub Issues](https://github.com/chansoo1280/priceView/issues)에 남겨 주세요. 가능하면 화면(자치구·품목)과 재현 방법, 스크린샷을 함께 적어 주세요. 보안 문제는 공개 이슈 대신 GitHub 프로필([@chansoo1280](https://github.com/chansoo1280))의 연락처로 알려 주세요.
+
+## 기여하는 방법
+
+버그 수정, 데이터 오류 제보, 기능 제안 모두 환영합니다.
+
+1. **이슈 먼저**: 작업을 시작하기 전에 [Issues](https://github.com/chansoo1280/priceView/issues)에서 비슷한 이슈가 있는지 찾아보고, 없으면 새 이슈로 무엇을 왜 바꾸려는지 남겨 주세요. 작은 오타 수정은 바로 PR을 보내도 됩니다.
+2. **포크와 작업 브랜치**: 저장소를 포크한 뒤 `develop`에서 작업 브랜치를 만듭니다(예: `fix/district-picker`, `feat/item-search`).
+3. **로컬 실행**: 위 [개발 환경 설정](#개발-환경-설정)대로 `pnpm install` 후 `pnpm --filter @priceview/web dev`로 확인합니다.
+4. **규칙 지키기**: 웹 코드는 [FSD 계층 규칙](docs/architecture/fsd-layers.md)을 따릅니다. 가격 판단 숫자는 `src/entities/price/config/rules.ts`에, 순수 계산은 테스트와 함께 둡니다.
+5. **검사**: PR을 보내기 전에 아래 명령이 모두 통과하는지 확인합니다.
+
+   ```sh
+   pnpm typecheck
+   pnpm test
+   pnpm --filter @priceview/web lint:fsd
+   ```
+
+6. **Pull request**: `develop` 브랜치를 대상으로 PR을 엽니다(`master`는 배포용). 무엇을 바꿨는지, 관련 이슈 번호, 화면이 바뀌면 스크린샷을 적어 주세요. CI 검사가 통과하고 리뷰가 끝나면 병합됩니다.
+
+비밀값(`.env`, API 키, DB 연결 문자열)은 절대 커밋하지 마세요. 포크 PR에서는 저장소 시크릿이 필요한 E2E 검사가 돌지 않을 수 있습니다.
+
+## 데이터 출처
+
+- 생필품 가격: [서울 열린데이터광장](https://data.seoul.go.kr) 생필품 농수축산물 가격 정보
+- 소비자물가지수: [KOSIS 국가통계포털](https://kosis.kr)
 
 ## 라이선스
 

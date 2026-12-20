@@ -17,13 +17,15 @@ apps/web/
 └── src/                 FSD 계층. `@/` = `src/`
     ├── app/             전역 설정: native/NativeBridge (앱 뒤로 가기·연결 끊김 배너)
     ├── pages/           화면 하나 = 슬라이스 하나
-    │   ├── start/          `/` 동네 고르기
+    │   ├── start/          `/` 첫 실행 소개 카드 + 동네 고르기 (저장된 동네가 있으면 홈으로)
     │   ├── home/           `/[gu]` 우리 동네 홈 (싼/비싼 품목, 분류 탭, 품목 검색)
     │   ├── group/          `/[gu]/[group]` 품목군 카드·그래프
     │   ├── item-districts/ `/items/[id]/districts` 구별 가격
     │   ├── settings/       `/settings`
+    │   ├── app-intro/      `/settings/intro` 소개 카드 다시 보기
     │   └── privacy/        `/privacy`
     ├── features/        두 화면 이상에서 쓰는 사용자 동작
+    │   ├── app-intro/          소개 카드 3장 (시작·다시 보기, 스펙 006)
     │   ├── district-select/    동네 고르기, 내 위치로 찾기, 우리 동네 기억
     │   ├── favorite/           즐겨찾기
     │   └── market-type-select/ 전체·전통시장·대형마트 탭

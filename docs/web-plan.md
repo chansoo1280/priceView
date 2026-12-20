@@ -39,11 +39,12 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 
 | 주소 | 화면 | 생성 방식 |
 |---|---|---|
-| `/` | 시작: 저장된 우리 동네로 이동, 없으면 동네 선택 | 정적 (클라이언트에서 localStorage 읽고 `router.replace`) |
+| `/` | 시작: 저장된 우리 동네로 이동, 없으면 첫 실행 소개 카드 3장(마지막 장에서 동네 선택, [스펙 006](specs/006-intro-onboarding/specification.md)) | 정적 (클라이언트에서 localStorage 읽고 `router.replace`) |
 | `/[gu]` | 홈: 우리 동네 물가 | 빌드 때 26개(25구 + `seoul`) 모두 생성 |
 | `/[gu]/[group]` | 품목군 상세 (예: `/mapo/apple`) | 빌드 때 `seoul`만, 나머지는 첫 요청 시 생성 후 캐시 |
 | `/items/[itemId]/districts` | 구별 가격 (세부 품목 1개의 25구 + 서울 전체) | 첫 요청 시 생성 후 캐시 |
 | `/settings` | 설정 | 정적 |
+| `/settings/intro` | 설정 > 사용자 가이드 > 앱 소개 보기 (소개 카드 다시 보기) | 정적 |
 | `/privacy` | 개인정보처리방침 | 정적 |
 | `public/offline.html` | 오프라인 안내 | Next와 무관한 순수 HTML (앱이 같은 파일을 묶어 씀) |
 
@@ -169,7 +170,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - 최대 폭 480px 가운데 정렬 (데스크톱에서 열어도 앱처럼 보이게)
 
 ### 4-2. 컴포넌트 이전표
-| 기존 (`legacy/frontend/src/Components`) | 새 컴포넌트 (`apps/web/components`) | 바뀌는 점 |
+| 기존 (`legacy/frontend/src/Components`, 2026-12-20 삭제) | 새 컴포넌트 (`apps/web/components`) | 바뀌는 점 |
 |---|---|---|
 | Organisms/MainHeader | `MainHeader` | 둥근 아래 모서리 헤더 유지. 자치구 선택 + 위치 버튼 + 설정 버튼 + 기준 시점 추가 |
 | Organisms/Header | `Header` | 그대로 (뒤로, 제목, 오른쪽 버튼). 스크롤 숨김 동작은 뺌 |
@@ -198,7 +199,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
   - 경계 데이터는 공공 데이터(행정구역 경계)에서 만들고, 내 위치 버튼을 누를 때만 동적으로 불러옴 (첫 화면 용량 영향 없음)
   - 출처·라이선스는 데이터를 고를 때 확인해 설정 화면 데이터 출처에 함께 적음
 - 서울 밖이거나 권한 거부: "서울 안에서만 자동 선택할 수 있어요" 안내 후 직접 선택
-- 첫 실행(`/`에 저장값 없음): 동네 선택 화면에서 "내 위치로 찾기" 버튼 + 25구 목록 + 서울 전체. 위치 권한은 버튼을 눌렀을 때만 요청 (Play 정책상 이유가 보이는 시점에 요청)
+- 첫 실행(`/`에 저장값 없음): 소개 카드 3장. 마지막 장에서 "내 위치로 찾기" 버튼 또는 "직접 고르기" 셀렉트(서울 전체 + 25구), 건너뛰면 서울 전체 ([스펙 006](specs/006-intro-onboarding/specification.md)). 위치 권한은 버튼을 눌렀을 때만 요청 (Play 정책상 이유가 보이는 시점에 요청)
 
 ## 6. Vercel 배포
 
@@ -245,6 +246,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - 1~10단계 완료. `next build` 결과: 홈 26개, 서울 품목군 46개, 설정·개인정보·시작 화면이 정적 생성. 구별 품목군·구별 가격은 첫 방문 때 생성 후 캐시(MISS → HIT 확인), `/api/revalidate` 호출 후 다시 MISS → HIT 확인
 - 품목군: 141개 품목을 51개 품목군으로 묶음(처음엔 `fixes/2026-12-03-item-groups.sql`, 지금은 `packages/db/src/seed/itemGroups.ts`), 최근 4주에 값이 있는 115개 품목·46개 품목군이 화면에 나옴
 - 구 경계: southkorea/seoul-maps `seoul_municipalities_geo_simple.json`(통계청 2013, Apache-2.0)을 이름만 남기고 줄여 `public/geo/seoul-districts.json`(31KB). 5% 단순화라 구 경계 바로 근처(예: 서울시청은 종로구로 판별)는 이웃 구로 나올 수 있음. 직접 고치면 되므로 그대로 둠
+  - 2026-12-20: 원본 `seoul_municipalities_geo.json`을 위상 보존 10m 단순화로 다시 만듦(약 150KB, 서울시청 → 중구). [스펙 005](specs/005-precise-location/specification.md) FR-04
 - 개인정보처리방침의 문의처는 `NEXT_PUBLIC_CONTACT_EMAIL`이 있으면 그 주소, 없으면 GitHub 프로필 링크
 - 남은 일: 11단계 Vercel 배포, 12단계 수집 워크플로에 갱신 호출 추가
 

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { ConnectionBanner, NativeBridge } from "@/app";
+import { ConnectionBanner, NativeBridge, UpdateProvider } from "@/app";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // Capacitor sets --safe-area-inset-* on <html> before hydration.
     <html lang="ko" suppressHydrationWarning>
       <body>
-        {children}
+        <UpdateProvider>{children}</UpdateProvider>
         <NativeBridge />
         <ConnectionBanner />
       </body>

@@ -49,6 +49,15 @@ export function NativeBridge() {
     if (!app) return;
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
     const handle = app.addListener("backButton", ({ canGoBack }) => {
+      // The update dialog owns navigation until dismissed or the policy is checked again.
+      if (document.querySelector("dialog[data-update-dialog][open]")) return;
+      // Intro cards (spec 006): back turns to the previous card while there is one.
+      const introPrev = document.querySelector<HTMLButtonElement>("button[data-intro-prev]");
+      if (introPrev) {
+        lastPress.current = 0;
+        introPrev.click();
+        return;
+      }
       if (isHome(pathRef.current)) {
         const now = Date.now();
         if (now - lastPress.current < EXIT_WINDOW_MS) {

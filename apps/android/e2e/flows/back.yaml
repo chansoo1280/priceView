@@ -6,11 +6,30 @@ name: 뒤로 버튼
 ---
 - runFlow: common/home-mapo.yaml
 - tapOn: "설정"
-- assertVisible: "약관 및 정책"
+- assertVisible: "설정"
+# 사용자 가이드 section (spec 006) pushed the policy row below the fold on the CI emulator.
+- scrollUntilVisible:
+    element:
+      text: "개인정보처리방침"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "개인정보처리방침"
 - assertVisible: "1. 수집하는 정보"
 - back
 - assertVisible: "약관 및 정책"
 - back
 - assertVisible: "우리 동네 물가"
+- assertNotVisible: "한 번 더 누르면 종료됩니다"
+
+# N-27: first-run intro cards (spec 006): back on card 2 turns to card 1 (no 이전 there), no toast.
+- runFlow: common/launch.yaml
+- tapOn: "다음"
+- extendedWaitUntil:
+    visible: "이전"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    notVisible: "이전"
+    timeout: 10000
+- assertVisible: "다음"
 - assertNotVisible: "한 번 더 누르면 종료됩니다"

@@ -336,3 +336,19 @@ export const cpiMonthly = pgTable(
   },
   (t) => [unique("cpi_monthly_uq").on(t.region, t.month)],
 );
+
+// Append one revision per change. The highest committed id is the current policy.
+export const androidPolicies = pgTable("android_policies", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  minimumVersionCode: integer("minimum_version_code").notNull(),
+  latestVersionCode: integer("latest_version_code").notNull(),
+  latestVersionName: text("latest_version_name").notNull(),
+  mode: text("mode").notNull(),
+  actor: text("actor").notNull().default(sql`current_user`),
+  reason: text("reason").notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  check("policy_codes", sql`${t.minimumVersionCode} > 0 and ${t.minimumVersionCode} <= ${t.latestVersionCode}`),
+  check("policy_mode", sql`${t.mode} in ('off', 'recommend', 'enforce')`),
+  check("policy_text", sql`trim(${t.latestVersionName}) <> '' and trim(${t.reason}) <> '' and trim(${t.actor}) <> ''`),
+]);
