@@ -41,3 +41,33 @@ jobs:
       # docs/architecture/fsd-layers.md: layer import rules and public APIs of apps/web/src.
       - name: FSD lint (steiger)
         run: pnpm --filter @priceview/web lint:fsd
+
+  # 새 DB 마이그레이션이 든 PR을 눈에 띄게 표시한다(실패시키지는 않음).
+  # master에 병합되면 Production smoke 워크플로가 운영 DB에 자동 적용한다.
+  migration-notice:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: List new migrations
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          TARGET: ${{ github.base_ref }}
+        run: |
+          files=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- 'packages/db/drizzle/*.sql')
+          if [ -z "$files" ]; then echo "DB 마이그레이션 변경 없음"; exit 0; fi
+          {
+            echo "## DB 마이그레이션 포함"
+            echo
+            echo "$files" | sed 's/^/- `/; s/$/`/'
+            echo
+            if [ "$TARGET" = master ]; then
+              echo "병합 직후 운영 DB에 자동 적용돼요(Production smoke → migrate). 기존 컬럼·테이블 삭제는 배포 중인 옛 코드를 깨뜨릴 수 있으니 두 번에 나눠 올려 주세요."
+            else
+              echo "master에 병합될 때 운영 DB에 자동 적용돼요. 코드가 쓰는 첫 데이터도 마이그레이션 SQL에 들어 있는지 확인해 주세요."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$files" | while read -r f; do echo "::warning file=$f::새 DB 마이그레이션: master 병합 시 운영 DB에 자동 적용됩니다"; done
