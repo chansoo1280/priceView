@@ -170,7 +170,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - 최대 폭 480px 가운데 정렬 (데스크톱에서 열어도 앱처럼 보이게)
 
 ### 4-2. 컴포넌트 이전표
-| 기존 (`legacy/frontend/src/Components`) | 새 컴포넌트 (`apps/web/components`) | 바뀌는 점 |
+| 기존 (`legacy/frontend/src/Components`, 2026-12-20 삭제) | 새 컴포넌트 (`apps/web/components`) | 바뀌는 점 |
 |---|---|---|
 | Organisms/MainHeader | `MainHeader` | 둥근 아래 모서리 헤더 유지. 자치구 선택 + 위치 버튼 + 설정 버튼 + 기준 시점 추가 |
 | Organisms/Header | `Header` | 그대로 (뒤로, 제목, 오른쪽 버튼). 스크롤 숨김 동작은 뺌 |

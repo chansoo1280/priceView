@@ -53,7 +53,7 @@ apps/web         Next.js(App Router) 웹. Vercel에 배포, 앱도 이 주소를
 apps/android     Capacitor 껍데기 + 오프라인 화면 + Maestro E2E
 jobs/collector   수집기 CLI (GitHub Actions에서 실행)
 packages/db      Drizzle 스키마, 마이그레이션, DB 접속 함수
-legacy/          2021년 NestJS·Next 11·React Native 코드 (참고용)
+(legacy/: 2021년 NestJS·Next 11·React Native 코드. 2026-12-20 삭제, 커밋 1f98034까지의 기록에서 볼 수 있음)
 ```
 
 패키지 의존 방향은 `apps/web → packages/db ← jobs/collector` 한 방향이라 깔끔합니다. 웹과 수집기는 서로를 모릅니다.
