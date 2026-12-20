@@ -1,7 +1,7 @@
 # 화면 방식 비교: 기존 priceView vs 서울시 물가정보
 
 - 작성일: 2026-12-03
-- 비교 대상: 기존 앱(`legacy/frontend`), [서울시 물가정보](https://sftc.seoul.go.kr/seoul/mulga/main/main.do)
+- 비교 대상: 기존 앱(`legacy/frontend`, 2026-12-20 저장소에서 삭제, 커밋 1f98034에서 볼 수 있음), [서울시 물가정보](https://sftc.seoul.go.kr/seoul/mulga/main/main.do)
 - 서울시 사이트는 정적 HTML만 확인함. 스크립트로 그리는 부분(품목세부가격의 품목 목록, 연도·월별 평균가 표/그래프)은 보지 못함
 
 ## 기존 priceView

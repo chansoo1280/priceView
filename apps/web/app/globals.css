@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Design tokens carried over from legacy/frontend (docs/web-plan.md 4-1), as Tailwind theme
+ * Design tokens carried over from the old app (legacy/frontend, removed 2026-12-20) (docs/web-plan.md 4-1), as Tailwind theme
  * values (docs/refactoring-report.md P9). Only these exist: the default palette and type scale
  * are cleared so every colour and size on screen comes from this list.
  */
