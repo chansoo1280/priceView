@@ -56,8 +56,9 @@ export function IntroCards({ onSkip, lastAction, lastExtra }: Props) {
 
   return (
     <main className="flex h-dvh flex-col pt-[var(--sat)]">
-      <h1 className="sr-only">알고싶은 물가 소개</h1>
-      <div className="flex h-12 flex-none items-center justify-end px-4">
+      <div className="relative flex h-12 flex-none items-center justify-end px-4">
+        {/* Hidden title, kept inside the top bar so it never sits under the status bar (N-04). */}
+        <h1 className="sr-only top-3">알고싶은 물가 소개</h1>
         {index < last && (
           <button type="button" className="h-10 px-3 text-15 font-medium text-muted" onClick={onSkip}>
             건너뛰기
