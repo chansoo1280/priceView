@@ -27,16 +27,23 @@ jobs:
         id: deploy
         timeout-minutes: 10
         run: |
+          # Vercel이 웹과 무관한 커밋(예: 안드로이드만 변경)을 "Skipped - Not affected"로 건너뛰면
+          # 운영은 직전 배포 그대로다. 그때는 지금 운영 중인 배포의 리비전을 기준으로 점검한다.
           for attempt in {1..50}; do
-            status=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '[.statuses[] | select(.context=="Vercel")][0].state')
+            vercel=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '[.statuses[] | select(.context=="Vercel")][0] | "\(.state)\t\(.description)"')
+            status=${vercel%%$'\t'*}
+            description=${vercel#*$'\t'}
             case "$status" in
               failure|error) exit 1 ;;
               success)
                 curl -sS --max-time 8 -D headers.txt -o /dev/null "$PLAYWRIGHT_BASE_URL/api/app-policy/android" || true
-                if grep -iq "^x-web-revision: $GITHUB_SHA[[:space:]]*$" headers.txt; then
-                  id=$(awk 'tolower($1)=="x-deployment:" {print $2}' headers.txt | tr -d '\r')
+                revision=$(awk 'tolower($1)=="x-web-revision:" {print $2}' headers.txt | tr -d '\r')
+                id=$(awk 'tolower($1)=="x-deployment:" {print $2}' headers.txt | tr -d '\r')
+                if [[ "$revision" == "$GITHUB_SHA" || ( "$description" == Skipped* && "$revision" =~ ^[0-9a-f]{40}$ ) ]]; then
                   [[ "$id" =~ ^[a-zA-Z0-9_-]+$ ]]
+                  [[ "$revision" == "$GITHUB_SHA" ]] || echo "::notice::Vercel 배포 건너뜀($description). 운영 중인 $revision 기준으로 점검합니다."
                   echo "deployment=$id" >> "$GITHUB_OUTPUT"
+                  echo "revision=$revision" >> "$GITHUB_OUTPUT"
                   exit 0
                 fi ;;
             esac
@@ -54,6 +61,7 @@ jobs:
         working-directory: apps/web
         env:
           EXPECTED_DEPLOYMENT: ${{ steps.deploy.outputs.deployment }}
+          EXPECTED_REVISION: ${{ steps.deploy.outputs.revision }}
         run: pnpm exec playwright test production.spec.ts --reporter=list
       - name: Report failure
         if: failure()

@@ -5,7 +5,7 @@ test("운영 정책과 지역 선택 및 상세 조회", async ({ request, page 
   if (process.env.EXPECTED_DEPLOYMENT) {
     const response = await request.get("/api/app-policy/android");
     expect(response.ok()).toBeTruthy();
-    expect(response.headers()["x-web-revision"]).toBe(process.env.GITHUB_SHA);
+    expect(response.headers()["x-web-revision"]).toBe(process.env.EXPECTED_REVISION ?? process.env.GITHUB_SHA);
     expect(response.headers()["x-deployment"]).toBe(process.env.EXPECTED_DEPLOYMENT);
     expect(validPolicy(await response.json())).toBe(true);
   }
