@@ -1,5 +1,9 @@
 # 알고싶은 서울물가
 
+[![검사](https://github.com/chansoo1280/priceView/actions/workflows/check.yml/badge.svg?branch=develop)](https://github.com/chansoo1280/priceView/actions/workflows/check.yml)
+[![라이선스: MIT](https://img.shields.io/github/license/chansoo1280/priceView)](LICENSE)
+[![웹사이트](https://img.shields.io/website?url=https%3A%2F%2Fprice-view.vercel.app&label=%EC%9B%B9)](https://price-view.vercel.app)
+
 서울특별시의 생필품 가격을 서울 전체와 자치구별로 살펴보는 웹 앱입니다. 최근 4주 평균과 직전 4주 평균을 비교해 특정 품목이 우리 동네에서 지금 싼지 비싼지, 월별로 어떻게 움직였는지 보여 줍니다. 같은 웹 앱을 Android 앱으로도 제공합니다.
 
 - 웹: https://price-view.vercel.app
