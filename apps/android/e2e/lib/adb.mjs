@@ -159,3 +159,29 @@ export function dismissErrorDialogs() {
   if (left.length) console.warn(`  system dialog still up: ${left.join(", ")}`);
   return closed;
 }
+
+/**
+ * The flows and checks expect the Korean screens. On a first run the web shows English when the
+ * device language isn't Korean (docs/specs/007-english-support FR-02-3), and CI emulators start in
+ * English. Switches the device to Korean when it isn't (needs a rootable image: google_apis, as in
+ * CI) by restarting the Android framework, which takes about half a minute. Returns false when the
+ * locale could not be changed; the run then goes on and Korean-text steps may fail.
+ */
+export async function ensureKoreanLocale() {
+  const current = () => shell("getprop persist.sys.locale") || shell("getprop ro.product.locale");
+  if (current().startsWith("ko")) return true;
+  try {
+    adb(["root"]);
+    await waitFor(() => adb(["get-state"]).trim() === "device", { what: "adb after root", timeout: 30_000 });
+    shell("setprop persist.sys.locale ko-KR");
+    shell("setprop ctl.restart zygote");
+    // sys.boot_completed may still read 1 from the first boot, so give the restart a head start.
+    await sleep(8000);
+    await waitFor(() => shell("getprop sys.boot_completed") === "1", { what: "framework restart", timeout: 120_000 });
+    await waitFor(() => shell("pm path android").startsWith("package:"), { what: "package manager", timeout: 60_000 });
+  } catch (e) {
+    console.warn(`Could not switch the device to Korean (${e instanceof Error ? e.message : e})`);
+    return false;
+  }
+  return current().startsWith("ko");
+}
