@@ -1,19 +1,23 @@
 "use client";
 import { useRef } from "react";
+import { useI18n } from "@/shared/i18n";
 import { settingList as list } from "./settingList";
 
+/** Names as each person writes them (spec 007 FR-10); only the roles are translated. */
 const PEOPLE = [
-  { role: "개발", name: "김찬수" },
-  { role: "디자인", name: "박진구" },
-];
+  { role: "dev", name: "김찬수" },
+  { role: "design", name: "박진구" },
+] as const;
 
 /** "도움을 주신 사람들" row that opens a small popup (legacy AlertModal, now a native <dialog>). */
 export function CreditsItem() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { t: dict } = useI18n();
+  const t = dict.settings;
   return (
     <li>
       <button type="button" className={`${list.item} w-full bg-transparent text-left`} onClick={() => dialog.current?.showModal()}>
-        도움을 주신 사람들 <span className={list.value}>›</span>
+        {t.credits} <span className={list.value}>›</span>
       </button>
       <dialog
         ref={dialog}
@@ -26,19 +30,19 @@ export function CreditsItem() {
       >
         <div className="flex flex-col gap-4 px-5.5 pt-6 pb-5">
           <h2 id="credits-title" className="text-center text-18 font-bold text-ink-strong">
-            도움을 주신 사람들
+            {t.credits}
           </h2>
           <dl className="grid gap-2">
             {PEOPLE.map((p) => (
               <div key={p.role} className="flex justify-between text-16 [&>dd]:font-semibold [&>dt]:text-muted">
-                <dt>{p.role}</dt>
+                <dt>{t.creditRoles[p.role]}</dt>
                 <dd>{p.name}</dd>
               </div>
             ))}
           </dl>
           <form method="dialog">
             <button type="submit" className="h-11 w-full rounded-full bg-active text-16 font-semibold text-on-active">
-              확인
+              {dict.common.ok}
             </button>
           </form>
         </div>

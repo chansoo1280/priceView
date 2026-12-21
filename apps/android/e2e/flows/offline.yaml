@@ -12,7 +12,8 @@ onFlowComplete:
 
 # N-30: starting offline shows the bundled offline page.
 - tapOn: "설정"
-- assertVisible: "약관 및 정책"
+# The language row (spec 007) is the top row of 설정; 약관 및 정책 is now below the fold.
+- assertVisible: "언어 / Language"
 - stopApp
 - setAirplaneMode: enabled
 - launchApp
@@ -32,7 +33,7 @@ onFlowComplete:
 # read the site's storage).
 - setAirplaneMode: disabled
 - extendedWaitUntil:
-    visible: "약관 및 정책"
+    visible: "언어 / Language"
     timeout: 30000
 
 # N-26: 설정 opened with no history behind it: back goes to 우리 동네 home, no toast.

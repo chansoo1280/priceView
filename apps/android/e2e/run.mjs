@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { adb, dismissErrorDialogs, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
+import { adb, dismissErrorDialogs, ensureKoreanLocale, grantLocalNetwork, PKG, screencap, setAirplane, shell, waitFor } from "./lib/adb.mjs";
 import { OUTPUT } from "./lib/harness.mjs";
 import { canRecord, startRecording } from "./lib/record.mjs";
 
@@ -214,6 +214,7 @@ async function main() {
       }
       adb(["install", join(ANDROID, "android/app/build/outputs/apk/debug/app-debug.apk")]);
     }
+    if (!(await ensureKoreanLocale())) console.warn("Device language is not Korean: steps that read Korean text may fail");
     grantLocalNetwork();
     restoreDevice = prepareDevice();
     // hide_error_dialogs keeps new ones away, but one that came up during boot stays.

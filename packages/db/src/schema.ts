@@ -90,6 +90,8 @@ export const itemGroups = pgTable(
     /** URL segment, e.g. "apple". */
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
+    /** English screen name (docs/specs/007-english-support FR-06), from the seed. */
+    nameEn: text("name_en"),
     /** vegetable | fruit | meat | fish | grocery | household */
     category: text("category").notNull(),
     /** Path under apps/web/public: legacy SVG (meat/egg) or Fluent Emoji flat SVG. */
@@ -114,6 +116,11 @@ export const items = pgTable(
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     name: text("name").notNull(),
+    /**
+     * English screen name with the spec ("Korean pear (Shingo), each"), spec 007 FR-07. NULL = not
+     * translated yet: English screens show `name`, and `collect report` lists the item.
+     */
+    nameEn: text("name_en"),
     unit: text("unit"),
     /** 품목군. NULL = not grouped yet (the web shows it under "기타"). */
     groupId: smallint("group_id").references(() => itemGroups.id),

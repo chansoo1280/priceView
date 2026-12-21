@@ -79,6 +79,30 @@ jobs:
           curl -fsS --retry 3 --retry-all-errors -X POST \
             -H "Authorization: Bearer $REVALIDATE_SECRET" "${SITE_URL%/}/api/revalidate"
 
+      # English names (docs/specs/007-english-support FR-07): a new item from the source has no
+      # English name, so English screens show its Korean name. Open one issue listing them (none
+      # while one is open). Never fails the run.
+      - name: Report items without an English name
+        if: ${{ success() && !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          list=$(pnpm --silent collect untranslated --json | tail -n 1)
+          count=$(echo "$list" | jq 'length')
+          echo "items without an English name: $count"
+          if [ "$count" = "0" ]; then exit 0; fi
+          title="영어 이름 없는 품목"
+          number=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == \"$title\")][0].number // empty")
+          if [ -n "$number" ]; then echo "Issue #$number is already open"; exit 0; fi
+          names=$(echo "$list" | jq -r '.[] | "- \(.id): \(.name)"')
+          gh api "repos/${{ github.repository }}/issues" -f title="$title" \
+            -f body="영어 화면에서 한글로 보이는 품목이 있어요. 새 마이그레이션으로 items.name_en을 채운 뒤 이 이슈를 닫아 주세요 (docs/specs/007-english-support FR-07)."$'\n\n'"$names" \
+            -f "assignees[]=${{ github.repository_owner }}" > /dev/null
+          echo "Opened a new issue"
+
       # Weekly backup (docs/renewal-plan.md "DB 백업"): Neon Free only keeps 6 hours of history,
       # so keep a compressed pg_dump as a run artifact for 30 days (private repo artifact storage
       # is 500 MB on GitHub Free). Runs even if collection failed, so the last good state is kept.

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Korean device: Korean app name (docs/specs/007-english-support FR-12). -->
+<resources>
+    <string name="app_name">알고싶은 물가</string>
+    <string name="title_activity_main">알고싶은 물가</string>
+</resources>

@@ -3,6 +3,7 @@ import "server-only";
 export { getBasis } from "./api/basis";
 export { getCatalog } from "./api/catalog";
 export { getSeoulCpi } from "./api/cpi";
+export { getNames, type Names } from "./api/names";
 export { getGroupDetail, getHome, getItemByDistricts } from "./api/pages";
 export {
   basisResponse,

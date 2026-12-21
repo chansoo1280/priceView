@@ -1,12 +1,14 @@
 "use client";
 import type { ItemDetail } from "@/entities/price";
 import { MarketTypeTabs, useMarketType } from "@/features/market-type-select";
+import { useI18n } from "@/shared/i18n";
 import { PriceCard } from "./PriceCard";
 
 type Props = { gu: string; items: ItemDetail[]; partialMonth: string | null; picker: React.ReactNode; basis: string };
 
 /** Body of the group screen: market type tabs, district picker, one card per item. */
 export function GroupView({ gu, items, partialMonth, picker, basis }: Props) {
+  const { path } = useI18n();
   const [market, setMarket] = useMarketType();
   // Items with no price for the chosen market type go last (web-plan 1-2).
   const sorted = [...items].sort(
@@ -28,7 +30,7 @@ export function GroupView({ gu, items, partialMonth, picker, basis }: Props) {
             months={item.months[market]}
             seoulMonths={item.seoulMonths?.[market] ?? null}
             partialMonth={partialMonth}
-            districtsHref={`/items/${item.id}/districts`}
+            districtsHref={path(`/items/${item.id}/districts`)}
           />
         ))}
       </div>
