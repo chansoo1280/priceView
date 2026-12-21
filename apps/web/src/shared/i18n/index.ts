@@ -5,6 +5,7 @@ export {
   LANGS,
   langForDevice,
   LOCALES,
+  localName,
   localePath,
   splitLangPath,
   type Lang,

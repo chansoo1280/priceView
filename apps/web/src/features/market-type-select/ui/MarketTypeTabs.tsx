@@ -1,7 +1,7 @@
 "use client";
 import { cx } from "@/shared/lib/cx";
 import { MARKET_TYPES, type MarketKey } from "@priceview/shared/districts";
-import { useI18n } from "@/shared/i18n";
+import { localName, useI18n } from "@/shared/i18n";
 
 /** 전체 / 전통시장 / 대형마트 tabs (legacy Molecules/Tab). The choice is kept by `useMarketType` (../model). */
 export function MarketTypeTabs({ value, onChange }: { value: MarketKey; onChange: (key: MarketKey) => void }) {
@@ -20,7 +20,7 @@ export function MarketTypeTabs({ value, onChange }: { value: MarketKey; onChange
           )}
           onClick={() => onChange(m.key)}
         >
-          {lang === "en" ? m.nameEn : m.name}
+          {localName(m, lang)}
         </button>
       ))}
     </div>

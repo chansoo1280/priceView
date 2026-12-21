@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Japanese device: Japanese app name (docs/specs/008-japanese-support). -->
+<resources>
+    <string name="app_name">ソウル物価</string>
+    <string name="title_activity_main">ソウル物価</string>
+</resources>

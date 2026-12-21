@@ -18,7 +18,7 @@ export function formatWon(value: number, lang: Lang = DEFAULT_LANG): string {
   return number(lang).format(Math.round(value));
 }
 
-/** "1,200원" / "₩1,200". */
+/** "1,200원" / "₩1,200" / "1,200ウォン". */
 export function formatPrice(value: number, lang: Lang = DEFAULT_LANG): string {
   return getDictionary(lang).price.won(formatWon(value, lang));
 }
@@ -42,10 +42,11 @@ export function shortDate(iso: string, lang: Lang = DEFAULT_LANG): string {
   return `${Number(m)}/${Number(d)}`;
 }
 
-/** "2026-06-01" -> "6월" / "Jun" */
+/** "2026-06-01" -> "6월" / "Jun" / "6月" */
 export function monthLabel(iso: string, lang: Lang = DEFAULT_LANG): string {
   const m = Number(iso.split("-")[1]);
-  return lang === "en" ? EN_MONTHS[m - 1]! : `${m}월`;
+  if (lang === "en") return EN_MONTHS[m - 1]!;
+  return lang === "ja" ? `${m}月` : `${m}월`;
 }
 
 /** "+12%" / "-3%" / "0%", whole numbers */

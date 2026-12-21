@@ -82,7 +82,7 @@ jobs:
       # English names (docs/specs/007-english-support FR-07): a new item from the source has no
       # English name, so English screens show its Korean name. Open one issue listing them (none
       # while one is open). Never fails the run.
-      - name: Report items without an English name
+      - name: Report items without an English or Japanese name
         if: ${{ success() && !inputs.dry_run }}
         continue-on-error: true
         env:
@@ -91,15 +91,15 @@ jobs:
         run: |
           list=$(pnpm --silent collect untranslated --json | tail -n 1)
           count=$(echo "$list" | jq 'length')
-          echo "items without an English name: $count"
+          echo "items without an English or Japanese name: $count"
           if [ "$count" = "0" ]; then exit 0; fi
-          title="영어 이름 없는 품목"
+          title="번역 이름 없는 품목"
           number=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
             --jq "[.[] | select(.pull_request == null and .title == \"$title\")][0].number // empty")
           if [ -n "$number" ]; then echo "Issue #$number is already open"; exit 0; fi
-          names=$(echo "$list" | jq -r '.[] | "- \(.id): \(.name)"')
+          names=$(echo "$list" | jq -r '.[] | "- \(.id): \(.name) (없음: \(.missing))"')
           gh api "repos/${{ github.repository }}/issues" -f title="$title" \
-            -f body="영어 화면에서 한글로 보이는 품목이 있어요. 새 마이그레이션으로 items.name_en을 채운 뒤 이 이슈를 닫아 주세요 (docs/specs/007-english-support FR-07)."$'\n\n'"$names" \
+            -f body="영어·일본어 화면에서 한글로 보이는 품목이 있어요. 새 마이그레이션으로 items.name_en(en)·items.name_ja(ja)를 채운 뒤 이 이슈를 닫아 주세요 (docs/specs/007-english-support FR-07, 008-japanese-support)."$'\n\n'"$names" \
             -f "assignees[]=${{ github.repository_owner }}" > /dev/null
           echo "Opened a new issue"
 

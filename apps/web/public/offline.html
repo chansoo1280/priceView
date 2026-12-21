@@ -78,15 +78,18 @@
   var toast = document.getElementById("toast");
   var busy = false;
 
-  // Korean or English (docs/specs/007-english-support FR-11): the language of the page that
-  // failed (/en/...), else the language saved on the web, else the device language.
+  // Korean, English or Japanese (docs/specs/007-english-support FR-11, spec 008): the language of
+  // the page that failed (/en/..., /ja/...), else the language saved on the web, else the device language.
   var TEXT = {
     ko: { pageTitle: "연결 없음 · 알고싶은 물가", appName: "알고싶은 물가", title: "인터넷에 연결되어 있지 않아요",
       body: "와이파이나 모바일 데이터를 켠 뒤<br>다시 시도해 주세요.", retry: "다시 시도", checking: "연결 확인 중…",
       stillOffline: "아직 연결되지 않았어요", exit: "한 번 더 누르면 종료됩니다" },
     en: { pageTitle: "No connection · Seoul Prices", appName: "Seoul Prices", title: "You're not connected to the internet",
       body: "Turn on Wi-Fi or mobile data,<br>then try again.", retry: "Try again", checking: "Checking connection…",
-      stillOffline: "Still not connected", exit: "Press back again to exit" }
+      stillOffline: "Still not connected", exit: "Press back again to exit" },
+    ja: { pageTitle: "接続なし · ソウル物価", appName: "ソウル物価", title: "インターネットに接続されていません",
+      body: "Wi-Fiかモバイルデータをオンにして<br>もう一度お試しください。", retry: "再試行", checking: "接続を確認中…",
+      stillOffline: "まだ接続されていません", exit: "もう一度押すと終了します" }
   };
 
   function storage(kind) {
@@ -112,11 +115,14 @@
 
   function pageLang() {
     var path = lastPath() || "";
-    if (path === "/en" || path.indexOf("/en/") === 0) return "en";
+    var m = /^\/(en|ja)(\/|$)/.exec(path);
+    if (m) return m[1];
     var local = storage("localStorage");
     var saved = local && local.getItem("pv.lang");
-    if (saved === "ko" || saved === "en") return saved;
-    return /^ko/i.test(navigator.language || "ko") ? "ko" : "en";
+    if (TEXT.hasOwnProperty(saved)) return saved;
+    var device = navigator.language || "ko";
+    if (/^ko/i.test(device)) return "ko";
+    return /^ja/i.test(device) ? "ja" : "en";
   }
   var lang = pageLang();
   var t = TEXT[lang];

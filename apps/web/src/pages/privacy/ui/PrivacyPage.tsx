@@ -13,11 +13,12 @@ const docStyle =
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
 /**
- * Used for the web and the Play Store listing (renewal-plan 3-11, web-plan 1-2). The English page
- * is a translation; the Korean text prevails (spec 007 FR-10). Change both together.
+ * Used for the web and the Play Store listing (renewal-plan 3-11, web-plan 1-2). The English and
+ * Japanese pages are translations; the Korean text prevails (spec 007 FR-10, spec 008). Change all together.
  */
 export function PrivacyPage({ lang }: { lang: Lang }) {
   if (lang === "en") return <PrivacyPageEn />;
+  if (lang === "ja") return <PrivacyPageJa />;
   return (
     <>
       <Header title="개인정보처리방침" left={<BackButton suffix="/settings" />} />
@@ -111,6 +112,56 @@ function PrivacyPageEn() {
 
         <h2>6. Changes</h2>
         <p>If this policy changes, we will post it on this page with the new effective date.</p>
+      </main>
+    </>
+  );
+}
+
+function PrivacyPageJa() {
+  return (
+    <>
+      <Header title="プライバシーポリシー" left={<BackButton suffix="/settings" />} />
+      <main className={docStyle} lang="ja">
+        <p className="text-14 text-muted">施行日：2026年12月3日</p>
+        <p className="text-14 text-muted">
+          これは韓国語のプライバシーポリシーの翻訳です。内容に違いがある場合は韓国語版が優先されます。
+        </p>
+        <p>
+          ソウル物価（以下「本アプリ」）は、ソウル市が公開している生活必需品の価格情報を表示するサービスで、利用者を特定できる個人情報は収集しません。
+        </p>
+
+        <h2>1. 収集する情報</h2>
+        <ul>
+          <li>会員登録やログインはありません。氏名、連絡先、アカウント情報はお尋ねしません。</li>
+          <li>広告、アクセス解析ツール、トラッキング用Cookieは使用しません。</li>
+        </ul>
+
+        <h2>2. 端末内にのみ保存される情報</h2>
+        <ul>
+          <li>選んだ区、お気に入りの品目、市場の種類（すべて／伝統市場／大型スーパー）、表示言語は、お使いの端末のブラウザストレージにのみ保存されます。</li>
+          <li>これらの情報はサーバーに送信されず、アプリまたはブラウザのデータを消去すると削除されます。</li>
+        </ul>
+
+        <h2>3. 位置情報</h2>
+        <ul>
+          <li>位置情報の許可は「現在地から探す」ボタンをタップしたときにだけ求めます。</li>
+          <li>位置情報は、今いる区を端末内で探すためだけに使います。サーバーや第三者に送信せず、保存もしません。</li>
+          <li>位置情報を許可しなくても、区を自分で選べばすべての機能を使えます。</li>
+        </ul>
+
+        <h2>4. 第三者への提供・委託</h2>
+        <p>
+          個人情報を収集しないため、第三者への提供や処理の委託は行いません。ページはVercelを通じて配信され、その過程でホスティング事業者が一般的なアクセスログ（IPアドレスなど）を保存する場合があります。
+        </p>
+
+        <h2>5. お問い合わせ</h2>
+        <p>
+          プライバシーに関するお問い合わせ：{" "}
+          {CONTACT ? <a href={`mailto:${CONTACT}`}>{CONTACT}</a> : <a href="https://github.com/chansoo1280">github.com/chansoo1280</a>}
+        </p>
+
+        <h2>6. 変更</h2>
+        <p>本ポリシーを変更する場合は、新しい施行日とともにこのページでお知らせします。</p>
       </main>
     </>
   );

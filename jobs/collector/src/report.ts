@@ -40,7 +40,7 @@ export async function printLoadReport(db: PoolDb) {
       from items i left join prices p on p.item_id = i.id
       where i.group_id is null and not i.hidden group by 1, 2 order by 1`),
   );
-  console.log("== items without an English name (English screens show the Korean name; docs/specs/007-english-support FR-07)");
+  console.log("== items without an English or Japanese name (those screens show the Korean name; specs 007 FR-07, 008)");
   console.table(await untranslatedItems(db));
   console.log("== markets needing review");
   console.table(
@@ -68,15 +68,18 @@ export async function printItemMonth(db: PoolDb, month: string, names: string[])
 }
 
 /**
- * Items on the screens (not hidden, collected in the last 8 weeks) with no English name yet
- * (docs/specs/007-english-support FR-07). `pnpm collect untranslated` prints them for the weekly
- * workflow, which opens an issue when the list is not empty.
+ * Items on the screens (not hidden, collected in the last 8 weeks) missing an English or Japanese
+ * name (docs/specs/007-english-support FR-07, spec 008). `missing` lists the languages, e.g.
+ * "en,ja". `pnpm collect untranslated` prints them for the weekly workflow, which opens an issue
+ * when the list is not empty.
  */
-export async function untranslatedItems(db: PoolDb): Promise<{ id: number; name: string }[]> {
+export async function untranslatedItems(db: PoolDb): Promise<{ id: number; name: string; missing: string }[]> {
   const res = await db.execute(sql`
-    select i.id, i.name from items i
-    where i.name_en is null and not i.hidden
+    select i.id, i.name,
+      concat_ws(',', case when i.name_en is null then 'en' end, case when i.name_ja is null then 'ja' end) as missing
+    from items i
+    where (i.name_en is null or i.name_ja is null) and not i.hidden
       and exists (select 1 from agg_weekly_prices a where a.item_id = i.id and a.week > current_date - 56)
     order by i.id`);
-  return res.rows as { id: number; name: string }[];
+  return res.rows as { id: number; name: string; missing: string }[];
 }

@@ -27,6 +27,8 @@ type Props = {
 /** One item: 4-week average, change, vs usual / last year, "구별 가격 보기", 12-month chart when opened. */
 export function PriceCard({ name, stat, months, seoulMonths, partialMonth, districtsHref }: Props) {
   const { lang, t } = useI18n();
+  // "원" after the number in Korean, "₩" before it in English, "ウォン" after it in Japanese.
+  const [unitBefore, unitAfter] = t.price.won("\u0000").split("\u0000");
   const [open, setOpen] = useState(false);
   const hasPrice = stat.price !== null;
   const hasMonths = months.some((m) => m.price !== null);
@@ -44,17 +46,9 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
           {hasPrice ? (
             <>
               <strong className="text-22 font-semibold">
-                {lang === "ko" ? (
-                  <>
-                    {formatWon(stat.price!, lang)}
-                    <span className="ml-px text-16 font-normal">원</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="mr-px text-16 font-normal">₩</span>
-                    {formatWon(stat.price!, lang)}
-                  </>
-                )}
+                {unitBefore && <span className="mr-px text-16 font-normal">{unitBefore}</span>}
+                {formatWon(stat.price!, lang)}
+                {unitAfter && <span className="ml-px text-16 font-normal">{unitAfter}</span>}
               </strong>
               <Change stat={stat} />
               <UsualLine stat={stat} />

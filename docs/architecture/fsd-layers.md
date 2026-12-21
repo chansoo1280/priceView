@@ -15,6 +15,7 @@ apps/web/
 ├── app/                 Next.js App Router. 라우팅만 (아래 2장)
 │   ├── (ko)/            한국어 화면: 지금 주소 그대로 (`/`, `/mapo`, …). 루트 레이아웃 lang="ko"
 │   ├── en/              영어 화면: 같은 경로 앞에 `/en` (스펙 007). 루트 레이아웃 lang="en"
+│   ├── ja/              일본어 화면: 같은 경로 앞에 `/ja` (스펙 008). 루트 레이아웃 lang="ja"
 │   └── api/             공개 읽기 API (언어 없음, 한글 이름)
 ├── pages/README.md      빈 폴더. src/pages가 Pages Router로 읽히지 않게 막는 용도. 파일을 넣지 않음
 └── src/                 FSD 계층. `@/` = `src/`

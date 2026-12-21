@@ -57,6 +57,13 @@
       "when": 1797811287666,
       "tag": "0007_english_names",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797815571840,
+      "tag": "0008_japanese_names",
+      "breakpoints": true
     }
   ]
 }
