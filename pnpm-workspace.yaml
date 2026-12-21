@@ -19,3 +19,7 @@ minimumReleaseAgeExclude:
   - '@next/swc-win32-arm64-msvc@16.5.0'
   - '@next/swc-win32-x64-msvc@16.5.0'
   - next@16.5.0
+
+# 보안: drizzle-kit의 @esbuild-kit/core-utils가 고정한 esbuild 0.18(GHSA-67mh-4wv8-2f99)을 0.25로 올린다.
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
