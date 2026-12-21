@@ -41,7 +41,7 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
         aria-expanded={hasMonths ? open : undefined}
         disabled={!hasMonths}
       >
-        <h2 className="mr-auto max-w-[55%] text-20 font-bold">{name}</h2>
+        <h2 className="mr-auto max-w-[55%] text-20 font-bold max-[359px]:text-17">{name}</h2>
         <div className="flex flex-col items-end gap-1 text-15">
           {hasPrice ? (
             <>
