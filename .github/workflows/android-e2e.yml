@@ -174,6 +174,7 @@ jobs:
 
       # Emulator trouble before any test ran (no e2e/output/ran): try the whole run once more.
       - name: E2E tests (retry after emulator failure)
+        id: e2e-retry
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') == '' }}
         env:
           E2E_ONLY: ${{ inputs.only }}
@@ -193,7 +194,8 @@ jobs:
           script: node e2e/run.mjs --web local --no-build --install --record ${{ inputs.record || 'retries' }}
 
       - name: Fail if the tests failed
-        if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') != '' }}
+        # The retry writes e2e/output/ran too, so a passed retry must not count as the first run's failure.
+        if: ${{ steps.e2e.outcome == 'failure' && steps.e2e-retry.outcome == 'skipped' && hashFiles('apps/android/e2e/output/ran') != '' }}
         run: exit 1
 
       # The emulator's WebM recordings came to about 150 MB per run, and this private repo has
