@@ -68,11 +68,11 @@ export const ITEM_GROUPS: ItemGroupSeed[] = [
   { slug: "pollock", name: "명태", nameEn: "Pollock", category: "fish", icon: "/icons/groups/pollock.svg", sortOrder: 63, patterns: ["명태%"] },
   { slug: "squid", name: "오징어", nameEn: "Squid", category: "fish", icon: "/icons/groups/squid.svg", sortOrder: 64, patterns: ["오징어%"] },
   { slug: "shellfish", name: "새우·조개", nameEn: "Shrimp, Clams", category: "fish", icon: "/icons/groups/shellfish.svg", sortOrder: 65, patterns: ["새우%", "조개%"] },
-  { slug: "dried-seafood", name: "멸치·김", nameEn: "Anchovies, Laver", category: "fish", icon: "/icons/groups/dried-seafood.svg", sortOrder: 66, patterns: ["마른멸치%", "맛김%"] },
+  { slug: "dried-seafood", name: "멸치·김", nameEn: "Anchovies, Seaweed", category: "fish", icon: "/icons/groups/dried-seafood.svg", sortOrder: 66, patterns: ["마른멸치%", "맛김%"] },
   // 쌀·가공식품
   { slug: "rice", name: "쌀", nameEn: "Rice", category: "grocery", icon: "/icons/groups/rice.svg", sortOrder: 70, patterns: ["쌀(%"] },
   { slug: "flour-noodles", name: "밀가루·국수", nameEn: "Flour, Noodles", category: "grocery", icon: "/icons/groups/flour-noodles.svg", sortOrder: 71, patterns: ["밀가루%", "부침가루%", "국수%"] },
-  { slug: "ramen", name: "라면", nameEn: "Ramyeon", category: "grocery", icon: "/icons/groups/ramen.svg", sortOrder: 72, patterns: ["라면%", "컵라면%"] },
+  { slug: "ramen", name: "라면", nameEn: "Instant noodles (ramyeon)", category: "grocery", icon: "/icons/groups/ramen.svg", sortOrder: 72, patterns: ["라면%", "컵라면%"] },
   { slug: "ready-meals", name: "즉석밥·만두·빵", nameEn: "Instant rice, Dumplings, Bread", category: "grocery", icon: "/icons/groups/ready-meals.svg", sortOrder: 73, patterns: ["즉석밥%", "만두%", "빵%", "김치%"] },
   { slug: "tofu-beans", name: "두부·콩·어묵", nameEn: "Tofu, Beans, Fish cake", category: "grocery", icon: "/icons/groups/tofu-beans.svg", sortOrder: 74, patterns: ["두부%", "콩 %", "팥%", "어묵%"] },
   { slug: "sauces", name: "간장·된장·고추장", nameEn: "Soy sauce, Doenjang, Gochujang", category: "grocery", icon: "/icons/groups/sauces.svg", sortOrder: 75, patterns: ["간장%", "된장%", "고추장%"] },

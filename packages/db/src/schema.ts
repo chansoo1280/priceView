@@ -117,7 +117,7 @@ export const items = pgTable(
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     name: text("name").notNull(),
     /**
-     * English screen name with the spec ("Pear (Singo), 1 ea"), spec 007 FR-07. NULL = not
+     * English screen name with the spec ("Korean pear (Shingo), each"), spec 007 FR-07. NULL = not
      * translated yet: English screens show `name`, and `collect report` lists the item.
      */
     nameEn: text("name_en"),
