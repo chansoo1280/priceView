@@ -4,6 +4,7 @@ import { UpdateProvider } from "@/features/app-update";
 import { getDictionary, LangProvider, type Lang } from "@/shared/i18n";
 import { ConnectionBanner, NativeBridge } from "../native/NativeBridge";
 import { LangRedirect } from "./LangRedirect";
+import { LANG_REDIRECT_SCRIPT } from "./langRedirectScript";
 
 const SITE_URL = "https://price-view.vercel.app";
 
@@ -33,6 +34,9 @@ export function RootLayout({ lang, children }: { lang: Lang; children: ReactNode
   return (
     // Capacitor sets --safe-area-inset-* on <html> before hydration.
     <html lang={lang} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANG_REDIRECT_SCRIPT }} />
+      </head>
       <body>
         <LangProvider lang={lang}>
           <UpdateProvider>{children}</UpdateProvider>
