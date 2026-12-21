@@ -2,16 +2,18 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DISTRICTS } from "@priceview/shared/districts";
+import { splitLangPath, useI18n } from "@/shared/i18n";
 import { isNativeApp, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/shared/lib/native";
 import { KEYS, readStored, writeStored } from "@/shared/lib/storage";
 
 /** How long the "press again" window stays open (android-e2e-plan 1-4). */
 const EXIT_WINDOW_MS = 2000;
 
-/** 동네 선택 `/` and 우리 동네 홈 `/[gu]`: back asks twice and then closes the app. */
+/** 동네 선택 `/` and 우리 동네 홈 `/[gu]`, in any language (`/en/mapo`): back asks twice and then closes the app. */
 function isHome(pathname: string): boolean {
-  if (pathname === "/") return true;
-  const slug = pathname.slice(1);
+  const { path } = splitLangPath(pathname);
+  if (path === "/") return true;
+  const slug = path.slice(1);
   return DISTRICTS.some((d) => d.slug === slug);
 }
 
@@ -24,6 +26,7 @@ function isHome(pathname: string): boolean {
  */
 export function NativeBridge() {
   const router = useRouter();
+  const { t, path } = useI18n();
   // `?? ""`: the root pages/ guard folder makes Next type this as nullable; in the App Router it is always set.
   const pathname = usePathname() ?? "";
   const pathRef = useRef(pathname);
@@ -72,13 +75,13 @@ export function NativeBridge() {
       }
       lastPress.current = 0;
       if (canGoBack) router.back();
-      else router.replace(`/${readStored(KEYS.district) ?? "seoul"}`);
+      else router.replace(path(`/${readStored(KEYS.district) ?? "seoul"}`));
     });
     return () => {
       clearTimeout(hideTimer);
       void handle.then((h) => h.remove());
     };
-  }, [router]);
+  }, [router, path]);
 
   if (!toast) return null;
   return (
@@ -87,7 +90,7 @@ export function NativeBridge() {
       className="pointer-events-none fixed bottom-[calc(72px+var(--sab))] left-1/2 z-101 max-w-[calc(100%-40px)] -translate-x-1/2 rounded-pill bg-black/80 px-5 py-3 text-15 font-semibold whitespace-nowrap text-on-active shadow-toast"
       role="status"
     >
-      한 번 더 누르면 종료됩니다
+      {t.native.pressAgainToExit}
     </div>
   );
 }
@@ -97,6 +100,7 @@ export function NativeBridge() {
  * comes back. Shown in the app and in browsers alike.
  */
 export function ConnectionBanner() {
+  const { t } = useI18n();
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     const update = () => setOffline(!navigator.onLine);
@@ -114,7 +118,7 @@ export function ConnectionBanner() {
       className="fixed bottom-0 left-1/2 z-100 w-full max-w-app -translate-x-1/2 bg-ink px-5 pt-3 pb-[calc(12px+var(--sab))] text-center text-15 font-semibold text-on-active"
       role="alert"
     >
-      인터넷 연결이 끊겼어요
+      {t.native.offline}
     </div>
   );
 }

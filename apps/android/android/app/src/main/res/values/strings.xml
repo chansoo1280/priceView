@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
+<!-- Default (every non-Korean device): English app name, like the web's first run (docs/specs/007-english-support FR-12, D1). -->
 <resources>
-    <string name="app_name">알고싶은 물가</string>
-    <string name="title_activity_main">알고싶은 물가</string>
+    <string name="app_name">Seoul Prices</string>
+    <string name="title_activity_main">Seoul Prices</string>
     <string name="package_name">io.github.chansoo1280.priceview</string>
     <string name="custom_url_scheme">io.github.chansoo1280.priceview</string>
 </resources>

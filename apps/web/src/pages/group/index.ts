@@ -1,1 +1,1 @@
-export { generateMetadata, GroupPage } from "./ui/GroupPage";
+export { groupMetadata, GroupPage } from "./ui/GroupPage";

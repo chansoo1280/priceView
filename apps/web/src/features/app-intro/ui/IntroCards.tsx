@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useI18n } from "@/shared/i18n";
 import { cx } from "@/shared/lib/cx";
-import { INTRO_CARDS } from "../config/cards";
+import { INTRO_CARD_KEY, INTRO_ICONS } from "../config/cards";
 
 type Props = {
   /** 건너뛰기 on cards before the last one. */
@@ -10,6 +11,11 @@ type Props = {
   lastAction: ReactNode;
   /** Extra content under the last card's text (first run: 내 위치로 찾기 + 동네 셀렉트). */
   lastExtra?: ReactNode;
+  /**
+   * Top-left control (the language select, spec 007 FR-03). Gets a function that remembers the
+   * current card, to call right before the page reloads in another language.
+   */
+  topLeft?: (rememberCard: () => void) => ReactNode;
 };
 
 const navButton = "h-11 min-w-22 rounded-full px-5 text-16 font-semibold";
@@ -25,19 +31,48 @@ function prefersReducedMotion() {
  * turns the page and the buttons scroll to a card. Only the current card is reachable by
  * keyboard and screen reader (`inert` on the others); a live region reads "제목, n / 3".
  * The 이전 button carries `data-intro-prev` so the app's back button can turn back a card.
+ * The top-left language select (spec 007 FR-03) reloads the page in the other language on
+ * the same card.
  */
-export function IntroCards({ onSkip, lastAction, lastExtra }: Props) {
+export function IntroCards({ onSkip, lastAction, lastExtra, topLeft }: Props) {
+  const { t } = useI18n();
+  const cards = t.intro.cards.map((card, i) => ({ ...card, icon: INTRO_ICONS[i]! }));
   const scroller = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  const last = INTRO_CARDS.length - 1;
+  const last = cards.length - 1;
+  const count = cards.length;
+
+  // Back on the card the language was switched from.
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = window.sessionStorage.getItem(INTRO_CARD_KEY);
+      window.sessionStorage.removeItem(INTRO_CARD_KEY);
+    } catch {
+      // Storage unavailable: start on the first card.
+    }
+    const i = Number(saved);
+    const el = scroller.current;
+    if (!saved || !Number.isInteger(i) || i <= 0 || i >= count || !el) return;
+    el.scrollLeft = i * el.clientWidth;
+    setIndex(i);
+  }, [count]);
+
+  const rememberCard = () => {
+    try {
+      window.sessionStorage.setItem(INTRO_CARD_KEY, String(index));
+    } catch {
+      // Storage unavailable: the other language opens on the first card.
+    }
+  };
 
   const goTo = useCallback((i: number) => {
     const el = scroller.current;
     if (!el) return;
-    const next = Math.max(0, Math.min(INTRO_CARDS.length - 1, i));
+    const next = Math.max(0, Math.min(count - 1, i));
     el.scrollTo({ left: next * el.clientWidth, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     setIndex(next);
-  }, []);
+  }, [count]);
 
   // Read the card from the scroll position only once scrolling settles, so a smooth scroll
   // started by 다음/이전 doesn't bounce the index back through the card it is leaving.
@@ -52,16 +87,17 @@ export function IntroCards({ onSkip, lastAction, lastExtra }: Props) {
     }, 120);
   };
 
-  const current = INTRO_CARDS[index] ?? INTRO_CARDS[0]!;
+  const current = cards[index] ?? cards[0]!;
 
   return (
     <main className="flex h-dvh flex-col pt-[var(--sat)]">
-      <div className="relative flex h-12 flex-none items-center justify-end px-4">
+      <div className="relative flex h-12 flex-none items-center justify-between px-4">
         {/* Hidden title, kept inside the top bar so it never sits under the status bar (N-04). */}
-        <h1 className="sr-only top-3">알고싶은 물가 소개</h1>
+        <h1 className="sr-only top-3">{t.intro.srTitle}</h1>
+        {topLeft ? topLeft(rememberCard) : <span />}
         {index < last && (
           <button type="button" className="h-10 px-3 text-15 font-medium text-muted" onClick={onSkip}>
-            건너뛰기
+            {t.intro.skip}
           </button>
         )}
       </div>
@@ -71,7 +107,7 @@ export function IntroCards({ onSkip, lastAction, lastExtra }: Props) {
         onScroll={onScroll}
         className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
       >
-        {INTRO_CARDS.map((card, i) => (
+        {cards.map((card, i) => (
           <section
             key={card.title}
             aria-labelledby={`intro-title-${i}`}
@@ -103,21 +139,21 @@ export function IntroCards({ onSkip, lastAction, lastExtra }: Props) {
 
       <div className="flex-none px-5 pt-2 pb-[calc(16px+var(--sab))]">
         <div className="mb-3 flex justify-center gap-2" aria-hidden="true">
-          {INTRO_CARDS.map((card, i) => (
+          {cards.map((card, i) => (
             <span key={card.title} className={cx("h-2 rounded-full transition-all motion-reduce:transition-none", i === index ? "w-5 bg-active" : "w-2 bg-line")} />
           ))}
         </div>
         <div className="flex items-center justify-between gap-3">
           {index > 0 ? (
             <button type="button" className={introSecondaryButton} onClick={() => goTo(index - 1)} data-intro-prev>
-              이전
+              {t.intro.prev}
             </button>
           ) : (
             <span />
           )}
           {index < last ? (
             <button type="button" className={introPrimaryButton} onClick={() => goTo(index + 1)}>
-              다음
+              {t.intro.next}
             </button>
           ) : (
             lastAction
@@ -126,7 +162,7 @@ export function IntroCards({ onSkip, lastAction, lastExtra }: Props) {
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {`${current.title}, ${index + 1} / ${INTRO_CARDS.length}`}
+        {`${current.title}, ${index + 1} / ${cards.length}`}
       </p>
     </main>
   );

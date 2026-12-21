@@ -1,6 +1,7 @@
 "use client";
 import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatWon, monthLabel } from "@/shared/lib/format";
+import { useI18n } from "@/shared/i18n";
+import { formatPrice, formatWon, monthLabel } from "@/shared/lib/format";
 import type { MonthPoint } from "@/entities/price";
 
 // Theme colours from app/globals.css (`@theme static`), read by the SVG attributes.
@@ -29,8 +30,9 @@ export default function PriceChart({
   seoul: MonthPoint[] | null;
   partialMonth: string | null;
 }) {
+  const { lang, t } = useI18n();
   const data: Row[] = points.map((p, i) => ({
-    label: monthLabel(p.month),
+    label: monthLabel(p.month, lang),
     month: p.month,
     price: p.price,
     seoul: seoul?.[i]?.price ?? null,
@@ -63,9 +65,9 @@ export default function PriceChart({
             return (
               <div className="rounded-badge bg-white px-2.5 py-1.5 text-13 leading-normal text-ink shadow-tooltip">
                 <strong>{row.label}</strong>{" "}
-                {row.price === null ? "조사 없음" : `${formatWon(row.price)}원`}
+                {row.price === null ? t.common.noSurvey : formatPrice(row.price, lang)}
                 {seoul && row.seoul !== null && (
-                  <div className="text-muted">서울 전체 {formatWon(row.seoul)}원</div>
+                  <div className="text-muted">{t.group.seoulAverage(formatPrice(row.seoul, lang))}</div>
                 )}
               </div>
             );
@@ -119,7 +121,7 @@ export default function PriceChart({
               return (
                 // Right of the last point, clear of the line.
                 <text x={x + 8} y={y + 4} textAnchor="start" fontSize={12} fontWeight={700} fill={LABEL}>
-                  {formatWon(value)}
+                  {formatWon(value, lang)}
                 </text>
               );
             }}

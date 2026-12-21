@@ -1,6 +1,8 @@
 "use client";
 import { DISTRICTS } from "@priceview/shared/districts";
+import { useI18n } from "@/shared/i18n";
 import { useLocateDistrict } from "../model/location";
+import { districtLabel } from "../model/districtLabel";
 
 type Props = {
   /** The district picked in the select (moving happens on the card's 시작 button). */
@@ -16,6 +18,7 @@ type Props = {
  * doesn't navigate; the card's 시작 button moves (2026-12-20).
  */
 export function DistrictChooser({ value, onChange, onLocate }: Props) {
+  const { lang, t } = useI18n();
   const { busy, message, locate } = useLocateDistrict(onLocate);
   return (
     <div className="mt-2 flex w-full flex-col items-center gap-2">
@@ -31,29 +34,29 @@ export function DistrictChooser({ value, onChange, onLocate }: Props) {
         ) : (
           <img src="/icons/location.svg" alt="" width={20} height={20} className="size-5 brightness-0 invert" />
         )}
-        {busy ? "위치 찾는 중…" : "내 위치로 찾기"}
+        {busy ? t.district.locating : t.district.locate}
       </button>
       <p className="min-h-5 text-14 text-muted" role="status">
-        {busy ? "내 위치를 찾는 중이에요…" : message ?? ""}
+        {busy ? t.district.locatingStatus : message ?? ""}
       </p>
       <label className="flex flex-col items-center gap-1.5">
-        <span className="text-14 text-muted">또는 직접 고르기</span>
+        <span className="text-14 text-muted">{t.district.orPick}</span>
         <span className="relative after:pointer-events-none after:absolute after:top-1/2 after:right-3.5 after:size-1.75 after:-translate-y-[70%] after:rotate-45 after:border-r-2 after:border-b-2 after:border-chevron after:content-['']">
           <select
-            aria-label="직접 고르기"
+            aria-label={t.district.pick}
             className="h-10 appearance-none rounded-full border border-line bg-white pr-8.5 pl-4 text-16 text-ink shadow-control"
             value={value}
             onChange={(e) => onChange(e.target.value)}
           >
             {DISTRICTS.map((d) => (
               <option key={d.slug} value={d.slug}>
-                {d.name}
+                {districtLabel(d, lang)}
               </option>
             ))}
           </select>
         </span>
       </label>
-      <p className="text-13 text-muted">고른 동네는 홈에서 언제든 바꿀 수 있어요.</p>
+      <p className="text-13 text-muted">{t.district.changeLater}</p>
     </div>
   );
 }

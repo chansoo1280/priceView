@@ -13,7 +13,13 @@ on:
       - "apps/web/app/api/app-policy/**"
       - "apps/web/src/shared/lib/app-policy/**"
       - "apps/web/src/features/app-update/**"
-      - "apps/web/app/layout.tsx"
+      - "apps/web/app/(ko)/layout.tsx"
+      - "apps/web/app/en/layout.tsx"
+      - "apps/web/app/ja/layout.tsx"
+      - "apps/web/src/app/layout/**"
+      # First run by device language (docs/specs/007-english-support FR-02).
+      - "apps/web/src/shared/i18n/config.ts"
+      - "apps/web/src/pages/start/**"
       - "apps/web/next.config.ts"
       - "apps/web/public/offline.html"
       - "apps/web/src/app/native/**"
@@ -168,6 +174,7 @@ jobs:
 
       # Emulator trouble before any test ran (no e2e/output/ran): try the whole run once more.
       - name: E2E tests (retry after emulator failure)
+        id: e2e-retry
         if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') == '' }}
         env:
           E2E_ONLY: ${{ inputs.only }}
@@ -187,7 +194,8 @@ jobs:
           script: node e2e/run.mjs --web local --no-build --install --record ${{ inputs.record || 'retries' }}
 
       - name: Fail if the tests failed
-        if: ${{ steps.e2e.outcome == 'failure' && hashFiles('apps/android/e2e/output/ran') != '' }}
+        # The retry writes e2e/output/ran too, so a passed retry must not count as the first run's failure.
+        if: ${{ steps.e2e.outcome == 'failure' && steps.e2e-retry.outcome == 'skipped' && hashFiles('apps/android/e2e/output/ran') != '' }}
         run: exit 1
 
       # The emulator's WebM recordings came to about 150 MB per run, and this private repo has

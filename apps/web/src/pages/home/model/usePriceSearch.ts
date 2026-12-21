@@ -3,7 +3,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from 'react';
-import type { SearchItem, UsePriceSearchReturn } from './priceSearch';
+import { searchItems, type SearchItem, type UsePriceSearchReturn } from './priceSearch';
 
 const DEBOUNCE_MS = 300;
 
@@ -27,13 +27,7 @@ export function usePriceSearch(items: SearchItem[]): UsePriceSearchReturn {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const filteredItems = useMemo(() => {
-    const needle = debouncedQuery.replace(/\s/g, '');
-    if (!needle) return [];
-    return items
-      .filter((i) => `${i.name}${i.groupName}`.replace(/\s/g, '').includes(needle))
-      .slice(0, 8);
-  }, [debouncedQuery, items]);
+  const filteredItems = useMemo(() => searchItems(items, debouncedQuery), [debouncedQuery, items]);
 
   return { query, setQuery, filteredItems, isSearching };
 }

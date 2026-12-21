@@ -6,6 +6,7 @@
  */
 import { useRef, useState } from "react";
 import type { District } from "@priceview/shared/districts";
+import { DEFAULT_LANG, getDictionary, useLang, type Lang } from "@/shared/i18n";
 import { nativePlugin } from "@/shared/lib/native";
 import { districtAt, type Feature } from "./districtAt";
 
@@ -13,15 +14,10 @@ export type LocateResult =
   | { ok: true; district: District }
   | { ok: false; reason: "denied" | "unavailable" | "outside" | "error" };
 
-const MESSAGES: Record<Exclude<LocateResult, { ok: true }>["reason"], string> = {
-  denied: "위치 권한이 없어요. 동네를 직접 골라 주세요.",
-  unavailable: "위치를 찾지 못했어요. 동네를 직접 골라 주세요.",
-  outside: "서울 안에서만 자동으로 고를 수 있어요.",
-  error: "위치로 동네를 찾지 못했어요. 직접 골라 주세요.",
-};
+type FailReason = Exclude<LocateResult, { ok: true }>["reason"];
 
-export function locateMessage(reason: keyof typeof MESSAGES): string {
-  return MESSAGES[reason];
+export function locateMessage(reason: FailReason, lang: Lang = DEFAULT_LANG): string {
+  return getDictionary(lang).district.errors[reason];
 }
 
 type Coords = { coords: { latitude: number; longitude: number } };
@@ -111,6 +107,7 @@ export async function locateDistrict(): Promise<LocateResult> {
  * district and calls `onFound` with its slug, or shows why it couldn't.
  */
 export function useLocateDistrict(onFound: (slug: string) => void) {
+  const lang = useLang();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const busyStart = useRef<number | null>(null);
@@ -130,7 +127,7 @@ export function useLocateDistrict(onFound: (slug: string) => void) {
     setBusy(false);
     busyStart.current = null;
     if (result.ok) onFound(result.district.slug);
-    else setMessage(locateMessage(result.reason));
+    else setMessage(locateMessage(result.reason, lang));
   };
   return { busy, message, locate, clearMessage: () => setMessage(null) };
 }

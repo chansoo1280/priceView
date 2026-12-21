@@ -1,1 +1,1 @@
-export { generateMetadata, ItemDistrictsPage } from "./ui/ItemDistrictsPage";
+export { itemDistrictsMetadata, ItemDistrictsPage } from "./ui/ItemDistrictsPage";

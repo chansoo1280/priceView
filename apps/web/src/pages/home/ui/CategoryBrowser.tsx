@@ -3,6 +3,7 @@ import Link from "next/link";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/shared/lib/cx";
 import { useFavorites } from "@/features/favorite";
+import { useI18n } from "@/shared/i18n";
 import { GroupIcon } from "./GroupIcon";
 
 export type BrowserGroup = { slug: string; name: string; icon: string };
@@ -25,6 +26,7 @@ function scrollBehavior(): ScrollBehavior {
  * - The selected tab is centered by scrolling only the tab strip, after taps and swipes alike.
  */
 export function CategoryBrowser({ gu, categories }: { gu: string; categories: BrowserCategory[] }) {
+  const { t } = useI18n();
   const [favorites] = useFavorites();
   const favKey = favorites.join(",");
   const panels = useMemo(() => {
@@ -33,8 +35,8 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
       .split(",")
       .map((slug) => all.find((g) => g.slug === slug))
       .filter((g) => !!g);
-    return [{ key: FAVORITES, name: "즐겨찾기", groups: favGroups }, ...categories];
-  }, [favKey, categories]);
+    return [{ key: FAVORITES, name: t.home.favorites, groups: favGroups }, ...categories];
+  }, [favKey, categories, t]);
 
   const [active, setActive] = useState(categories[0]?.key ?? FAVORITES);
   const track = useRef<HTMLDivElement>(null);
@@ -102,7 +104,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   }, [active]);
 
   return (
-    <section className="mt-2" aria-label="품목 분류">
+    <section className="mt-2" aria-label={t.home.categories}>
       <div
         className="mx-4 flex scrollbar-none gap-1.5 overflow-x-auto rounded-pill bg-surface p-0.75 shadow-raised"
         role="tablist"
@@ -121,7 +123,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
             )}
             onClick={() => show(p.key)}
           >
-            {p.key === FAVORITES ? "★ 즐겨찾기" : p.name}
+            {p.key === FAVORITES ? `★ ${t.home.favorites}` : p.name}
           </button>
         ))}
       </div>
@@ -143,17 +145,18 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
 
 /** One swipe page of group tiles. Memoized so a tab change does not re-render every tile. */
 const Panel = memo(function Panel({ gu, panel }: { gu: string; panel: BrowserCategory }) {
+  const { t, path } = useI18n();
   return (
     <ul
       className="grid shrink-0 basis-full snap-start grid-cols-2 content-start gap-x-2.5 gap-y-3.5 px-5 pt-5 pb-10"
       aria-label={panel.name}
     >
       {panel.groups.length === 0 && panel.key === FAVORITES && (
-        <li className="col-span-full py-10 text-center text-muted">품목 화면에서 ☆를 누르면 여기에 모여요.</li>
+        <li className="col-span-full py-10 text-center text-muted">{t.home.favoritesEmpty}</li>
       )}
       {panel.groups.map((g) => (
         <li key={g.slug}>
-          <Link href={`/${gu}/${g.slug}`} className="flex h-full min-h-35 flex-col items-center justify-center gap-2.5 rounded-card bg-tile px-2.5 py-5 text-center shadow-raised-strong">
+          <Link href={path(`/${gu}/${g.slug}`)} className="flex h-full min-h-35 flex-col items-center justify-center gap-2.5 rounded-card bg-tile px-2.5 py-5 text-center shadow-raised-strong">
             <GroupIcon icon={g.icon} />
             <span className="text-18 font-semibold">{g.name}</span>
           </Link>

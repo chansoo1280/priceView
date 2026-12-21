@@ -9,6 +9,7 @@
  *   pnpm collect prune                                    # delete raw prices and aggregates past their retention
  *   pnpm collect cpi                                      # only refresh the Seoul CPI from KOSIS
  *   pnpm collect validate [--run-id N] [--json]           # re-check the latest (or a given) weekly collection
+ *   pnpm collect untranslated [--json]                    # items on the screens missing an English/Japanese name (specs 007, 008)
  *
  * Raw prices are kept for 15 months (RETENTION_MONTHS), weekly aggregates for 18 and
  * monthly aggregates for 36 (aggregate.ts). Every data command rebuilds aggregates first
@@ -49,7 +50,7 @@ import { fetchMonths, SEOUL_DISTRICTS } from "./sources/api.ts";
 import { fetchSeoulCpi } from "./sources/kosis.ts";
 import { finishCollection, upsertCpi, type CollectionStatus } from "./load/store.ts";
 import { readCsv } from "./sources/csv.ts";
-import { printItemMonth, printLoadReport } from "./report.ts";
+import { printItemMonth, printLoadReport, untranslatedItems } from "./report.ts";
 import { getApiFetchTelemetry } from "./telemetry.ts";
 import {
   evaluatePhase2,
@@ -399,8 +400,21 @@ async function main() {
       await runValidate();
       break;
     }
+    case "untranslated": {
+      // Read-only. Exit code stays 0 either way; the weekly workflow decides what to do with the list.
+      const { db, close } = createPoolDb(env("DATABASE_URL"));
+      try {
+        const list = await untranslatedItems(db);
+        if (values.json) console.log(JSON.stringify(list));
+        else if (list.length === 0) console.log("every item on the screens has English and Japanese names");
+        else console.table(list);
+      } finally {
+        await close();
+      }
+      break;
+    }
     default:
-      console.error("usage: collect <weekly|backfill-api|import-csv|aggregate|prune|report|cpi|validate> [--dry-run] ...");
+      console.error("usage: collect <weekly|backfill-api|import-csv|aggregate|prune|report|cpi|validate|untranslated> [--dry-run] ...");
       process.exitCode = 2;
   }
 }

@@ -44,7 +44,7 @@
 </style>
 </head>
 <body>
-<header>알고싶은 물가</header>
+<header id="appName">알고싶은 물가</header>
 <main>
   <div class="art" aria-hidden="true">
     <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -60,8 +60,8 @@
       <path d="M25.4166 5.46271C24.4145 4.48423 23.0019 4.25277 21.804 4.76315C21.55 4.87139 21.4318 5.16508 21.54 5.41912C21.6483 5.67317 21.942 5.79136 22.196 5.68312C23.0255 5.32969 24.0072 5.48418 24.7179 6.17818C25.4325 6.8759 25.6653 7.92843 25.3841 8.85471C25.3038 9.11894 25.453 9.39819 25.7172 9.47842C25.9814 9.55866 26.2607 9.4095 26.3409 9.14527C26.7238 7.88447 26.4148 6.43747 25.4166 5.46271Z" fill="#1C5CD7"/>
     </svg>
   </div>
-  <h1>인터넷에 연결되어 있지 않아요</h1>
-  <p>와이파이나 모바일 데이터를 켠 뒤<br>다시 시도해 주세요.</p>
+  <h1 id="title">인터넷에 연결되어 있지 않아요</h1>
+  <p id="body">와이파이나 모바일 데이터를 켠 뒤<br>다시 시도해 주세요.</p>
   <p class="note" id="note" role="status"></p>
 </main>
 <footer>
@@ -77,6 +77,20 @@
   var note = document.getElementById("note");
   var toast = document.getElementById("toast");
   var busy = false;
+
+  // Korean, English or Japanese (docs/specs/007-english-support FR-11, spec 008): the language of
+  // the page that failed (/en/..., /ja/...), else the language saved on the web, else the device language.
+  var TEXT = {
+    ko: { pageTitle: "연결 없음 · 알고싶은 물가", appName: "알고싶은 물가", title: "인터넷에 연결되어 있지 않아요",
+      body: "와이파이나 모바일 데이터를 켠 뒤<br>다시 시도해 주세요.", retry: "다시 시도", checking: "연결 확인 중…",
+      stillOffline: "아직 연결되지 않았어요", exit: "한 번 더 누르면 종료됩니다" },
+    en: { pageTitle: "No connection · Seoul Prices", appName: "Seoul Prices", title: "You're not connected to the internet",
+      body: "Turn on Wi-Fi or mobile data,<br>then try again.", retry: "Try again", checking: "Checking connection…",
+      stillOffline: "Still not connected", exit: "Press back again to exit" },
+    ja: { pageTitle: "接続なし · ソウル物価", appName: "ソウル物価", title: "インターネットに接続されていません",
+      body: "Wi-Fiかモバイルデータをオンにして<br>もう一度お試しください。", retry: "再試行", checking: "接続を確認中…",
+      stillOffline: "まだ接続されていません", exit: "もう一度押すと終了します" }
+  };
 
   function storage(kind) {
     try { return window[kind]; } catch (e) { return null; }
@@ -99,20 +113,41 @@
     return HOME + path;
   }
 
+  function pageLang() {
+    var path = lastPath() || "";
+    var m = /^\/(en|ja)(\/|$)/.exec(path);
+    if (m) return m[1];
+    var local = storage("localStorage");
+    var saved = local && local.getItem("pv.lang");
+    if (TEXT.hasOwnProperty(saved)) return saved;
+    var device = navigator.language || "ko";
+    if (/^ko/i.test(device)) return "ko";
+    return /^ja/i.test(device) ? "ja" : "en";
+  }
+  var lang = pageLang();
+  var t = TEXT[lang];
+  document.documentElement.lang = lang;
+  document.title = t.pageTitle;
+  document.getElementById("appName").textContent = t.appName;
+  document.getElementById("title").textContent = t.title;
+  document.getElementById("body").innerHTML = t.body;
+  btn.textContent = t.retry;
+  toast.textContent = t.exit;
+
   function showNote(text) { note.textContent = text; }
 
   function retry() {
     if (busy) return;
     busy = true;
     btn.disabled = true;
-    btn.textContent = "연결 확인 중…";
+    btn.textContent = t.checking;
     showNote("");
     if (!navigator.onLine) {
       setTimeout(function () {
         busy = false;
         btn.disabled = false;
-        btn.textContent = "다시 시도";
-        showNote("아직 연결되지 않았어요");
+        btn.textContent = t.retry;
+        showNote(t.stillOffline);
       }, 800);
       return;
     }
@@ -124,7 +159,7 @@
   // Coming back here right after a retry means it failed again.
   var session = storage("sessionStorage");
   var last = session && Number(session.getItem(RETRY_KEY));
-  if (last && Date.now() - last < 30000) showNote("아직 연결되지 않았어요");
+  if (last && Date.now() - last < 30000) showNote(t.stillOffline);
   if (session) session.removeItem(RETRY_KEY);
 
   btn.addEventListener("click", retry);
