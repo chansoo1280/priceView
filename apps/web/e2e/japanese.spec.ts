@@ -10,7 +10,7 @@ test.describe("Japanese device", () => {
     await page.goto("/");
     await expect(page).toHaveURL("/ja");
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-    await expect(page.getByRole("heading", { name: "ソウルの生活必需品の価格をひと目で" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ソウルの物価をひと目で" })).toBeVisible();
     await page.getByRole("button", { name: "スキップ" }).click();
     await expect(page).toHaveURL("/ja/seoul");
     await expect(page.getByRole("heading", { name: "マイエリアの物価" })).toBeVisible();
