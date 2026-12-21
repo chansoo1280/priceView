@@ -92,6 +92,8 @@ export const itemGroups = pgTable(
     name: text("name").notNull(),
     /** English screen name (docs/specs/007-english-support FR-06), from the seed. */
     nameEn: text("name_en"),
+    /** Japanese screen name (docs/specs/008-japanese-support), from the seed. */
+    nameJa: text("name_ja"),
     /** vegetable | fruit | meat | fish | grocery | household */
     category: text("category").notNull(),
     /** Path under apps/web/public: legacy SVG (meat/egg) or Fluent Emoji flat SVG. */
@@ -121,6 +123,8 @@ export const items = pgTable(
      * translated yet: English screens show `name`, and `collect report` lists the item.
      */
     nameEn: text("name_en"),
+    /** Japanese screen name (spec 008). NULL = not translated yet: Japanese screens show `name`. */
+    nameJa: text("name_ja"),
     unit: text("unit"),
     /** 품목군. NULL = not grouped yet (the web shows it under "기타"). */
     groupId: smallint("group_id").references(() => itemGroups.id),

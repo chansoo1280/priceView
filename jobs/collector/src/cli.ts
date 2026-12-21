@@ -9,7 +9,7 @@
  *   pnpm collect prune                                    # delete raw prices and aggregates past their retention
  *   pnpm collect cpi                                      # only refresh the Seoul CPI from KOSIS
  *   pnpm collect validate [--run-id N] [--json]           # re-check the latest (or a given) weekly collection
- *   pnpm collect untranslated [--json]                    # items on the screens with no English name (spec 007)
+ *   pnpm collect untranslated [--json]                    # items on the screens missing an English/Japanese name (specs 007, 008)
  *
  * Raw prices are kept for 15 months (RETENTION_MONTHS), weekly aggregates for 18 and
  * monthly aggregates for 36 (aggregate.ts). Every data command rebuilds aggregates first
@@ -406,7 +406,7 @@ async function main() {
       try {
         const list = await untranslatedItems(db);
         if (values.json) console.log(JSON.stringify(list));
-        else if (list.length === 0) console.log("every item on the screens has an English name");
+        else if (list.length === 0) console.log("every item on the screens has English and Japanese names");
         else console.table(list);
       } finally {
         await close();

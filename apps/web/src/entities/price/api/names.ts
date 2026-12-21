@@ -2,28 +2,32 @@ import "server-only";
 import { cache } from "react";
 import { sql } from "drizzle-orm";
 import { CATEGORIES, districtBySlug } from "@priceview/shared/districts";
-import { getDictionary, type Lang } from "@/shared/i18n";
+import { getDictionary, localName, type Lang } from "@/shared/i18n";
 import { rows } from "@/shared/api";
 
-type EnglishNames = { items: Map<number, string>; groups: Map<string, string> };
+type LocalNames = { items: Map<number, string>; groups: Map<string, string> };
+
+/** DB columns holding each non-Korean language's item and group names (migrations 0007, 0008). */
+const COLUMNS = { en: "name_en", ja: "name_ja" } as const;
 
 /**
- * English names of items and groups (docs/specs/007-english-support FR-06, FR-07). If the
- * columns are missing (web deployed before migration 0007), English screens fall back to the
+ * Item and group names in one language (docs/specs/007-english-support FR-06, FR-07; spec 008).
+ * If the column is missing (web deployed before its migration), those screens fall back to the
  * Korean names instead of failing the build.
  */
-const getEnglishNames = cache(async (): Promise<EnglishNames> => {
+const getLocalNames = cache(async (lang: keyof typeof COLUMNS): Promise<LocalNames> => {
+  const col = sql.raw(COLUMNS[lang]);
   try {
     const [items, groups] = await Promise.all([
-      rows<{ id: number; name_en: string }>(sql`select id, name_en from items where name_en is not null`),
-      rows<{ slug: string; name_en: string }>(sql`select slug, name_en from item_groups where name_en is not null`),
+      rows<{ id: number; name: string }>(sql`select id, ${col} as name from items where ${col} is not null`),
+      rows<{ slug: string; name: string }>(sql`select slug, ${col} as name from item_groups where ${col} is not null`),
     ]);
     return {
-      items: new Map(items.map((r) => [r.id, r.name_en])),
-      groups: new Map(groups.map((r) => [r.slug, r.name_en])),
+      items: new Map(items.map((r) => [r.id, r.name])),
+      groups: new Map(groups.map((r) => [r.slug, r.name])),
     };
   } catch (err) {
-    console.error(JSON.stringify({ names: "en", error: err instanceof Error ? err.message : String(err) }));
+    console.error(JSON.stringify({ names: lang, error: err instanceof Error ? err.message : String(err) }));
     return { items: new Map(), groups: new Map() };
   }
 });
@@ -45,12 +49,18 @@ const KOREAN: Names = {
 
 export async function getNames(lang: Lang): Promise<Names> {
   if (lang === "ko") return KOREAN;
-  const en = await getEnglishNames();
+  const local = await getLocalNames(lang);
+  const other = getDictionary(lang).common.other;
   return {
-    item: (id, name) => en.items.get(id) ?? name,
-    group: (slug, name) => en.groups.get(slug) ?? (slug === "etc" ? getDictionary(lang).common.other : name),
-    district: (slug, name) => districtBySlug(slug)?.nameEn ?? name ?? slug,
-    category: (key, name) =>
-      CATEGORIES.find((c) => c.key === key)?.nameEn ?? (key === "etc" ? getDictionary(lang).common.other : name),
+    item: (id, name) => local.items.get(id) ?? name,
+    group: (slug, name) => local.groups.get(slug) ?? (slug === "etc" ? other : name),
+    district: (slug, name) => {
+      const d = districtBySlug(slug);
+      return d ? localName(d, lang) : (name ?? slug);
+    },
+    category: (key, name) => {
+      const c = CATEGORIES.find((x) => x.key === key);
+      return c ? localName(c, lang) : key === "etc" ? other : name;
+    },
   };
 }

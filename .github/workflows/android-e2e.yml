@@ -15,6 +15,7 @@ on:
       - "apps/web/src/features/app-update/**"
       - "apps/web/app/(ko)/layout.tsx"
       - "apps/web/app/en/layout.tsx"
+      - "apps/web/app/ja/layout.tsx"
       - "apps/web/src/app/layout/**"
       # First run by device language (docs/specs/007-english-support FR-02).
       - "apps/web/src/shared/i18n/config.ts"
