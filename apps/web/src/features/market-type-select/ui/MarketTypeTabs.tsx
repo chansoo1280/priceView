@@ -1,11 +1,13 @@
 "use client";
 import { cx } from "@/shared/lib/cx";
 import { MARKET_TYPES, type MarketKey } from "@priceview/shared/districts";
+import { useI18n } from "@/shared/i18n";
 
 /** 전체 / 전통시장 / 대형마트 tabs (legacy Molecules/Tab). The choice is kept by `useMarketType` (../model). */
 export function MarketTypeTabs({ value, onChange }: { value: MarketKey; onChange: (key: MarketKey) => void }) {
+  const { lang, t } = useI18n();
   return (
-    <div className="mx-auto mb-4 flex w-fit justify-center rounded-tab shadow-raised" role="tablist" aria-label="시장 유형">
+    <div className="mx-auto mb-4 flex w-fit justify-center rounded-tab shadow-raised" role="tablist" aria-label={t.group.marketTypes}>
       {MARKET_TYPES.map((m) => (
         <button
           key={m.key}
@@ -18,7 +20,7 @@ export function MarketTypeTabs({ value, onChange }: { value: MarketKey; onChange
           )}
           onClick={() => onChange(m.key)}
         >
-          {m.name}
+          {lang === "en" ? m.nameEn : m.name}
         </button>
       ))}
     </div>

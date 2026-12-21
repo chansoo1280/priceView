@@ -61,10 +61,14 @@ export async function openDirect(from: Page, path: string): Promise<Page> {
 }
 
 /** First run (spec 006): turn the intro cards with 다음 to the last one, where 우리 동네 is picked. */
-export async function toDistrictCard(page: Page) {
-  await expect(page.getByRole("heading", { name: "서울 생필품 물가를 한눈에" })).toBeVisible();
-  await page.getByRole("button", { name: "다음" }).click();
-  await expect(page.getByText("지금 살 때인지 알려 드려요, 2 / 3")).toBeAttached();
-  await page.getByRole("button", { name: "다음" }).click();
-  await expect(page.getByText("우리 동네부터 볼까요?, 3 / 3")).toBeAttached();
+export async function toDistrictCard(page: Page, lang: "ko" | "en" = "ko") {
+  const t =
+    lang === "ko"
+      ? { first: "서울 생필품 물가를 한눈에", next: "다음", second: "지금 살 때인지 알려 드려요, 2 / 3", third: "우리 동네부터 볼까요?, 3 / 3" }
+      : { first: "Seoul grocery prices at a glance", next: "Next", second: "Know when to buy, 2 / 3", third: "Start with your area?, 3 / 3" };
+  await expect(page.getByRole("heading", { name: t.first })).toBeVisible();
+  await page.getByRole("button", { name: t.next }).click();
+  await expect(page.getByText(t.second)).toBeAttached();
+  await page.getByRole("button", { name: t.next }).click();
+  await expect(page.getByText(t.third)).toBeAttached();
 }

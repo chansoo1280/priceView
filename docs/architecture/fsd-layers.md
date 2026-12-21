@@ -13,9 +13,12 @@
 ```
 apps/web/
 ├── app/                 Next.js App Router. 라우팅만 (아래 2장)
+│   ├── (ko)/            한국어 화면: 지금 주소 그대로 (`/`, `/mapo`, …). 루트 레이아웃 lang="ko"
+│   ├── en/              영어 화면: 같은 경로 앞에 `/en` (스펙 007). 루트 레이아웃 lang="en"
+│   └── api/             공개 읽기 API (언어 없음, 한글 이름)
 ├── pages/README.md      빈 폴더. src/pages가 Pages Router로 읽히지 않게 막는 용도. 파일을 넣지 않음
 └── src/                 FSD 계층. `@/` = `src/`
-    ├── app/             전역 설정: native/NativeBridge (앱 뒤로 가기·연결 끊김 배너)
+    ├── app/             전역 설정: layout/RootLayout(언어별 <html>, 저장된 언어로 이동), native/NativeBridge (앱 뒤로 가기·연결 끊김 배너)
     ├── pages/           화면 하나 = 슬라이스 하나
     │   ├── start/          `/` 첫 실행 소개 카드 + 동네 고르기 (저장된 동네가 있으면 홈으로)
     │   ├── home/           `/[gu]` 우리 동네 홈 (싼/비싼 품목, 분류 탭, 품목 검색)
@@ -28,11 +31,13 @@ apps/web/
     │   ├── app-intro/          소개 카드 3장 (시작·다시 보기, 스펙 006)
     │   ├── district-select/    동네 고르기, 내 위치로 찾기, 우리 동네 기억
     │   ├── favorite/           즐겨찾기
+    │   ├── language-select/    한국어·English 셀렉트 (소개 카드·설정, 스펙 007)
     │   └── market-type-select/ 전체·전통시장·대형마트 탭
     ├── entities/
     │   └── price/       가격 도메인: 판단 규칙, 계산, 타입, DB 조회, 등락 표시
     └── shared/          도메인 모름
         ├── api/         DB 연결과 SQL 도우미 (server-only)
+        ├── i18n/        화면 언어: 사전(dictionaries/ko.ts가 기준), 언어별 경로, LangProvider·useI18n
         ├── lib/         cx, format(숫자·날짜), native(Capacitor), storage(localStorage)
         └── ui/          back-button, button, card, header, icon-button, spinner
 ```
@@ -64,6 +69,13 @@ app/(라우트) → src/app → pages → features → entities → shared
 `packages/shared`(`@priceview/shared/districts`, `@priceview/shared/dates`)는 웹과 수집기가 같이 쓰는 **워크스페이스 패키지**입니다.
 FSD의 `src/shared` 계층(`@/shared/...`)과 이름만 같고 다른 것입니다. 외부 라이브러리처럼 어느 계층에서든 바로 import합니다
 (자치구·시장 유형·분류 목록, KST 날짜 함수). 웹 안에서 다시 내보내는 파일은 두지 않습니다.
+
+### 화면 언어 (스펙 007)
+
+- 화면 문구는 컴포넌트에 직접 쓰지 않고 `@/shared/i18n` 사전에 넣습니다. 서버 컴포넌트는 `lang` prop + `getDictionary(lang)`, 클라이언트 컴포넌트는 `useI18n()`(`t`, `lang`, `path`)을 씁니다.
+- 링크·이동 주소는 한국어 경로로 만들고 `localePath(lang, path)`(클라이언트는 `path()`)로 감쌉니다.
+- 자치구·분류·시장 유형 영어 이름은 `@priceview/shared`의 `nameEn`, 품목·품목군 영어 이름은 DB(`name_en`)에서 `getNames(lang)`(`@/entities/price/index.server`)으로 바꿉니다. 공개 API는 바꾸지 않습니다.
+- 언어 추가: `shared/i18n/config.ts`의 `LANGS`, 사전 파일, `app/<lang>/` 라우트 폴더(영어 폴더 복사)를 추가합니다.
 
 ## 3. 슬라이스 안: 세그먼트와 공개 API
 

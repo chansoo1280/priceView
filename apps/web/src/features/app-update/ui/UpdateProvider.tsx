@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useI18n } from "@/shared/i18n";
 import { decide, validPolicy, type Policy } from "@/shared/lib/app-policy";
 import { nativePlugin, type NativeApp } from "@/shared/lib/native";
 import { readStored, writeStored } from "@/shared/lib/storage";
@@ -18,9 +19,13 @@ const Updates = createContext<Versions | null>(null);
 export const useUpdates = () => useContext(Updates);
 type Prompt = { policy: Policy; kind: "optional" | "required" | "ready" };
 const snoozeKey = (p: Policy) => "pv.postponed." + p.latestVersionCode;
-const unavailable = "업데이트를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.";
 
 export function UpdateProvider({ children }: { children: ReactNode }) {
+  const { t: dict } = useI18n();
+  const t = dict.update;
+  // The check below runs once; it reads the text through a ref (the language never changes on a page).
+  const text = useRef(t);
+  text.current = t;
   const [versions, setVersions] = useState<Versions | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [error, setError] = useState("");
@@ -40,6 +45,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     let refreshPending = false;
 
     async function refresh(user = false) {
+      const t = text.current;
+      const unavailable = t.unavailable;
       manual ||= user;
       if (active || disposed) return;
       const controller = new AbortController();
@@ -71,20 +78,20 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         if (state?.resume && kind === "required" && !resumed && !launching.current) {
           next = { policy: p, kind };
           resumed = true;
-          void play?.start({ immediate: true, target: p.minimumVersionCode }).catch(() => setError(unavailable));
+          void play?.start({ immediate: true, target: p.minimumVersionCode }).catch(() => setError(text.current.unavailable));
         } else if (state?.ready && p.mode !== "off" && state.code > code) {
           next = { policy: p, kind: "ready" };
         } else if (state?.downloading) {
-          message = "업데이트 다운로드 중이에요.";
+          message = t.downloading;
         } else if (kind === "none") {
-          message = code >= p.latestVersionCode ? "최신 버전이에요." : "현재 제공되는 업데이트가 없어요.";
+          message = code >= p.latestVersionCode ? t.upToDate : t.noneOffered;
         } else if (state && (kind === "required"
           ? state.immediate && state.code >= p.minimumVersionCode
           : state.flexible && state.code >= p.latestVersionCode)) {
           next = { policy: p, kind };
           message = "";
         } else {
-          message = "이 기기에서 Google Play 업데이트를 사용할 수 없어요. 나중에 다시 확인해 주세요.";
+          message = t.playUnavailable;
         }
       } catch {
         // A missing plugin, timeout or policy error must release any previous block.
@@ -147,7 +154,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         target: required ? prompt.policy.minimumVersionCode : prompt.policy.latestVersionCode });
       if (!required) setPrompt(previous => previous === prompt ? null : previous);
     } catch {
-      setError("업데이트를 완료하지 못했어요. 다시 시도해 주세요.");
+      setError(t.failed);
     } finally {
       launching.current = false;
       setBusy(false);
@@ -161,19 +168,19 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         onCancel={e => { e.preventDefault(); later(); }}
         className="m-auto w-[min(90%,360px)] rounded-3xl bg-white p-6 text-ink backdrop:bg-black/50">
         <h2 id="update-title" className="text-lg font-bold">
-          {ready ? "다운로드가 끝났어요" : required ? "앱 업데이트가 필요해요" : "새 버전이 있어요"}
+          {ready ? t.readyTitle : required ? t.requiredTitle : t.optionalTitle}
         </h2>
-        <p className="mt-3 text-14">{required ? "현재 버전은 더 이상 지원되지 않아요. 계속하려면 업데이트해 주세요."
-          : ready ? "설치하려면 앱을 다시 시작해 주세요." : "최신 버전 " + prompt?.policy.latestVersionName}</p>
+        <p className="mt-3 text-14">{required ? t.requiredBody
+          : ready ? t.readyBody : t.latest(prompt?.policy.latestVersionName ?? "")}</p>
         {error && <p role="alert" className="mt-2 text-14">{error}</p>}
         <div className="mt-5 grid gap-2">
           <button className="rounded-full bg-ink p-3 font-semibold text-white" disabled={busy} onClick={install}>
-            {ready ? "다시 시작하여 설치" : "업데이트"}
+            {ready ? t.restartInstall : t.update}
           </button>
           {required ? <>
-            <button className="p-2" onClick={versions.check}>다시 확인</button>
-            <button className="p-2" onClick={() => nativePlugin<App>("App")?.exitApp()}>앱 종료</button>
-          </> : <button className="p-2" onClick={later}>나중에</button>}
+            <button className="p-2" onClick={versions.check}>{t.checkAgain}</button>
+            <button className="p-2" onClick={() => nativePlugin<App>("App")?.exitApp()}>{t.exit}</button>
+          </> : <button className="p-2" onClick={later}>{t.later}</button>}
         </div>
       </dialog>}
     </Updates.Provider>

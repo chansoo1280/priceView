@@ -1,4 +1,5 @@
 import { DISTRICTS } from "@priceview/shared/districts";
+import { homeMetadata, HomePage } from "@/pages/home";
 
 export const revalidate = false;
 export const dynamicParams = true;
@@ -8,4 +9,8 @@ export function generateStaticParams(): { gu: string }[] {
   return DISTRICTS.map((d) => ({ gu: d.slug }));
 }
 
-export { generateMetadata, HomePage as default } from "@/pages/home";
+export const generateMetadata = homeMetadata("ko");
+
+export default function Page({ params }: { params: Promise<{ gu: string }> }) {
+  return <HomePage params={params} lang="ko" />;
+}

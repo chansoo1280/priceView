@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import { appIntroMetadata } from "@/pages/app-intro";
 
-export const metadata: Metadata = { title: "앱 소개" };
+export const metadata = appIntroMetadata("ko");
 
-/** `/settings/intro`: 설정 > 사용자 가이드 > 앱 소개 보기 (spec 006). */
+/** Settings > guide > intro again (spec 006). */
 export { AppIntroPage as default } from "@/pages/app-intro";

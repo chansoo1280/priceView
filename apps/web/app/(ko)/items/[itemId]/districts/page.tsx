@@ -1,3 +1,5 @@
+import { itemDistrictsMetadata, ItemDistrictsPage } from "@/pages/item-districts";
+
 export const revalidate = false;
 export const dynamicParams = true;
 
@@ -6,4 +8,8 @@ export function generateStaticParams(): { itemId: string }[] {
   return [];
 }
 
-export { generateMetadata, ItemDistrictsPage as default } from "@/pages/item-districts";
+export const generateMetadata = itemDistrictsMetadata("ko");
+
+export default function Page({ params }: { params: Promise<{ itemId: string }> }) {
+  return <ItemDistrictsPage params={params} lang="ko" />;
+}

@@ -2,7 +2,9 @@
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DISTRICTS, districtBySlug } from "@priceview/shared/districts";
+import { useI18n } from "@/shared/i18n";
 import { useLocateDistrict } from "../model/location";
+import { districtLabel } from "../model/districtLabel";
 import { KEYS, writeStored } from "@/shared/lib/storage";
 import { IconButton } from "@/shared/ui/icon-button";
 
@@ -14,9 +16,10 @@ type Props = {
   saveAsHome?: boolean;
 };
 
-/** District select + 내 위치 button (legacy Select + location button). */
+/** District select + 내 위치 button (legacy Select + location button). `suffix` and `current` are Korean paths; the language prefix is added here. */
 export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
   const router = useRouter();
+  const { lang, t, path } = useI18n();
   const [confirmMsg, setConfirmMsg] = useState<string | null>(null);
   const clearMessageRef = useRef<() => void>(() => {});
 
@@ -26,26 +29,26 @@ export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
       if (saveAsHome) writeStored(KEYS.district, slug);
       if (slug === current) {
         const d = districtBySlug(current);
-        setConfirmMsg(`지금 보고 있는 ${d?.name ?? current}가 내 위치예요.`);
+        setConfirmMsg(t.district.alreadyHere(d ? districtLabel(d, lang) : current));
         setTimeout(() => setConfirmMsg(null), 3000);
         return;
       }
       setConfirmMsg(null);
-      router.push(`/${slug}${suffix}`);
+      router.push(path(`/${slug}${suffix}`));
     },
-    [current, suffix, saveAsHome, router],
+    [current, suffix, saveAsHome, router, lang, t, path],
   );
 
   const { busy, message, locate, clearMessage } = useLocateDistrict(go);
   clearMessageRef.current = clearMessage;
 
-  const statusMessage = busy ? "내 위치를 찾는 중이에요…" : confirmMsg ?? message ?? null;
+  const statusMessage = busy ? t.district.locatingStatus : confirmMsg ?? message ?? null;
 
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
         <label className="relative after:pointer-events-none after:absolute after:top-1/2 after:right-3.5 after:size-1.75 after:-translate-y-[70%] after:rotate-45 after:border-r-2 after:border-b-2 after:border-chevron after:content-['']">
-          <span className="sr-only">동네 선택</span>
+          <span className="sr-only">{t.district.select}</span>
           <select
             className="h-9 appearance-none rounded-full border border-line bg-white pr-8.5 pl-3.5 text-16 text-ink shadow-control"
             value={current}
@@ -53,14 +56,14 @@ export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
           >
             {DISTRICTS.map((d) => (
               <option key={d.slug} value={d.slug}>
-                {d.name}
+                {districtLabel(d, lang)}
               </option>
             ))}
           </select>
         </label>
         <IconButton
           icon="/icons/location.svg"
-          label={busy ? "위치 찾는 중" : "내 위치로 동네 찾기"}
+          label={busy ? t.district.locatingShort : t.district.locateButton}
           onClick={locate}
           filled
           busy={busy}

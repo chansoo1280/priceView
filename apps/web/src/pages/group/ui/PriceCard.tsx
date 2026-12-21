@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { useI18n } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/format";
 import { Change, type MonthPoint, type Stat } from "@/entities/price";
 import { Card } from "@/shared/ui/card";
@@ -25,6 +26,7 @@ type Props = {
 
 /** One item: 4-week average, change, vs usual / last year, "구별 가격 보기", 12-month chart when opened. */
 export function PriceCard({ name, stat, months, seoulMonths, partialMonth, districtsHref }: Props) {
+  const { lang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const hasPrice = stat.price !== null;
   const hasMonths = months.some((m) => m.price !== null);
@@ -42,14 +44,23 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
           {hasPrice ? (
             <>
               <strong className="text-22 font-semibold">
-                {formatWon(stat.price!)}
-                <span className="ml-px text-16 font-normal">원</span>
+                {lang === "ko" ? (
+                  <>
+                    {formatWon(stat.price!, lang)}
+                    <span className="ml-px text-16 font-normal">원</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="mr-px text-16 font-normal">₩</span>
+                    {formatWon(stat.price!, lang)}
+                  </>
+                )}
               </strong>
               <Change stat={stat} />
               <UsualLine stat={stat} />
             </>
           ) : (
-            <strong className="text-17 font-medium text-muted">조사 없음</strong>
+            <strong className="text-17 font-medium text-muted">{t.common.noSurvey}</strong>
           )}
         </div>
         {hasMonths && (
@@ -60,12 +71,12 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
         <div className="px-2 [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
           <PriceChart points={months} seoul={seoulMonths} partialMonth={partialMonth} />
           <p className="px-3 pb-1 text-right text-12 text-muted">
-            최근 12개월 월평균{seoulMonths ? " · 연한 선은 서울 전체" : ""}{partialMonth ? " · 이번 달은 집계 중" : ""} · 누르면 값 표시
+            {t.group.chartNote(!!seoulMonths, !!partialMonth)}
           </p>
         </div>
       )}
       <Link href={districtsHref} className="block px-5 pt-1 pb-3.5 text-right text-14 text-muted">
-        구별 가격 보기 ›
+        {t.group.byDistrict}
       </Link>
     </Card>
   );

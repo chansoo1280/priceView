@@ -1,6 +1,6 @@
 "use client";
 /**
- * Small localStorage store (web-plan 4-2): 우리 동네, 즐겨찾기, 시장 유형.
+ * Small localStorage store (web-plan 4-2): 우리 동네, 즐겨찾기, 시장 유형, 화면 언어 (spec 007 FR-02).
  * The hooks for 즐겨찾기 and 시장 유형 live in features/favorite and features/market-type-select.
  * useSyncExternalStore keeps every component in sync and renders the server value
  * (the fallback) during hydration, so static HTML never mismatches.
@@ -11,6 +11,7 @@ export const KEYS = {
   district: "pv.district",
   favorites: "pv.favorites",
   marketType: "pv.marketType",
+  lang: "pv.lang",
 } as const;
 
 const listeners = new Set<() => void>();

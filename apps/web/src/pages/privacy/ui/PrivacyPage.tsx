@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
 import { BackButton } from "@/shared/ui/back-button";
+import { getDictionary, languageAlternates, type Lang } from "@/shared/i18n";
 import { Header } from "@/shared/ui/header";
 
-export const metadata: Metadata = { title: "개인정보처리방침" };
+export function privacyMetadata(lang: Lang): Metadata {
+  return { title: getDictionary(lang).settings.privacy, alternates: languageAlternates(lang, "/privacy") };
+}
+
+const docStyle =
+  "px-5.5 pb-12 text-15 leading-doc [&_h2]:mt-6 [&_h2]:mb-1.5 [&_h2]:text-17 [&_h2]:text-ink-strong [&_ul]:list-disc [&_ul]:pl-4.5";
 
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
-/** Used for the web and the Play Store listing (renewal-plan 3-11, web-plan 1-2). */
-export function PrivacyPage() {
+/**
+ * Used for the web and the Play Store listing (renewal-plan 3-11, web-plan 1-2). The English page
+ * is a translation; the Korean text prevails (spec 007 FR-10). Change both together.
+ */
+export function PrivacyPage({ lang }: { lang: Lang }) {
+  if (lang === "en") return <PrivacyPageEn />;
   return (
     <>
       <Header title="개인정보처리방침" left={<BackButton suffix="/settings" />} />
-      <main className="px-5.5 pb-12 text-15 leading-doc [&_h2]:mt-6 [&_h2]:mb-1.5 [&_h2]:text-17 [&_h2]:text-ink-strong [&_ul]:list-disc [&_ul]:pl-4.5">
+      <main className={docStyle}>
         <p className="text-14 text-muted">시행일: 2026년 12월 3일</p>
         <p>
           알고싶은 물가(이하 &quot;앱&quot;)는 서울시가 공개한 생필품 가격 정보를 보여 주는 서비스이며, 이용자를
@@ -26,7 +36,7 @@ export function PrivacyPage() {
 
         <h2>2. 기기에만 저장하는 정보</h2>
         <ul>
-          <li>선택한 동네(자치구), 즐겨찾기한 품목군, 시장 유형(전체/전통시장/대형마트) 선택값을 이용 중인 기기의 브라우저 저장소에만 저장합니다.</li>
+          <li>선택한 동네(자치구), 즐겨찾기한 품목군, 시장 유형(전체/전통시장/대형마트), 화면 언어 선택값을 이용 중인 기기의 브라우저 저장소에만 저장합니다.</li>
           <li>이 정보는 서버로 전송되지 않으며, 앱 데이터나 브라우저 데이터를 지우면 함께 삭제됩니다.</li>
         </ul>
 
@@ -48,6 +58,59 @@ export function PrivacyPage() {
 
         <h2>6. 변경</h2>
         <p>이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>
+      </main>
+    </>
+  );
+}
+
+function PrivacyPageEn() {
+  return (
+    <>
+      <Header title="Privacy Policy" left={<BackButton suffix="/settings" />} />
+      <main className={docStyle} lang="en">
+        <p className="text-14 text-muted">Effective date: December 3, 2026</p>
+        <p className="text-14 text-muted">
+          This is a translation of the Korean privacy policy. If the two differ, the Korean version prevails.
+        </p>
+        <p>
+          Seoul Prices (the &quot;app&quot;) shows the daily necessities price data published by the Seoul Metropolitan
+          Government. It does not collect any personal information that can identify you.
+        </p>
+
+        <h2>1. Information we collect</h2>
+        <ul>
+          <li>There is no sign-up or login. We do not ask for your name, contact details or account information.</li>
+          <li>We do not use ads, analytics tools or tracking cookies.</li>
+        </ul>
+
+        <h2>2. Information kept only on your device</h2>
+        <ul>
+          <li>Your chosen district, favorite item groups, market type (all / traditional markets / supermarkets) and screen language are saved only in the browser storage of the device you use.</li>
+          <li>This information is never sent to a server, and it is deleted when you clear the app or browser data.</li>
+        </ul>
+
+        <h2>3. Location</h2>
+        <ul>
+          <li>The app asks for location permission only when you tap the &quot;Use my location&quot; button.</li>
+          <li>Your location is used only on your device to find which district you are in. It is never sent to a server or a third party, and never stored.</li>
+          <li>You can use every feature without location permission by choosing your district yourself.</li>
+        </ul>
+
+        <h2>4. Sharing and processing by third parties</h2>
+        <p>
+          Since we collect no personal information, we neither share it with nor entrust its processing to third
+          parties. Pages are delivered through Vercel, and ordinary access logs (such as IP addresses) may be kept by
+          the hosting provider in the process.
+        </p>
+
+        <h2>5. Contact</h2>
+        <p>
+          Privacy questions:{" "}
+          {CONTACT ? <a href={`mailto:${CONTACT}`}>{CONTACT}</a> : <a href="https://github.com/chansoo1280">github.com/chansoo1280</a>}
+        </p>
+
+        <h2>6. Changes</h2>
+        <p>If this policy changes, we will post it on this page with the new effective date.</p>
       </main>
     </>
   );

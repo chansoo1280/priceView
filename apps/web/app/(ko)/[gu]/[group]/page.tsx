@@ -1,5 +1,6 @@
 import { SEOUL } from "@priceview/shared/districts";
 import { getCatalog } from "@/entities/price/index.server";
+import { groupMetadata, GroupPage } from "@/pages/group";
 
 // Static, regenerated only by /api/revalidate after each weekly collection (web-plan 2-3).
 export const revalidate = false;
@@ -11,4 +12,8 @@ export async function generateStaticParams(): Promise<{ gu: string; group: strin
   return groups.map((g) => ({ gu: SEOUL, group: g.slug }));
 }
 
-export { generateMetadata, GroupPage as default } from "@/pages/group";
+export const generateMetadata = groupMetadata("ko");
+
+export default function Page({ params }: { params: Promise<{ gu: string; group: string }> }) {
+  return <GroupPage params={params} lang="ko" />;
+}

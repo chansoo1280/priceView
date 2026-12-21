@@ -1,1 +1,1 @@
-export { metadata, SettingsPage } from "./ui/SettingsPage";
+export { settingsMetadata, SettingsPage } from "./ui/SettingsPage";

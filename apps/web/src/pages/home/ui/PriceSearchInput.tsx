@@ -4,7 +4,8 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import type { SearchItem } from "../model/priceSearch";
+import { useI18n } from "@/shared/i18n";
+import { searchItems, type SearchItem } from "../model/priceSearch";
 
 interface PriceSearchInputProps {
   gu: string;
@@ -24,13 +25,8 @@ export function PriceSearchInput({
   filteredItems,
   isSearching,
 }: PriceSearchInputProps) {
-  const hits = useMemo(() => {
-    const needle = query.replace(/\s/g, "");
-    if (!needle) return [];
-    return items
-      .filter((i) => `${i.name}${i.groupName}`.replace(/\s/g, "").includes(needle))
-      .slice(0, 8);
-  }, [query, items]);
+  const { t, path } = useI18n();
+  const hits = useMemo(() => searchItems(items, query), [query, items]);
 
   const showResults = query.trim() !== "";
 
@@ -39,8 +35,8 @@ export function PriceSearchInput({
       <input
         type="search"
         className="h-11 w-full rounded-pill bg-page px-4 text-16 text-ink-strong inset-shadow-field placeholder:text-muted"
-        placeholder="품목 검색 (예: 깻잎, 고등어)"
-        aria-label="품목 검색"
+        placeholder={t.home.searchPlaceholder}
+        aria-label={t.home.searchLabel}
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
         aria-busy={isSearching}
@@ -55,13 +51,13 @@ export function PriceSearchInput({
         >
           {hits.length === 0 && (
             <li className="px-4 py-2.5 text-14 text-muted" role="option">
-              찾는 품목이 없어요
+              {t.home.searchEmpty}
             </li>
           )}
           {hits.map((i) => (
             <li key={i.id} role="option">
               <Link
-                href={`/${gu}/${i.groupSlug}`}
+                href={path(`/${gu}/${i.groupSlug}`)}
                 className="flex justify-between gap-3 px-4 py-2.5 text-15 text-ink"
               >
                 <span>{i.name}</span>
