@@ -154,7 +154,7 @@ GitHub Actions가 매주 수요일 오전 4시(KST)에 최근 가격 데이터�
 
 ## 문의와 버그 제보
 
-버그, 데이터 오류, 기능 제안은 [GitHub Issues](https://github.com/chansoo1280/priceView/issues)에 남겨 주세요. 가능하면 화면(자치구·품목)과 재현 방법, 스크린샷을 함께 적어 주세요. 보안 문제는 공개 이슈 대신 GitHub 프로필([@chansoo1280](https://github.com/chansoo1280))의 연락처로 알려 주세요.
+버그, 데이터 오류, 기능 제안은 [GitHub Issues](https://github.com/chansoo1280/priceView/issues)에 남겨 주세요. 가능하면 화면(자치구·품목)과 재현 방법, 스크린샷을 함께 적어 주세요. 보안 문제는 공개 이슈 대신 [SECURITY.md](SECURITY.md)의 비공개 제보 방법으로 알려 주세요.
 
 ## 기여하는 방법
 
