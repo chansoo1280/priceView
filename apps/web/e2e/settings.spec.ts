@@ -15,6 +15,7 @@ test("설정 화면의 외부 링크는 새 창으로 열린다", async ({ page 
 
 test("문의하기·버그 제보는 GitHub 이슈 양식으로 연결된다", async ({ page }) => {
   await page.goto("/settings");
+  await expect(page.getByText("GitHub 이슈로 접수합니다. 글은 누구나 볼 수 있으므로 개인정보는 기재하지 마십시오.")).toBeVisible();
   const issues = "https://github.com/chansoo1280/priceView/issues/new?template=";
   await expect(page.getByRole("link", { name: /문의하기/ })).toHaveAttribute("href", `${issues}question.yml`);
   await expect(page.getByRole("link", { name: /버그 제보/ })).toHaveAttribute("href", `${issues}bug_report.yml`);
@@ -103,3 +104,41 @@ test("설정에서 연 앱 소개 3장에서 동네를 고르고 시작을 누�
   await expect(page).toHaveURL("/nowon");
   expect(await page.evaluate(() => window.localStorage.getItem("pv.district"))).toBe("nowon");
 });
+
+for (const [lang, path] of [["ko", "/settings"], ["en", "/en/settings"], ["ja", "/ja/settings"]] as const) {
+  test(`설정: ${lang} 모바일·데스크톱에서도 메뉴 네 개와 출처 표를 읽고 조작한다`, async ({ page }) => {
+    await page.goto(path);
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const tiles = page.locator("section[aria-labelledby='settings-actions-heading'] ul");
+      const controls = tiles.locator(":scope > li > :is(a,button)");
+      await expect(controls).toHaveCount(4);
+      await expect(page.getByRole("combobox")).toHaveValue(lang);
+      const rects = await controls.evaluateAll(els => els.map(el => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height, fits: el.scrollWidth <= el.clientWidth + 1 };
+      }));
+      expect(rects.every(rect => rect.fits && rect.width >= 44 && rect.height >= 44)).toBe(true);
+      const [first, second, third, fourth] = rects;
+      if (!first || !second || !third || !fourth) throw new Error("Expected all four action tiles");
+      expect(first.y).toBe(second.y);
+      expect(third.y).toBe(fourth.y);
+      expect(first.x).toBe(third.x);
+      expect(second.x).toBe(fourth.x);
+      expect(second.x).toBeGreaterThan(first.x + first.width);
+      expect(third.y).toBeGreaterThan(first.y + first.height);
+      const data = page.getByRole("table");
+      await expect(data.getByRole("rowheader")).toHaveCount(5);
+      await expect(data.getByRole("link")).toHaveCount(4);
+      expect(await data.getByRole("cell").evaluateAll(els => els.every(el => el.clientWidth + 1 >= el.scrollWidth))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    const credits = page.locator("section[aria-labelledby='settings-actions-heading'] button").first();
+    await credits.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(credits).toBeFocused();
+  });
+}

@@ -116,6 +116,7 @@ export const ja: Dictionary = {
     guide: "ガイド",
     intro: "アプリの紹介を見る",
     appInfo: "アプリ情報",
+    dataInfo: "データ出典と情報",
     dataSource: "データ出典",
     dataSourceName: ["ソウル・オープンデータ広場", "生活必需品の価格情報"],
     cpi: "消費者物価指数",

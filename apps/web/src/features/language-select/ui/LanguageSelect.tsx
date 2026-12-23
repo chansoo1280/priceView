@@ -18,15 +18,19 @@ const chevron =
 export function LanguageSelect({ variant, onBeforeSwitch, className }: Props) {
   const { lang, t } = useI18n();
   return (
-    <label className={cx("inline-flex items-center gap-1.5", chevron, className)}>
+    <label className={cx(variant === "row" ? "flex min-h-13.5 w-full items-center justify-between gap-2 rounded-popover border border-line bg-surface px-3.5 text-ink-strong focus-within:outline-2 focus-within:outline-active" : "inline-flex items-center gap-1.5", chevron, className)}>
       {variant === "compact" && <img src="/icons/globe.svg" alt="" width={20} height={20} className="pointer-events-none absolute left-2.5 size-4.5" />}
-      <span className="sr-only">{t.language.label}</span>
+      {variant === "row" ? (
+        <span className="flex items-center gap-2 font-semibold">
+          <img src="/icons/globe.svg" width={22} height={22} alt="" />{t.language.label}
+        </span>
+      ) : <span className="sr-only">{t.language.label}</span>}
       <select
         className={cx(
           "appearance-none rounded-full text-ink",
           variant === "compact"
             ? "h-9 border border-line bg-white pr-7.5 pl-8 text-14 shadow-control"
-            : "h-9 bg-transparent pr-7.5 pl-2 text-right text-15 text-muted",
+            : "min-h-11 bg-transparent pr-4 pl-1 text-right text-15 font-semibold text-ink",
         )}
         value={lang}
         onChange={(e) => {
