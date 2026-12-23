@@ -142,3 +142,30 @@ for (const [lang, path] of [["ko", "/settings"], ["en", "/en/settings"], ["ja", 
     await expect(credits).toBeFocused();
   });
 }
+
+for (const width of [320, 390, 1280]) {
+  test(`설정의 언어 선택은 ${width}px에서 바깥 행에만 포커스를 표시한다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/settings");
+    const select = page.getByRole("combobox");
+    const row = select.locator("..");
+    await expect(row).toHaveCSS("outline-style", "none");
+    await page.getByRole("button", { name: "뒤로" }).focus();
+    await page.keyboard.press("Tab");
+    const expectSingleFocusOutline = async () => {
+      await expect(select).toBeFocused();
+      await expect(select).toHaveCSS("outline-style", "none");
+      await expect(select).toHaveCSS("border-width", "0px");
+      await expect(select).toHaveCSS("box-shadow", "none");
+      await expect(row).toHaveCSS("outline-style", "solid");
+      await expect(row).toHaveCSS("outline-width", "2px");
+    };
+    await expectSingleFocusOutline();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "앱 소개 보기" })).toBeFocused();
+    await expect(row).toHaveCSS("outline-style", "none");
+    await select.click();
+    await expectSingleFocusOutline();
+    await page.keyboard.press("Escape");
+  });
+}

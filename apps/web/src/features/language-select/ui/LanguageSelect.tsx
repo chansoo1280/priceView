@@ -30,7 +30,7 @@ export function LanguageSelect({ variant, onBeforeSwitch, className }: Props) {
           "appearance-none rounded-full text-ink",
           variant === "compact"
             ? "h-9 border border-line bg-white pr-7.5 pl-8 text-14 shadow-control"
-            : "min-h-11 bg-transparent pr-4 pl-1 text-right text-15 font-semibold text-ink",
+            : "min-h-11 bg-transparent pr-4 pl-1 text-right text-15 font-semibold text-ink focus:outline-none",
         )}
         value={lang}
         onChange={(e) => {
