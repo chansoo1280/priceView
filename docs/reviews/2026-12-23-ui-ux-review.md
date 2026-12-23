@@ -4,6 +4,14 @@
 
 **범위:** 재현된 이상 또는 코드/측정에서 명백한 표시·조작 문제만 남긴다. 취향에 따른 디자인 변경, 일반적인 개선 제안, 확인되지 않은 위치·오프라인·모바일 위험, 정상 동작 및 기능 추가는 제외했다. **6개 지적 + 원인 재확인 1개**이며, 기기/로컬 개발 SSR 실행은 미검증(Windows 연결 중단, 클라우드 헤드리스 Chromium 설치 403). 제품 코드, DB, 배포 및 운영 상태는 변경하지 않았다. 아래 파일은 기준 SHA의 `apps/web/src/` 상대 경로(별도 표기한 경로 제외)다.
 
+### 추가 검증: 자동 회귀 테스트 실행 (2026-12-23 16:39~16:42 KST)
+
+위 '미검증' 문구는 **최초 공개 웹 리뷰 당시의 실기기·실제 DB 기반 로컬 SSR** 범위다. 이후 같은 develop SHA의 별도 worktree에서 읽기 전용 합성 데이터 경계 하나만 바꾼 독립 Next.js production fixture(실제 앱 페이지·라우팅·컴포넌트·CSS·로컬 revalidate 경로)를 제작하고 Windows Headless Chromium(390×640px, ko-KR·KST)으로 실행했다. UX-01의 갱신 후 별도 브라우저 context는 390×844px이다. 실제 DB에 연결하거나 운영 캐시를 무효화하지 않았다.
+
+- [실행 러너](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/run.mjs) · [Playwright 설정](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/playwright.config.ts) · [합성 읽기 데이터 경계](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/fixture-price-server.ts) · [실행 결과·실패별 증거](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/README.md) · [테스트 전용 Draft PR #99](https://github.com/chansoo1280/priceView/pull/99).
+- 저장소 루트에서 `pnpm install --frozen-lockfile` 후 `pnpm --filter @priceview/web exec node ux-review-tests/run.mjs`로 실행. 개별 항목만 확인할 땐 뒤에 `--grep UX-01` 등 추가. 수정 전 신규 실패 assertion은 기대된 red이므로 suite exit 1을 숨기지 않는다. 실제 기기·실제 DB 운용 E2E는 여전히 미검증이다.
+- TypeScript exit 0, webpack build 정적 페이지 173/173 성공. **기존 E2E 4/4 PASS**(홈·분류 탭·시장 설정 유지·검색 그룹 이동). **신규 13개 중 12 RED(expected-assertion 실패)·1 PASS (UX-02~06 5/6개 지적 실제 실패, UX-01 주차 전이 로컬 미재현)**. JSON 기준 retry/flaky/skipped=0, 각 실패의 실제 오류 1개. 실패별 스크린샷·error-context·trace는 `apps/web/test-results/ux-review/`에, JSON은 격리 fixture의 `red-report.json`에 남겼다.
+
 | ID | 우선순위 | 확인 내용 |
 | --- | --- | --- |
 | UX-01 | P1 | 같은 지역·품목·시장인데 홈/상세/구별 화면 기준 주가 다름 |
@@ -33,6 +41,12 @@
 
 **조치·검증:** 같은 탭에서 기준 주 A→B 교체, 프리페치 링크/뒤로/새로고침 경로를 fixture 및 실제 기기로 재현하여 원인을 먼저 확인. 동일 항목의 기준 주가 다르게 표시되는 현상 제거. 정적 CDN을 전부 포기하는 방식은 금지.
 
+**[회귀 테스트 — PASS 1개, 운영 현상 로컬 미재현]** [UX-01 주간 A→B 갱신 후 같은 품목과 시장의 홈·상세·구별 가격은 같은 기간과 금액이다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L181-L229). 
+
+- **방식:** 초기 합성 데이터 A(11/16~12/13, 4,579원)로 실제 로컬 `/mapo`에서 추천 클릭→`/mapo/citrus` 상세→`/items/11/districts`까지 탐색하여 캐시를 만들었다. 모든 조회가 읽는 단일 데이터 파일을 B로 교체하고 **원본 Next의 로컬 `POST /api/revalidate`** 호출(HTTP 성공, revalidated=true). 390×844px 새 Chromium context에서 B 홈이 표시되었음을 확인한 후 사용자가 누르는 링크 그대로 상세→구별 가격을 열었다. 경로별 오래된 값을 강제로 반환하는 mock은 쓰지 않았다.
+- **기대:** 마포구·제주산 귤 10개·전체 시장의 홈/상세/구별 가격이 모두 B(11/23~12/20, 4,694원)로 일치한다.
+- **실제:** 세 화면 모두 B 기간·4,694원으로 일치, **PASS**. 공개 배포 1회 혼재 현상은 이 운영과 유사한 로컬 주차 전이에서는 미재현이다. 배포/RSC/캐시·프리페치/클라우드 환경 중 실제 원인은 아직 미확정이며 이 PASS를 운영 오류 해결로 간주하지 않는다.
+
 ## UX-02. 홈 추천 가격과 클릭 후 시장 범위가 일치하지 않음
 
 **실제 재현:** 감자·고구마 상세에서 대형마트 선택→홈 이동→'지금 싼 품목' 제주산 귤 10개 행 클릭. 홈의 4,694원·30% 저렴 추천 가격에는 시장 표시가 없고, 상세는 대형마트 탭이 자동 선택(해당 관측 상세는 이전 기준 주였으므로 가격 수치 비교 자체는 UX-01에 별도 기록). 같은 최신 주 API에서도 전체 4,694원, 전통시장 4,793원, 대형마트 4,323원이며 대형마트 usualPct=null이었다. 시장별 값 차이는 정상이다. 문제는 **홈의 어느 시장 가격을 눌렀는지 표시되지 않고 다른 시장의 상세가 열리는 문맥 불일치**다.
@@ -40,6 +54,12 @@
 **근거:** `entities/price/api/pages.ts:15-22` 홈은 전체 시장(`market_type_id is null`)만 조회, `pages/home/ui/HomePage.tsx:65-77` 시장 범위 문구 없음, `pages/home/ui/MoversList.tsx:18-25` 그룹 경로만 이동. `features/market-type-select/model/useMarketType.ts:5-9`, `pages/group/ui/GroupView.tsx:12-35` 저장 시장 복구는 기존 스펙의 정상 동작이다.
 
 **조치·검증:** 홈 추천에 '전체 시장 기준'을 명확히 표시하고 숫자가 연결되는 상세에서는 클릭한 범위를 구별해 보여 준다. 시장 선택 기억 자체를 없애지는 않는다. 이전 대형마트 선택 상태에서 홈의 전체 추천→상세→구별 비교를 열어 품목·시장·금액이 명시되는지 확인. 일반 품목군 타일로 진입할 때는 저장 설정 보존.
+
+**[회귀 테스트 — RED 1개]** [UX-02 홈의 전체 추천 가격을 클릭하면 같은 시장 범위와 금액을 확인할 수 있다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L16-L37).
+
+- **방식:** 390×640px 실제 로컬 `/mapo/potato`에서 대형마트 탭 클릭→'홈으로'→`/mapo`의 제주산 귤 추천 가격 확인→추천 행 클릭으로 `/mapo/citrus` 진입. 상세 실제 선택 탭·카드 텍스트와 클릭 전 홈의 시장 범위 안내 유무를 읽었다.
+- **기대:** 추천에서 동일 전체 시장·4,579원으로 연결되거나 홈에 전체 시장 기준이 명확하게 표시된다(시장 선택 기억 자체를 무조건 없애도록 특정 수정 방식 강제하지 않음).
+- **실제:** 홈 4,579원, 상세 대형마트 4,208원, 홈 시장 범위 표시=false. 기대 조건 false로 **RED**. 테스트에 쓰인 가격은 동일한 A 기준의 합성 수치이며 운영 화면의 가격과 섞지 않는다.
 
 ## UX-03. 등락 숫자의 비교 대상이 상세·구별 화면에 없음
 
@@ -49,6 +69,13 @@
 
 **조치·검증:** 상세와 구별 가격에도 등락의 비교 기준을 명시. 상승+평소 저렴/하락+평소 비쌈 fixture에서 모두 오해 없이 읽히는지 확인. 계산 로직/차트 구성은 변경 불필요.
 
+**[회귀 테스트 — RED 2개]** 390×640px 실제 local production fixture에서 아래 두 경로를 별도로 열고 날짜와 등락 값이 렌더된 것을 먼저 확인 후 `main`의 비교 기준 문구를 검증했다.
+
+| 테스트 | 방식 및 기대 | 실제 |
+| --- | --- | --- |
+| [UX-03 상세의 등락에 직전 4주 기준이 화면에 보인다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L39-L45) | `/mapo/potato` 호박고구마의 +1.3%, 평소 2% 저렴 및 A의 최근 4주 날짜 확인→'직전 4주 대비' 문구 존재 | 표시 기준은 A의 최근 4주만 존재, 등락의 직전 4주 기준 문구 없음 → **RED** |
+| [UX-03 구별 비교 목록의 등락 열에 직전 4주 기준이 보인다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L47-L53) | `/items/11/districts` 제주산 귤·-10.3%·A 날짜 확인→목록의 '직전 4주 대비' 문구 존재 | '최근 4주 평균 · 낮은 가격 순'만 존재, 비교 기준 누락 → **RED** |
+
 ## UX-04. 개별 품목 검색 결과가 정확한 품목으로 연결되지 않음
 
 **실제:** 홈 검색에 '고구마' 입력 시 감자 100g이 첫 결과이고 밤고구마·호박고구마 순으로 나온다. 세 링크는 모두 `/mapo/potato`. 호박고구마를 클릭해도 스크롤 Y=0, 감자 카드 y=188, 밤고구마 y=372, 호박고구마 y=556(각 높이 164px). 별도의 대상 표시/초점 이동이 없다. 사용자가 특정 품목을 선택했는데 다른 품목부터 다시 찾아야 한다. 검색 ArrowDown을 눌러도 input 포커스 그대로·결과 선택 없음, 제목을 클릭해도 드롭다운이 닫히지 않았다. Escape로 닫는 동작은 정상이다.
@@ -57,6 +84,15 @@
 
 **조치·검증:** 품목명 직접 일치를 관련 그룹명 일치보다 우선하고 개별 결과 클릭 시 같은 그룹 내 해당 품목만 표시·초점/스크롤 등으로 식별할 수 있게 한다. 검색 결과 닫기·키보드 조작을 실제 링크/목록 의미에 맞게 처리. 기존 `apps/web/e2e/proposals.spec.ts:13-29`의 그룹 URL 검증에 실제 선택 ID 대상 여부를 추가(호박·밤고구마 구분).
 
+**[회귀 테스트 — RED 4개]** 390×640px Chromium으로 실제 local `/mapo` 검색창과 검색 팝오버를 다룬 후 해당 링크로 그룹 상세에 진입하였다.
+
+| 테스트 | 방식 및 기대 | 실제 |
+| --- | --- | --- |
+| [UX-04 직접 품목명 검색 일치가 그룹만 일치하는 감자보다 우선한다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L55-L63) | '고구마' 입력, 결과 3개 실제 렌더 확인→첫 링크가 품목명이 직접 일치하는 고구마 | 첫 결과 '감자 100g감자·고구마' → **RED** |
+| [UX-04 개별 검색 결과를 클릭하면 선택한 호박고구마를 다시 스크롤하며 찾을 필요가 없다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L65-L77) | 호박고구마 링크 클릭, `/mapo/potato`와 대상 카드 존재 확인→선택 카드 80% 이상 뷰포트 안 | 대상 카드 y=555.53~719.30, scrollY=0, 가시 비율 0.51579 < 0.8 → **RED** |
+| [UX-04 검색 팝오버 외부 클릭이 검색 결과를 닫는다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L79-L87) | 검색으로 listbox 표시 확인→홈 제목 클릭→listbox 닫힘 | 계속 visible → **RED** |
+| [UX-04 검색 결과의 방향키 탐색이 실제 결과 선택 또는 포커스로 이어진다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L89-L101) | 결과 노출→검색 입력에서 ArrowDown→활성 결과 ID 또는 실제 목록 포커스 확인 | 활성 결과/목록 포커스=false → **RED** |
+
 ## UX-05. 분류 패널의 빈 공간 및 선택과 다른 접근성 트리
 
 **실제:** 홈 본문 480px에서 채소 12개, 생활용품 3개, 빈 즐겨찾기를 포함한 모든 패널 높이가 1013px. 생활용품 마지막 타일 끝은 패널 시작+328px이므로 뒤에 약 **685px의 빈 공간**이 남는다. 빈 즐겨찾기 역시 안내 한 줄뿐인 1013px 영역. 홈 문서 높이는 1702px. 선택 탭이 채소인데 오른쪽 화면 밖 과일/육류/수산 등 링크가 접근성 트리에 전부 노출된다. 탭 ArrowRight 후 active/focus는 모두 채소에 그대로, 모든 탭 tabindex=0이고 aria-controls 없음.
@@ -64,6 +100,14 @@
 **근거:** `pages/home/ui/CategoryBrowser.tsx:107-165` 횡 스크롤 flex 안에 모든 리스트가 함께 렌더되고 기본 교차축 stretch, 활성 탭만 표시하고 패널 접근성/비활성 포커스 차단 없음. `features/app-intro/ui/IntroCards.tsx:109-115` 온보딩의 비활성 카드 inert 처리처럼 같은 의미의 선택 모델을 구현할 수 있다.
 
 **조치·검증:** 선택 패널의 콘텐츠 양에 맞는 문서 높이, 비선택 패널의 focus/읽기 대상 제외, 탭-패널 연결 및 키보드 탐색을 보장. 스와이프/기존 탭 반응성은 유지. 콘텐츠 0·3·12개, 키보드 / 스크린리더 / 터치로 확인.
+
+**[회귀 테스트 — RED 3개]** 390×640px Chromium의 실제 local `/mapo` 분류 UI(합성 채소 12개·생활용품 3개)를 이용했다. 테스트는 생성된 DOM geometry, 접근 가능 role, 실제 키보드 이벤트 결과를 직접 읽었다.
+
+| 테스트 | 방식 및 기대 | 실제 |
+| --- | --- | --- |
+| [UX-05 짧은 생활용품 패널 끝에 다른 탭 높이만큼 빈 공간이 남지 않는다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L103-L118) | 생활용품 탭 클릭, 선택·타일 3개 확인→패널 끝-마지막 링크 하단으로 공백 측정. 실제 padding+80px 이내(보수적 허용) | 패널 1013.125px, 공백 684.75px, padding 40px, 상한 120px 초과 → **RED** |
+| [UX-05 비선택 분류 링크는 접근성 탐색 대상에서 제외된다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L120-L127) | 채소 선택 상태·활성 패널 링크 확인→비선택 과일의 접근 가능한 '귤·오렌지' 링크 role 수 0 | 1개 노출 → **RED** |
+| [UX-05 채소 탭에서 오른쪽 방향키를 누르면 다음 탭 과일로 포커스 또는 선택이 이동한다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L129-L138) | 선택 채소 탭에 실제 ArrowRight 입력→과일 탭으로 포커스 또는 선택 이동 | focused=false, selected=false → **RED** |
 
 ## UX-06. 작은 일반 텍스트의 명암 대비 부족
 
@@ -82,9 +126,18 @@
 
 **조치·검증:** 기존 색상 계열·상승/하락 부호는 유지하고 해당 텍스트 대비만 수정. 실제 배경과의 대비를 다시 계산 및 화면 검증. 색상의 전면 재설계는 필요 없다.
 
+**[회귀 테스트 — RED 2개]** 390×640px Chromium의 실제 local `/mapo`에서 두 텍스트의 `getComputedStyle` 실제 전경·글자 크기와 조상 배경색 합성 결과를 읽었다. 상대휘도 대비를 계산하여 일반 텍스트 WCAG AA 4.5:1 이상으로 검증하였다. 테마 소스의 색 지정만 문자열로 검사한 테스트가 아니다.
+
+| 테스트 | 방식 및 기대 | 실제 |
+| --- | --- | --- |
+| [UX-06 홈 기준 기간의 실제 표시 텍스트 대비는 일반 문자 4.5:1 이상이다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L163-L170) | 실제 13px 기준 기간 라벨, 대비 ≥4.5 | rgb(122,122,122) / rgb(236,237,239), **3.664215132091104 < 4.5 → RED** |
+| [UX-06 홈 비쌈 퍼센트의 실제 표시 텍스트 대비는 일반 문자 4.5:1 이상이다](https://github.com/chansoo1280/priceView/blob/75029dbeb32070fe195d1eaeb9717afa89f4b6c8/apps/web/ux-review-tests/review.spec.ts#L172-L179) | 실제 15px 비쌈 퍼센트 라벨, 대비 ≥4.5 | rgb(241,34,34) / rgb(228,230,233), **3.3641716253955964 < 4.5 → RED** |
+
 ## 원인 확인용 기록 (결함 건수에 포함하지 않음)
 
 위 UX-01 뒤로 복귀·재이동을 다시 시도할 때 클라우드 브라우저에서 홈→귤 상세 `/mapo/citrus`, 홈→감자 상세 `/mapo/potato` 두 경로 모두 URL이 바뀌었으나 `document.readyState=complete`, 가시 body 텍스트 없음, heading 대기 10초 초과. 첫 사례의 브라우저 진단은 문서 HTTP 200/실패 요청 없음, 새로고침 1회로 정상 화면 복구. 첫 이동은 두 경로 모두 정상인 적이 있었다. 클라우드 환경 특유의 문제일 가능성이 있어 제품 결함으로 확정하지 않는다. 로컬 develop 및 Android에서 동일 동선의 재현 여부를 먼저 확인한다.
+
+**[회귀 테스트 — 미작성]** 공개 사이트의 클라우드 브라우저에서 관측한 빈 화면은 원인 확정 및 재현 조건 확보 전이므로 의도적으로 실패시키는 테스트를 만들지 않았다. 로컬 fixture의 UX-01 주차 전이 및 기존 4개 E2E는 정상 통과했으나 이는 빈 화면 해결을 의미하지 않는다. 실제 환경에서 동일 조건을 재현할 수 있을 때만 별도 회귀 검증을 설계한다. 따라서 위 신규 13개 및 RED 12개 건수에 포함하지 않는다.
 
 ## 완료 검증 범위
 
