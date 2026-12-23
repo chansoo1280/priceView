@@ -111,6 +111,7 @@ export const en: Dictionary = {
   itemDistricts: {
     title: "District price comparison",
     district: "District",
+    viewing: "Viewing",
     average: "Avg. price (₩)",
     change: "Change",
     sortNote: "Lowest price first",

@@ -30,7 +30,7 @@ export function GroupView({ gu, items, partialMonth, picker, basis }: Props) {
             months={item.months[market]}
             seoulMonths={item.seoulMonths?.[market] ?? null}
             partialMonth={partialMonth}
-            districtsHref={path(`/items/${item.id}/districts`)}
+            districtsHref={path(`/items/${item.id}/districts?gu=${encodeURIComponent(gu)}`)}
           />
         ))}
       </div>

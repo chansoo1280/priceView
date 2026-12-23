@@ -26,11 +26,17 @@ test("selected market sorts all surveyed rows, including zero, before missing ro
   const rows = [row("a", null, 100), row("b", 200, 50), row("c", 0, null), row("seoul", 9999, 70)];
   const data = districtComparison(rows, "all", "b");
   assert.deepEqual(data.districts.map(r => r.slug), ["c", "b", "a"]);
-  assert.equal(data.homeRow, rows[1]);
+  assert.equal(data.selectedRow, rows[1]);
   assert.equal(data.seoul, rows[3]);
   assert.equal(data.axis?.max, 200);
   assert.deepEqual(districtComparison(rows, "mart", "").districts.map(r => r.slug), ["b", "a", "c"]);
-  for (const home of ["seoul", "", "missing"]) assert.equal(districtComparison(rows, "all", home).homeRow, undefined);
+  for (const home of ["seoul", "", "missing"]) assert.equal(districtComparison(rows, "all", home).selectedRow, undefined);
   assert.equal(districtComparison(rows, "traditional", "").axis, null);
   assert.deepEqual(rows.map(r => r.slug), ["a", "b", "c", "seoul"]);
+  // The district viewed in a group wins, even if the user has selected another home.
+  assert.equal(districtComparison(rows, "all", "b", "a").selectedRow, rows[0]);
+  assert.equal(districtComparison(rows, "all", "b", "seoul").selectedRow, undefined);
+  assert.equal(districtComparison(rows, "all", "b", "missing").selectedRow, rows[1]);
+  assert.equal(districtComparison(rows, "all", "", "a").selectedRow, rows[0]);
+  assert.equal(districtComparison(rows, "all", "", "missing").selectedRow, undefined);
 });

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { CSSProperties } from "react";
 import type { MarketKey } from "@priceview/shared/districts";
 import { Change, WINDOW_WEEKS, type DistrictRow } from "@/entities/price";
@@ -34,11 +35,19 @@ function Summary({ row, market, href, active }: { row: DistrictRow; market: Mark
   );
 }
 
-export function DistrictPriceList({ rows, groupSlug, basis }: { rows: DistrictRow[]; groupSlug: string; basis: string }) {
+type Props = { rows: DistrictRow[]; groupSlug: string; basis: string };
+
+export function DistrictPriceListFromUrl(props: Props) {
+  const params = useSearchParams();
+  const districts = params?.getAll("gu");
+  return <DistrictPriceList {...props} viewedDistrict={districts?.length === 1 ? districts[0] : null} />;
+}
+
+export function DistrictPriceList({ rows, groupSlug, basis, viewedDistrict }: Props & { viewedDistrict?: string | null }) {
   const { lang, t, path } = useI18n();
   const [market, setMarket] = useMarketType();
   const [home] = useStored(KEYS.district, "");
-  const { seoul, homeRow, districts, axis } = districtComparison(rows, market, home);
+  const { seoul, selectedRow, districts, axis } = districtComparison(rows, market, home, viewedDistrict);
   const href = (row: DistrictRow) => path(`/${row.slug}/${groupSlug}`);
   // Reserve the longest numeric label plus its localized currency unit. Every row and the axis
   // then use the same available width, even when one price has an extra digit.
@@ -49,9 +58,9 @@ export function DistrictPriceList({ rows, groupSlug, basis }: { rows: DistrictRo
       <MarketTypeTabs value={market} onChange={setMarket} />
       <section aria-label={t.itemDistricts.title} className="mx-3 mb-10 text-ink-strong">
         <p className="mb-2.5 px-1 text-13 text-ink">{basis}</p>
-        <div className={cx("mb-3 grid gap-2", seoul && homeRow && "grid-cols-2")}>
+        <div className={cx("mb-3 grid gap-2", seoul && selectedRow && "grid-cols-2")}>
           {seoul && <Summary row={seoul} market={market} href={href(seoul)} />}
-          {homeRow && <Summary row={homeRow} market={market} href={href(homeRow)} active />}
+          {selectedRow && <Summary row={selectedRow} market={market} href={href(selectedRow)} active />}
         </div>
         <div className="rounded-popover border border-line bg-white px-2.5 py-1">
           <table className="w-full table-fixed border-collapse text-left text-14 tabular-nums [&_.text-up]:text-[color-mix(in_srgb,var(--color-up)_85%,var(--color-ink-strong))] [&_.text-muted]:text-ink" style={{ "--label-space": labelSpace } as CSSProperties}>
@@ -67,13 +76,13 @@ export function DistrictPriceList({ rows, groupSlug, basis }: { rows: DistrictRo
             <tbody>
               {districts.map((row) => {
                 const stat = row.stats[market];
-                const selected = row === homeRow;
+                const selected = row === selectedRow;
                 return (
                   <tr key={row.slug} className={cx("relative h-11 border-b border-divider focus-within:outline-2 focus-within:-outline-offset-2 hover:bg-surface",
                     selected && "bg-surface")}>
                     <th scope="row" className="py-1.5 pr-1 text-left font-semibold leading-tight [overflow-wrap:anywhere]">
                       <Link href={href(row)} aria-current={selected ? "true" : undefined} className="after:absolute after:inset-0 after:z-10 focus-visible:outline-none">
-                        {row.name}{selected && <small className="mt-0.5 block text-11 font-medium text-ink">{t.common.myDistrict}</small>}
+                        {row.name}{(row.slug === home || selected) && <small className="mt-0.5 block text-11 font-medium text-ink">{row.slug === home ? t.common.myDistrict : t.itemDistricts.viewing}</small>}
                       </Link>
                     </th>
                     <td className="py-1.5">

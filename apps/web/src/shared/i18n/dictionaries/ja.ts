@@ -111,6 +111,7 @@ export const ja: Dictionary = {
   itemDistricts: {
     title: "区別の価格比較",
     district: "区",
+    viewing: "表示中の区",
     average: "平均価格（ウォン）",
     change: "変動率",
     sortNote: "安い順",

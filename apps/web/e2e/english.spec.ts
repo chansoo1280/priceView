@@ -79,7 +79,7 @@ test("English search finds English and Korean names", async ({ page }) => {
 test("English item by district lists English district names", async ({ page }) => {
   await page.goto("/en/seoul/apple");
   await page.getByText("Prices by district ›").first().click();
-  await expect(page).toHaveURL(/^.*\/en\/items\/\d+\/districts$/);
+  await expect(page).toHaveURL(/^.*\/en\/items\/\d+\/districts\?gu=seoul$/);
   await expect(page.getByRole("link", { name: /^All of Seoul/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Mapo-gu/ })).toBeVisible();
 });
