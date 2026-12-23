@@ -15,8 +15,8 @@ function Summary({ row, market, href, active }: { row: DistrictRow; market: Mark
   const { t, lang } = useI18n();
   const stat = row.stats[market];
   return (
-    <Link href={href} className={cx("min-w-0 rounded-popover border px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2",
-      active ? "border-active bg-active text-on-active" : "border-line bg-white text-ink-strong")}>
+    <Link href={href} className={cx("min-w-0 rounded-popover border border-line px-3 py-2.5 text-ink-strong focus-visible:outline-2 focus-visible:outline-offset-2",
+      active ? "bg-surface" : "bg-white")}>
       <span className="flex items-center gap-1.5 text-14 font-semibold [overflow-wrap:anywhere]">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0">
           {active
@@ -28,7 +28,7 @@ function Summary({ row, market, href, active }: { row: DistrictRow; market: Mark
       {stat.price === null ? <span className="mt-1 block text-14">{t.common.noSurvey}</span> : (
         <span className="mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums">
           <strong className="text-20 leading-tight">{formatPrice(stat.price, lang)}</strong>
-          <span className={cx("text-13", active ? "[&>span]:text-on-active" : "[&_.text-up]:text-[color-mix(in_srgb,var(--color-up)_85%,var(--color-ink-strong))] [&_.text-muted]:text-ink")}><Change stat={stat} compact /></span>
+          <span className="text-13 [&_.text-up]:text-[color-mix(in_srgb,var(--color-up)_85%,var(--color-ink-strong))] [&_.text-muted]:text-ink"><Change stat={stat} compact /></span>
         </span>
       )}
     </Link>
@@ -88,7 +88,7 @@ export function DistrictPriceList({ rows, groupSlug, basis, viewedDistrict }: Pr
                     <td className="py-1.5">
                       {stat.price === null ? <span className="text-13 text-ink">{t.common.noSurvey}</span> : (
                         <div className="relative mr-(--label-space) h-6 border-l border-chart-grid">
-                          <div className={cx("relative top-1/2 h-3 -translate-y-1/2 rounded-r-sm", selected ? "bg-active" : "bg-chart-line")}
+                          <div className="relative top-1/2 h-3 -translate-y-1/2 rounded-r-sm bg-chart-line"
                             style={{ width: `${axis ? 100 * stat.price / axis.max : 0}%` }}>
                             <span className="absolute top-1/2 left-full -translate-y-1/2 pl-1 text-13 font-semibold whitespace-nowrap">{formatPrice(stat.price, lang)}</span>
                           </div>
