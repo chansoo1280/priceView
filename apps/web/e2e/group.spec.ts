@@ -83,9 +83,11 @@ test("구별 가격은 25개 구와 서울 전체를 보여 주고 우리 동네
   await page.getByRole("link", { name: "구별 가격 보기 ›" }).first().click();
   await expect(page).toHaveURL(/\/items\/\d+\/districts$/);
 
-  const rows = page.getByRole("main").getByRole("listitem");
-  await expect(rows).toHaveCount(26);
-  await expect(rows.first()).toContainText("서울 전체");
+  const comparison = page.getByRole("region", { name: "구별 가격 비교" });
+  await expect(comparison.getByRole("link", { name: /^서울 전체/ })).toBeVisible();
+  await expect(comparison.getByRole("link", { name: /^마포구/ })).toHaveCount(2); // summary and ranked row
+  await expect(comparison.getByRole("rowheader")).toHaveCount(25);
+  await expect(comparison.getByRole("columnheader", { name: /직전 4주 대비/ })).toBeVisible();
   const home = page.locator('main a[aria-current="true"]');
   await expect(home).toHaveCount(1);
   await expect(home).toContainText("마포구");

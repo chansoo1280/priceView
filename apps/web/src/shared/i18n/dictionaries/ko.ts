@@ -115,6 +115,10 @@ export const ko = {
     byDistrict: "구별 가격 보기 ›",
   },
   itemDistricts: {
+    title: "구별 가격 비교",
+    district: "자치구",
+    average: "평균 가격 (원)",
+    change: "변동률",
     sortNote: "낮은 가격 순",
   },
   settings: {
