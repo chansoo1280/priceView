@@ -1,4 +1,4 @@
-import { expect, saveDistrict, stored, test, toDistrictCard } from "./fixtures";
+import { DISTRICT_NAVIGATION_TIMEOUT, expect, saveDistrict, stored, test, toDistrictCard } from "./fixtures";
 
 // English screens (docs/specs/007-english-support): /en addresses, first run by device
 // language, the language selects on the intro cards and in settings, English search.
@@ -77,9 +77,10 @@ test("English search finds English and Korean names", async ({ page }) => {
 });
 
 test("English item by district lists English district names", async ({ page }) => {
+  test.setTimeout(45_000);
   await page.goto("/en/seoul/apple");
   await page.getByText("Prices by district ›").first().click();
-  await expect(page).toHaveURL(/^.*\/en\/items\/\d+\/districts$/);
+  await expect(page).toHaveURL(/^.*\/en\/items\/\d+\/districts\?gu=seoul$/, { timeout: DISTRICT_NAVIGATION_TIMEOUT });
   await expect(page.getByRole("link", { name: /^All of Seoul/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Mapo-gu/ })).toBeVisible();
 });

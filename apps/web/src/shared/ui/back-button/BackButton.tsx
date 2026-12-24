@@ -1,14 +1,16 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { districtBySlug } from "@priceview/shared/districts";
 import { useI18n } from "@/shared/i18n";
 import { KEYS, readStored } from "@/shared/lib/storage";
 import { IconButton } from "@/shared/ui/icon-button";
 
 /**
  * Back for screens reached from several places: browser history when there is one,
- * otherwise `/${우리 동네}${suffix}`. Keeps the page static (no searchParams on the server).
+ * otherwise `/${우리 동네}${suffix}` or the valid viewed district from the supplied query parameter.
+ * Keeps the page static (no searchParams on the server).
  */
-export function BackButton({ suffix }: { suffix: string }) {
+export function BackButton({ suffix, districtQueryParam }: { suffix: string; districtQueryParam?: string }) {
   const router = useRouter();
   const { t, path } = useI18n();
   return (
@@ -17,7 +19,13 @@ export function BackButton({ suffix }: { suffix: string }) {
       label={t.common.back}
       onClick={() => {
         if (window.history.length > 1) router.back();
-        else router.push(path(`/${readStored(KEYS.district) ?? "seoul"}${suffix}`));
+        else {
+          // Only comparisons opt in to this query context; never use an arbitrary URL segment.
+          const values = districtQueryParam ? new URLSearchParams(window.location.search).getAll(districtQueryParam) : [];
+          const viewed = values.length === 1 ? districtBySlug(values[0]!)?.slug : undefined;
+          const saved = districtBySlug(readStored(KEYS.district) ?? "")?.slug;
+          router.push(path(`/${viewed ?? saved ?? "seoul"}${suffix}`));
+        }
       }}
     />
   );

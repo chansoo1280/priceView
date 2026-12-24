@@ -1,63 +1,115 @@
 "use client";
 import Link from "next/link";
-import { cx } from "@/shared/lib/cx";
-import { useI18n } from "@/shared/i18n";
-import { formatPrice } from "@/shared/lib/format";
-import { Change, type DistrictRow } from "@/entities/price";
+import { useSearchParams } from "next/navigation";
+import type { CSSProperties } from "react";
+import type { MarketKey } from "@priceview/shared/districts";
+import { Change, WINDOW_WEEKS, type DistrictRow } from "@/entities/price";
 import { MarketTypeTabs, useMarketType } from "@/features/market-type-select";
+import { useI18n } from "@/shared/i18n";
+import { cx } from "@/shared/lib/cx";
+import { formatPrice, formatWon } from "@/shared/lib/format";
 import { KEYS, useStored } from "@/shared/lib/storage";
+import { districtComparison } from "../model/comparison";
 
-/** 25 districts + 서울 전체 for one item, cheapest first, 우리 동네 highlighted (web-plan 1-2). */
-export function DistrictPriceList({ rows, groupSlug, basis }: { rows: DistrictRow[]; groupSlug: string; basis: string }) {
+function Summary({ row, market, href, active }: { row: DistrictRow; market: MarketKey; href: string; active?: boolean }) {
+  const { t, lang } = useI18n();
+  const stat = row.stats[market];
+  return (
+    <Link href={href} className={cx("min-w-0 rounded-popover border border-line px-3 py-2.5 text-ink-strong focus-visible:outline-2 focus-visible:outline-offset-2",
+      active ? "bg-surface" : "bg-white")}>
+      <span className="flex items-center gap-1.5 text-14 font-semibold [overflow-wrap:anywhere]">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0">
+          {active
+            ? <><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2" /></>
+            : <><path d="m3 9 9-6 9 6M4 10h16M6 11v7m6-7v7m6-7v7M3 21h18" /></>}
+        </svg>
+        {row.name}
+      </span>
+      {stat.price === null ? <span className="mt-1 block text-14">{t.common.noSurvey}</span> : (
+        <span className="mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+          <strong className="text-20 leading-tight">{formatPrice(stat.price, lang)}</strong>
+          <span className="text-13 [&_.text-up]:text-[color-mix(in_srgb,var(--color-up)_85%,var(--color-ink-strong))] [&_.text-muted]:text-ink"><Change stat={stat} compact /></span>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+type Props = { rows: DistrictRow[]; groupSlug: string; basis: string };
+
+export function DistrictPriceListFromUrl(props: Props) {
+  const params = useSearchParams();
+  const districts = params?.getAll("gu");
+  return <DistrictPriceList {...props} viewedDistrict={districts?.length === 1 ? districts[0] : null} />;
+}
+
+export function DistrictPriceList({ rows, groupSlug, basis, viewedDistrict }: Props & { viewedDistrict?: string | null }) {
   const { lang, t, path } = useI18n();
   const [market, setMarket] = useMarketType();
   const [home] = useStored(KEYS.district, "");
-  const seoul = rows.find((r) => r.slug === "seoul")!;
-  const districts = rows
-    .filter((r) => r.slug !== "seoul")
-    .sort((a, b) => (a.stats[market].price ?? Infinity) - (b.stats[market].price ?? Infinity));
-
-  const row = (r: DistrictRow) => {
-    const stat = r.stats[market];
-    const isHome = r.slug === home;
-    return (
-      <li key={r.slug}>
-        <Link
-          href={path(`/${r.slug}/${groupSlug}`)}
-          className={cx(
-            "grid min-h-12.5 grid-cols-[1fr_auto_72px] items-center gap-2.5 px-4.5 py-2 text-16 [&>:last-child]:text-right",
-            r.slug === "seoul" && "font-semibold",
-            isHome ? "bg-white shadow-[inset_4px_0_0_var(--color-active)]" : r.slug === "seoul" && "bg-white/45",
-          )}
-          aria-current={isHome ? "true" : undefined}
-        >
-          <span className="flex items-center gap-1.5">
-            {r.name}
-            {isHome && (
-              <span className="rounded-badge bg-active px-1.75 py-px text-11 font-semibold text-on-active">{t.common.myDistrict}</span>
-            )}
-          </span>
-          {stat.price === null ? (
-            <span className="col-[2/4] text-14 text-muted">{t.common.noSurvey}</span>
-          ) : (
-            <>
-              <span className="font-semibold">{formatPrice(stat.price, lang)}</span>
-              <Change stat={stat} compact />
-            </>
-          )}
-        </Link>
-      </li>
-    );
-  };
-
+  const { seoul, selectedRow, districts, axis } = districtComparison(rows, market, home, viewedDistrict);
+  const href = (row: DistrictRow) => path(`/${row.slug}/${groupSlug}`);
+  // Reserve the longest numeric label plus its localized currency unit. Every row and the axis
+  // then use the same available width, even when one price has an extra digit.
+  const maxDigits = Math.max(1, ...districts.map((row) => formatWon(row.stats[market].price ?? 0, lang).length));
+  const labelSpace = `calc(${maxDigits}ch + ${lang === "ja" ? "3em" : "1em"} + 5px)`;
   return (
     <>
       <MarketTypeTabs value={market} onChange={setMarket} />
-      <p className="px-5 pb-2.5 text-13 text-muted">{basis} · {t.itemDistricts.sortNote}</p>
-      <ul className="mx-4 mb-10 divide-y divide-divider overflow-hidden rounded-card shadow-raised">
-        {row(seoul)}
-        {districts.map((r) => row(r))}
-      </ul>
+      <section aria-label={t.itemDistricts.title} className="mx-3 mb-10 text-ink-strong">
+        <p className="mb-2.5 px-1 text-13 text-ink">{basis}</p>
+        <div className={cx("mb-3 grid gap-2", seoul && selectedRow && "grid-cols-2")}>
+          {seoul && <Summary row={seoul} market={market} href={href(seoul)} />}
+          {selectedRow && <Summary row={selectedRow} market={market} href={href(selectedRow)} active />}
+        </div>
+        <div className="rounded-popover border border-line bg-white px-2.5 py-1">
+          <table className="w-full table-fixed border-collapse text-left text-14 tabular-nums [&_.text-up]:text-[color-mix(in_srgb,var(--color-up)_85%,var(--color-ink-strong))] [&_.text-muted]:text-ink" style={{ "--label-space": labelSpace } as CSSProperties}>
+            <caption className="sr-only">{t.itemDistricts.title} · {t.itemDistricts.sortNote}</caption>
+            <colgroup><col className="w-[24%]" /><col className="w-[51%]" /><col className="w-[25%]" /></colgroup>
+            <thead className="border-b border-line text-13 leading-tight">
+              <tr>
+                <th scope="col" className="py-2.5 pr-1">{t.itemDistricts.district}</th>
+                <th scope="col" className="py-2.5">{t.itemDistricts.average}<span className="mt-0.5 block text-11 font-normal text-ink">{t.itemDistricts.sortNote}</span></th>
+                <th scope="col" className="py-2.5 text-right">{t.itemDistricts.change}<span className="mt-0.5 block text-11 font-normal text-ink">{t.home.sinceLast(WINDOW_WEEKS)}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {districts.map((row) => {
+                const stat = row.stats[market];
+                const selected = row === selectedRow;
+                return (
+                  <tr key={row.slug} className={cx("relative h-11 border-b border-divider focus-within:outline-2 focus-within:-outline-offset-2 hover:bg-surface",
+                    selected && "bg-surface")}>
+                    <th scope="row" className="py-1.5 pr-1 text-left font-semibold leading-tight [overflow-wrap:anywhere]">
+                      <Link href={href(row)} aria-current={selected ? "true" : undefined} className="after:absolute after:inset-0 after:z-10 focus-visible:outline-none">
+                        {row.name}{(row.slug === home || selected) && <small className="mt-0.5 block text-11 font-medium text-ink">{row.slug === home ? t.common.myDistrict : t.itemDistricts.viewing}</small>}
+                      </Link>
+                    </th>
+                    <td className="py-1.5">
+                      {stat.price === null ? <span className="text-13 text-ink">{t.common.noSurvey}</span> : (
+                        <div className="relative mr-(--label-space) h-6 border-l border-chart-grid">
+                          <div className="relative top-1/2 h-3 -translate-y-1/2 rounded-r-sm bg-chart-line"
+                            style={{ width: `${axis ? 100 * stat.price / axis.max : 0}%` }}>
+                            <span className="absolute top-1/2 left-full -translate-y-1/2 pl-1 text-13 font-semibold whitespace-nowrap">{formatPrice(stat.price, lang)}</span>
+                          </div>
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-1.5 text-right text-13">{stat.price === null ? <span aria-label={t.common.noCompare}>—</span> : <Change stat={stat} compact />}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            {axis && <tfoot aria-hidden="true"><tr><td /><td className="pt-1.5 pb-5">
+              <div className="relative mr-(--label-space) border-t border-chart-grid text-11 text-ink">
+                {axis.ticks.map((tick) => <span key={tick} className={cx("absolute top-0 pt-1 whitespace-nowrap before:absolute before:top-0 before:h-1 before:border-l before:border-chart-grid",
+                  tick === 0 ? "before:left-0" : tick === axis.max ? "-translate-x-full before:right-0" : "hidden -translate-x-1/2 before:left-1/2 min-[460px]:block")}
+                  style={{ left: `${100 * tick / axis.max}%` }}>{formatWon(tick, lang)}</span>)}
+              </div>
+            </td><td /></tr></tfoot>}
+          </table>
+        </div>
+      </section>
     </>
   );
 }

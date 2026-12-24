@@ -38,7 +38,7 @@ test("시장 유형 탭은 새로고침과 다른 화면에서도 유지된다",
   await expect(tabs.getByRole("tab", { name: "대형마트" })).toHaveAttribute("aria-selected", "true");
 
   await page.getByRole("link", { name: "구별 가격 보기 ›" }).first().click();
-  await expect(page).toHaveURL(/\/items\/\d+\/districts$/);
+  await expect(page).toHaveURL(/\/items\/\d+\/districts\?gu=mapo$/);
   await expect(
     page.getByRole("tablist", { name: "시장 유형" }).getByRole("tab", { name: "대형마트" }),
   ).toHaveAttribute("aria-selected", "true");
@@ -81,11 +81,13 @@ test("구별 가격은 25개 구와 서울 전체를 보여 주고 우리 동네
   await page.goto("/mapo");
   await openFirstGroup(page);
   await page.getByRole("link", { name: "구별 가격 보기 ›" }).first().click();
-  await expect(page).toHaveURL(/\/items\/\d+\/districts$/);
+  await expect(page).toHaveURL(/\/items\/\d+\/districts\?gu=mapo$/);
 
-  const rows = page.getByRole("main").getByRole("listitem");
-  await expect(rows).toHaveCount(26);
-  await expect(rows.first()).toContainText("서울 전체");
+  const comparison = page.getByRole("region", { name: "구별 가격 비교" });
+  await expect(comparison.getByRole("link", { name: /^서울 전체/ })).toBeVisible();
+  await expect(comparison.getByRole("link", { name: /^마포구/ })).toHaveCount(2); // summary and ranked row
+  await expect(comparison.getByRole("rowheader")).toHaveCount(25);
+  await expect(comparison.getByRole("columnheader", { name: /직전 4주 대비/ })).toBeVisible();
   const home = page.locator('main a[aria-current="true"]');
   await expect(home).toHaveCount(1);
   await expect(home).toContainText("마포구");
@@ -105,7 +107,7 @@ test.describe("화면 안 뒤로 버튼", () => {
     await page.goto("/mapo");
     const group = await openFirstGroup(page);
     await page.getByRole("link", { name: "구별 가격 보기 ›" }).first().click();
-    await expect(page).toHaveURL(/\/items\/\d+\/districts$/);
+    await expect(page).toHaveURL(/\/items\/\d+\/districts\?gu=mapo$/);
     await page.getByRole("button", { name: "뒤로" }).click();
     await expect(page).toHaveURL(group.href);
   });
@@ -116,7 +118,7 @@ test.describe("화면 안 뒤로 버튼", () => {
     const group = await openFirstGroup(page);
     const href = await page.getByRole("link", { name: "구별 가격 보기 ›" }).first().getAttribute("href");
 
-    const fresh = await openDirect(page, href!);
+    const fresh = await openDirect(page, href!.split("?")[0]!);
     await fresh.getByRole("button", { name: "뒤로" }).click();
     await expect(fresh).toHaveURL(`/mapo/${group.slug}`);
   });

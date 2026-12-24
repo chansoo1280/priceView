@@ -109,6 +109,11 @@ export const en: Dictionary = {
     byDistrict: "Prices by district ›",
   },
   itemDistricts: {
+    title: "District price comparison",
+    district: "District",
+    viewing: "Viewing",
+    average: "Avg. price (₩)",
+    change: "Change",
     sortNote: "Lowest price first",
   },
   settings: {
