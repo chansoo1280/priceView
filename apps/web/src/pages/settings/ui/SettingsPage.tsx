@@ -39,7 +39,7 @@ export function SettingsPage({ lang }: { lang: Lang }) {
             <CreditsItem />
             <AiAssistantItem />
             <li>
-              <Link href={localePath(lang, "/privacy")} className={s.tile}>
+              <Link href={localePath(lang, "/privacy")} className={s.tile} aria-label={t.privacy}>
                 <SettingsIcon name="privacy" /><Breakable text={t.privacy} />
               </Link>
             </li>

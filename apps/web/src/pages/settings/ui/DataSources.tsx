@@ -21,7 +21,7 @@ export function DataSources({ lang }: { lang: Lang }) {
           <tbody className="divide-y divide-line">
             {rows.map(({ label, lines, href }) => (
               <tr key={label}>
-                <th scope="row" className="w-[35%] border-r border-line bg-tile px-3 py-3 font-semibold [overflow-wrap:anywhere] [&:lang(ja)]:[word-break:auto-phrase] [&:lang(ko)]:break-keep"><Breakable text={label} /></th>
+                <th scope="row" aria-label={label} className="w-[35%] border-r border-line bg-tile px-3 py-3 font-semibold [overflow-wrap:anywhere] [&:lang(ja)]:[word-break:auto-phrase] [&:lang(ko)]:break-keep"><Breakable text={label} /></th>
                 <td className="px-3 py-3 [overflow-wrap:anywhere]">
                   {href ? (
                     <a href={href} target="_blank" rel="noreferrer" className="block rounded-sm underline decoration-line underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-active">
