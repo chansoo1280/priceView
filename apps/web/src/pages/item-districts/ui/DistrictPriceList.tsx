@@ -100,9 +100,10 @@ export function DistrictPriceList({ rows, groupSlug, basis, viewedDistrict }: Pr
                 );
               })}
             </tbody>
+            {/* The axis keeps the table's font size: --label-space is in ch/em, so a smaller font here would shift its end. */}
             {axis && <tfoot aria-hidden="true"><tr><td /><td className="pt-1.5 pb-5">
-              <div className="relative mr-(--label-space) border-t border-chart-grid text-11 text-ink">
-                {axis.ticks.map((tick) => <span key={tick} className={cx("absolute top-0 pt-1 whitespace-nowrap before:absolute before:top-0 before:h-1 before:border-l before:border-chart-grid",
+              <div className="relative mr-(--label-space) border-t border-chart-grid text-ink">
+                {axis.ticks.map((tick) => <span key={tick} className={cx("absolute top-0 pt-1 text-11 whitespace-nowrap before:absolute before:top-0 before:h-1 before:border-l before:border-chart-grid",
                   tick === 0 ? "before:left-0" : tick === axis.max ? "-translate-x-full before:right-0" : "hidden -translate-x-1/2 before:left-1/2 min-[460px]:block")}
                   style={{ left: `${100 * tick / axis.max}%` }}>{formatWon(tick, lang)}</span>)}
               </div>
