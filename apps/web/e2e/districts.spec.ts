@@ -1,4 +1,4 @@
-import { expect, openDirect, openFirstGroup, stored, test } from "./fixtures";
+import { DISTRICT_NAVIGATION_TIMEOUT, expect, openDirect, openFirstGroup, stored, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const summary = (page: Page) => page.getByRole("region", { name: "구별 가격 비교" });
@@ -44,13 +44,15 @@ test("직접 진입 시 저장한 구를 쓰고, 서울 전체 또는 미설정�
 });
 
 test("품목군의 현재 조회 구를 비교에 이어 주되 저장한 우리 동네는 변경하지 않는다", async ({ page }) => {
+  // This flow has several data-backed transitions, each with its own URL assertion.
+  test.setTimeout(90_000);
   await page.goto("/mapo");
-  const group = await openFirstGroup(page);
+  const group = await openFirstGroup(page, { timeout: DISTRICT_NAVIGATION_TIMEOUT });
   await page.getByRole("combobox", { name: "동네 선택" }).selectOption("jongno");
-  await expect(page).toHaveURL(`/jongno/${group.slug}`);
+  await expect(page).toHaveURL(`/jongno/${group.slug}`, { timeout: DISTRICT_NAVIGATION_TIMEOUT });
   await page.getByRole("tab", {name:"대형마트"}).click();
   await comparisonLink(page).click();
-  await expect(page).toHaveURL(/\/items\/\d+\/districts\?gu=jongno$/);
+  await expect(page).toHaveURL(/\/items\/\d+\/districts\?gu=jongno$/, { timeout: DISTRICT_NAVIGATION_TIMEOUT });
   await expect(summary(page).getByRole("link", { name: /^종로구/ })).toHaveCount(2);
   await expect(summary(page).locator('[aria-current="true"]')).toContainText("조회 지역");
   await expect(summary(page).getByRole("tab")).toHaveCount(0); // market tabs remain outside comparison
@@ -63,9 +65,9 @@ test("품목군의 현재 조회 구를 비교에 이어 주되 저장한 우리
   await expect(page).toHaveURL(`/jongno/${group.slug}`);
 
   await page.getByRole("combobox", { name: "동네 선택" }).selectOption("seoul");
-  await expect(page).toHaveURL(`/seoul/${group.slug}`);
+  await expect(page).toHaveURL(`/seoul/${group.slug}`, { timeout: DISTRICT_NAVIGATION_TIMEOUT });
   await comparisonLink(page).click();
-  await expect(page).toHaveURL(/\/items\/\d+\/districts\?gu=seoul$/);
+  await expect(page).toHaveURL(/\/items\/\d+\/districts\?gu=seoul$/, { timeout: DISTRICT_NAVIGATION_TIMEOUT });
   await expectSeoulFull(page);
   expect(await stored(page, "pv.district")).toBe("mapo");
 

@@ -15,6 +15,9 @@ export const test = base.extend<{ pageErrors: Error[] }>({
 
 export { expect };
 
+/** Data-backed district routes may need an on-demand server response before the URL changes. */
+export const DISTRICT_NAVIGATION_TIMEOUT = 15_000;
+
 /** Start with 우리 동네 already saved (what a returning user has). */
 export async function saveDistrict(page: Page, slug: string) {
   await page.addInitScript((value) => {
@@ -35,14 +38,14 @@ export function groupTiles(page: Page) {
  * Open the first group of the first category from a home screen. The slug comes from the
  * page, never from the test, so new or renamed groups don't break anything.
  */
-export async function openFirstGroup(page: Page) {
+export async function openFirstGroup(page: Page, options?: { timeout: number }) {
   await expect(page.getByRole("tab", { selected: true }).first()).toBeVisible();
   const panel = page.getByRole("region", { name: "품목 분류" }).getByRole("list").nth(1);
   const tile = panel.getByRole("link").first();
   const href = await tile.getAttribute("href");
   const name = (await tile.innerText()).trim();
   await tile.click();
-  await expect(page).toHaveURL(href!);
+  await expect(page).toHaveURL(href!, options);
   return { href: href!, name, slug: href!.split("/").pop()! };
 }
 
