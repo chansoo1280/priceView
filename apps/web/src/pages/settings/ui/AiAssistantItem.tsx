@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useI18n } from "@/shared/i18n";
 import { AI_ASSISTANT_PROMPT } from "../config/aiPrompt";
+import { SettingsIcon } from "./SettingsIcon";
 import { settingList as list } from "./settingList";
 
 type CopyState = "idle" | "done" | "failed";
@@ -30,8 +31,8 @@ export function AiAssistantItem() {
 
   return (
     <li>
-      <button type="button" className={`${list.item} w-full bg-transparent text-left`} onClick={open}>
-        {t.title} <span className={list.value}>›</span>
+      <button type="button" className={list.tile} onClick={open}>
+        <SettingsIcon name="ai" />{t.title}
       </button>
       <dialog
         ref={dialog}

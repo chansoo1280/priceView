@@ -116,6 +116,7 @@ export const en: Dictionary = {
     guide: "Guide",
     intro: "About the app",
     appInfo: "App info",
+    dataInfo: "Data sources and information",
     dataSource: "Data source",
     dataSourceName: ["Seoul Open Data Plaza", "Daily necessities prices"],
     cpi: "Consumer price index",
