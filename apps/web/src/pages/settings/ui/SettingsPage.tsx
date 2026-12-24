@@ -4,6 +4,7 @@ import { BackButton } from "@/shared/ui/back-button";
 import { AiAssistantItem } from "./AiAssistantItem";
 import { VersionItems } from "./VersionItems";
 import { CreditsItem } from "./CreditsItem";
+import { Breakable } from "./Breakable";
 import { DataSources } from "./DataSources";
 import { SettingsIcon } from "./SettingsIcon";
 import { Header } from "@/shared/ui/header";
@@ -39,7 +40,7 @@ export function SettingsPage({ lang }: { lang: Lang }) {
             <AiAssistantItem />
             <li>
               <Link href={localePath(lang, "/privacy")} className={s.tile}>
-                <SettingsIcon name="privacy" />{t.privacy}
+                <SettingsIcon name="privacy" /><Breakable text={t.privacy} />
               </Link>
             </li>
           </ul>
