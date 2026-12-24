@@ -88,6 +88,13 @@ test("구별 가격은 25개 구와 서울 전체를 보여 주고 우리 동네
   await expect(comparison.getByRole("link", { name: /^마포구/ })).toHaveCount(2); // summary and ranked row
   await expect(comparison.getByRole("rowheader")).toHaveCount(25);
   await expect(comparison.getByRole("columnheader", { name: /직전 4주 대비/ })).toBeVisible();
+  // The axis spans exactly the bars' track, so a bar's end reads correctly against the ticks.
+  const widths = await comparison.evaluate((el) => {
+    const track = el.querySelector("tbody td div")!.getBoundingClientRect().width;
+    const axis = el.querySelector("tfoot td:nth-child(2) > div")!.getBoundingClientRect().width;
+    return { track, axis };
+  });
+  expect(Math.abs(widths.track - widths.axis)).toBeLessThan(1);
   const home = page.locator('main a[aria-current="true"]');
   await expect(home).toHaveCount(1);
   await expect(home).toContainText("마포구");
