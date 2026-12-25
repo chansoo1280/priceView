@@ -115,6 +115,11 @@ export const ko = {
     byDistrict: "구별 가격 보기 ›",
   },
   itemDistricts: {
+    title: "구별 가격 비교",
+    district: "자치구",
+    viewing: "조회 지역",
+    average: "평균 가격 (원)",
+    change: "변동률",
     sortNote: "낮은 가격 순",
   },
   settings: {
@@ -122,6 +127,7 @@ export const ko = {
     guide: "사용자 가이드",
     intro: "앱 소개 보기",
     appInfo: "앱 정보",
+    dataInfo: "데이터 출처 및 정보",
     dataSource: "데이터 출처",
     dataSourceName: ["서울 열린데이터광장", "생필품 농수축산물 가격 정보"],
     cpi: "소비자물가지수",
@@ -140,7 +146,7 @@ export const ko = {
     contact: "문의",
     question: "문의하기",
     bug: "버그 제보",
-    contactNote: "GitHub 이슈로 받아요. 글은 누구나 볼 수 있으니 개인정보는 적지 말아 주세요.",
+    contactNote: "GitHub 이슈로 접수합니다. 글은 누구나 볼 수 있으므로 개인정보는 기재하지 마십시오.",
     currentVersion: "현재 앱 버전",
     latestVersion: "최신 앱 버전",
     unknown: "확인 불가",

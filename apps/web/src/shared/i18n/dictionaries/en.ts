@@ -109,6 +109,11 @@ export const en: Dictionary = {
     byDistrict: "Prices by district ›",
   },
   itemDistricts: {
+    title: "District price comparison",
+    district: "District",
+    viewing: "Viewing",
+    average: "Avg. price (₩)",
+    change: "Change",
     sortNote: "Lowest price first",
   },
   settings: {
@@ -116,6 +121,7 @@ export const en: Dictionary = {
     guide: "Guide",
     intro: "About the app",
     appInfo: "App info",
+    dataInfo: "Data sources and information",
     dataSource: "Data source",
     dataSourceName: ["Seoul Open Data Plaza", "Daily necessities prices"],
     cpi: "Consumer price index",

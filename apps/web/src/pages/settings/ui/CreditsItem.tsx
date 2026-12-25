@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from "react";
 import { useI18n } from "@/shared/i18n";
+import { SettingsIcon } from "./SettingsIcon";
 import { settingList as list } from "./settingList";
 
 /** Names as each person writes them (spec 007 FR-10); only the roles are translated. */
@@ -16,8 +17,8 @@ export function CreditsItem() {
   const t = dict.settings;
   return (
     <li>
-      <button type="button" className={`${list.item} w-full bg-transparent text-left`} onClick={() => dialog.current?.showModal()}>
-        {t.credits} <span className={list.value}>›</span>
+      <button type="button" className={list.tile} onClick={() => dialog.current?.showModal()}>
+        <SettingsIcon name="credits" />{t.credits}
       </button>
       <dialog
         ref={dialog}
