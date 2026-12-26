@@ -20,6 +20,15 @@ on:
       # First run by device language (docs/specs/007-english-support FR-02).
       - "apps/web/src/shared/i18n/config.ts"
       - "apps/web/src/pages/start/**"
+      # N-24 verifies Android back from settings documents; changes to their routes,
+      # layout, and Korean test labels must run the native flow as well.
+      - "apps/web/app/**/settings/**"
+      - "apps/web/app/**/privacy/**"
+      - "apps/web/src/pages/settings/**"
+      - "apps/web/src/pages/privacy/**"
+      - "apps/web/src/pages/licenses/**"
+      - "apps/web/src/shared/ui/back-button/**"
+      - "apps/web/src/shared/i18n/dictionaries/ko.ts"
       - "apps/web/next.config.ts"
       - "apps/web/public/offline.html"
       - "apps/web/src/app/native/**"

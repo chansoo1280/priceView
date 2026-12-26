@@ -7,7 +7,7 @@ name: 뒤로 버튼
 - runFlow: common/home-mapo.yaml
 - tapOn: "설정"
 - assertVisible: "설정"
-# 사용자 가이드 section (spec 006) pushed the policy row below the fold on the CI emulator.
+# Find the policy action regardless of its position in the settings layout.
 - scrollUntilVisible:
     element:
       text: "개인정보처리방침"
@@ -16,7 +16,10 @@ name: 뒤로 버튼
 - tapOn: "개인정보처리방침"
 - assertVisible: "1. 수집하는 정보"
 - back
-- assertVisible: "약관 및 정책"
+# PR #101 moved privacy into the settings tiles; the old policies heading is no longer
+# a visible marker of this screen. Confirm both its title and the settings-only section.
+- assertVisible: "설정"
+- assertVisible: "데이터 출처 및 정보"
 - back
 - assertVisible: "우리 동네 물가"
 - assertNotVisible: "한 번 더 누르면 종료됩니다"
@@ -32,4 +35,28 @@ name: 뒤로 버튼
     notVisible: "이전"
     timeout: 10000
 - assertVisible: "다음"
+- assertNotVisible: "한 번 더 누르면 종료됩니다"
+
+# N-24: the new licenses document is another settings sub-screen. Test system back,
+# not the web header button, and allow for restored scroll position in settings.
+- runFlow: common/home-mapo.yaml
+- tapOn: "설정"
+- scrollUntilVisible:
+    element:
+      text: "오픈소스 라이선스.*"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "오픈소스 라이선스.*"
+- assertVisible: "웹 라이브러리"
+- back
+- assertVisible: "설정"
+- scrollUntilVisible:
+    element:
+      text: "데이터 출처 및 정보"
+    direction: UP
+    timeout: 15000
+- assertVisible: "데이터 출처 및 정보"
+- assertNotVisible: "웹 라이브러리"
+- back
+- assertVisible: "우리 동네 물가"
 - assertNotVisible: "한 번 더 누르면 종료됩니다"
