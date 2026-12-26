@@ -1,0 +1,6 @@
+# Preserve upstream notices as supplied, with LF line endings for stable byte checks.
+/apps/web/public/licenses/*.txt text eol=lf -whitespace linguist-generated
+/apps/web/public/licenses/inventory.json text eol=lf linguist-generated
+/apps/web/public/geo/LICENSE.txt text eol=lf -whitespace linguist-generated
+/licenses/*.txt text eol=lf -whitespace
+/licenses/*-inventory.json text eol=lf linguist-generated
