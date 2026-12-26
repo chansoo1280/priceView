@@ -47,6 +47,35 @@ android {
     }
 }
 
+// A changed native runtime graph must be reviewed rather than inheriting an old notices file.
+def releaseLicenseModules = {
+    def resolution = configurations.releaseRuntimeClasspath.incoming.resolutionResult
+    def unresolved = resolution.allDependencies.findAll { it instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult }
+    if (!unresolved.isEmpty()) throw new GradleException("Unresolved Android runtime modules: " + unresolved*.attempted)
+    resolution.allComponents
+        .findAll { it.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        .collect { it.id.displayName }.unique().sort()
+}
+tasks.register("printReleaseLicenseModules") {
+    doLast {
+        releaseLicenseModules().each { println("LICENSE_MODULE " + it) }
+    }
+}
+
+def releaseLicenseArtifacts = {
+    // Component filter excludes local Capacitor projects and avoids choosing their internal AAR variants.
+    configurations.releaseRuntimeClasspath.incoming.artifactView {
+        componentFilter { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+    }.artifacts.artifacts.findAll { it.file.name.endsWith(".aar") || it.file.name.endsWith(".jar") }
+}
+tasks.register("printReleaseLicenseArtifacts") {
+    doLast {
+        releaseLicenseArtifacts().sort { it.id.componentIdentifier.displayName }.each { artifact ->
+            println("LICENSE_ARTIFACT " + artifact.id.componentIdentifier.displayName + "\t" + artifact.file.absolutePath)
+        }
+    }
+}
+
 // A release must load the deployed site, never an E2E override (docs/android-native-e2e-plan.md 2):
 // fail if the synced config's server.url is not WEB_URL from capacitor.config.ts.
 tasks.configureEach { task ->
@@ -55,6 +84,44 @@ tasks.configureEach { task ->
             def webUrl = (file("../../capacitor.config.ts").text =~ /WEB_URL = "([^"]+)"/)[0][1]
             def synced = file("src/main/assets/capacitor.config.json")
             def url = synced.exists() ? new groovy.json.JsonSlurper().parse(synced)?.server?.url : null
+            def noticeDir = file("../../../web/public/licenses")
+            ["android.txt", "android-embedded.txt", "app-assets.txt"].each { name ->
+                def sourceNotice = new File(noticeDir, name)
+                def assetNotice = file("src/main/assets/public/licenses/" + name)
+                if (!sourceNotice.isFile() || !assetNotice.isFile() || !java.util.Arrays.equals(sourceNotice.bytes, assetNotice.bytes)) {
+                    throw new GradleException("Missing or outdated license asset: " + name + ". Run pnpm sync.")
+                }
+            }
+            def nativeInventory = file("../../../../licenses/native-inventory.json")
+            // The source of truth is the resolved Maven runtime graph, not version strings guessed from package.json.
+            def reviewed = new groovy.json.JsonSlurper().parse(nativeInventory).collect { it.id }.sort()
+            def resolved = releaseLicenseModules()
+            if (resolved != reviewed) {
+                throw new GradleException("Android runtime licenses changed. Review printReleaseLicenseModules and update licenses/native-inventory.json first.")
+            }
+            // Check the exact redistributed AAR/JAR bytes, not just Maven coordinates.
+            // New manually added JARs are not covered by a Maven graph; reject until reviewed.
+            if (!fileTree(dir: "libs", include: ["*.jar"]).files.isEmpty()) {
+                throw new GradleException("Local Android JAR needs license review before release.")
+            }
+            def archiveInventory = new groovy.json.JsonSlurper().parse(file("../../../../licenses/native-artifact-inventory.json")).artifacts
+            def archiveKeys = archiveInventory.collect { it.id + "|" + it.name + "|" + it.sha256 }.sort()
+            def actualKeys = releaseLicenseArtifacts().collect { artifact ->
+                def digest = java.security.MessageDigest.getInstance("SHA-256")
+                artifact.file.withInputStream { input ->
+                    byte[] buffer = new byte[65536]
+                    int count
+                    while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+                }
+                artifact.id.componentIdentifier.displayName + "|" + artifact.file.name + "|" + digest.digest().encodeHex().toString()
+            }.sort()
+            if (actualKeys != archiveKeys) {
+                throw new GradleException("Android AAR/JAR content changed. Review printReleaseLicenseArtifacts and embedded license notices first.")
+            }
+            def offlineNotice = file("src/main/assets/public/offline.html")
+            if (!offlineNotice.isFile() || !offlineNotice.text.contains("data-android-notices") || !offlineNotice.text.contains("Permission is hereby granted")) {
+                throw new GradleException("Bundled offline page lacks license notices. Run pnpm sync.")
+            }
             if (url != webUrl) {
                 throw new GradleException("Release needs server.url ${webUrl}, synced config has ${url}. Run `pnpm sync` without PRICEVIEW_WEB_URL.")
             }

@@ -40,6 +40,9 @@
     max-width: calc(100% - 40px); padding: 12px 20px; border-radius: 20px; background: rgba(0, 0, 0, 0.8);
     color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.24); }
+  .licenses { margin-top: 12px; font-size: 13px; color: #4b4b4b; }
+  .licenses summary { cursor: pointer; padding: 8px 0; text-align: center; }
+  .licenses pre { font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -66,6 +69,33 @@
 </main>
 <footer>
   <button type="button" id="retry">다시 시도</button>
+  <details class="licenses" id="offlineLicenses">
+    <summary id="licensesLabel">오픈소스 라이선스</summary>
+    <pre lang="en">Group icons: Fluent Emoji (flat) by Microsoft, https://github.com/microsoft/fluentui-emoji
+
+    MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE</pre>
+    <!-- ANDROID_LICENSE_NOTICES -->
+  </details>
 </footer>
 <div class="toast" id="toast" role="status" hidden>한 번 더 누르면 종료됩니다</div>
 <script>
@@ -83,13 +113,13 @@
   var TEXT = {
     ko: { pageTitle: "연결 없음 · 알고싶은 물가", appName: "알고싶은 물가", title: "인터넷에 연결되어 있지 않아요",
       body: "와이파이나 모바일 데이터를 켠 뒤<br>다시 시도해 주세요.", retry: "다시 시도", checking: "연결 확인 중…",
-      stillOffline: "아직 연결되지 않았어요", exit: "한 번 더 누르면 종료됩니다" },
+      stillOffline: "아직 연결되지 않았어요", exit: "한 번 더 누르면 종료됩니다", licenses: "오픈소스 라이선스" },
     en: { pageTitle: "No connection · Seoul Prices", appName: "Seoul Prices", title: "You're not connected to the internet",
       body: "Turn on Wi-Fi or mobile data,<br>then try again.", retry: "Try again", checking: "Checking connection…",
-      stillOffline: "Still not connected", exit: "Press back again to exit" },
+      stillOffline: "Still not connected", exit: "Press back again to exit", licenses: "Open-source licenses" },
     ja: { pageTitle: "接続なし · ソウル物価", appName: "ソウル物価", title: "インターネットに接続されていません",
       body: "Wi-Fiかモバイルデータをオンにして<br>もう一度お試しください。", retry: "再試行", checking: "接続を確認中…",
-      stillOffline: "まだ接続されていません", exit: "もう一度押すと終了します" }
+      stillOffline: "まだ接続されていません", exit: "もう一度押すと終了します", licenses: "オープンソースライセンス" }
   };
 
   function storage(kind) {
@@ -133,6 +163,7 @@
   document.getElementById("body").innerHTML = t.body;
   btn.textContent = t.retry;
   toast.textContent = t.exit;
+  document.getElementById("licensesLabel").textContent = t.licenses;
 
   function showNote(text) { note.textContent = text; }
 
