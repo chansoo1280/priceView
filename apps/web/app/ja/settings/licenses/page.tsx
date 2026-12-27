@@ -1,0 +1,7 @@
+import { licensesMetadata, LicensesPage } from "@/pages/licenses";
+
+export const metadata = licensesMetadata("ja");
+
+export default function Page() {
+  return <LicensesPage lang="ja" />;
+}

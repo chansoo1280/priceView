@@ -48,6 +48,16 @@ export function SettingsPage({ lang }: { lang: Lang }) {
         <DataSources lang={lang} />
         <VersionItems reviewUrl={PLAY_STORE_URL} />
         <section className={s.section}>
+          <h2 className={s.heading}>{t.policies}</h2>
+          <ul className={s.list}>
+            <li>
+              <Link href={localePath(lang, "/settings/licenses")} className={s.item}>
+                {t.licenses}<span className={s.value} aria-hidden="true">›</span>
+              </Link>
+            </li>
+          </ul>
+        </section>
+        <section className={s.section}>
           <h2 className={s.heading}>{t.contact}</h2>
           <ul className={s.list}>
             {feedbackLinks.map(({ key, href }) => (

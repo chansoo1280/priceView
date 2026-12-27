@@ -7,10 +7,12 @@
   },
   "scripts": {
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "node --test scripts/license-notices.test.mjs && pnpm -r test",
     "db:generate": "pnpm --filter @priceview/db generate",
     "db:migrate": "pnpm --filter @priceview/db migrate",
     "db:seed": "pnpm --filter @priceview/db seed",
-    "collect": "pnpm --filter @priceview/collector start"
+    "collect": "pnpm --filter @priceview/collector start",
+    "licenses:generate": "node scripts/generate-license-notices.mjs",
+    "licenses:check": "node scripts/check-license-notices.mjs"
   }
 }

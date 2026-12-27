@@ -183,4 +183,4 @@ GitHub Actions가 매주 수요일 오전 4시(KST)에 최근 가격 데이터�
 
 ## 라이선스
 
-이 프로젝트는 [MIT License](LICENSE)로 배포됩니다.
+이 프로젝트 자체는 [MIT License](LICENSE)로 배포됩니다. 외부 라이브러리와 자료는 각자의 라이선스를 따릅니다. 설정 > 오픈소스 라이선스와 [고지 유지 관리 안내](docs/open-source-licenses.md)에서 전문과 출처를 확인할 수 있습니다.

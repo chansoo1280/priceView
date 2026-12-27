@@ -1,22 +1,36 @@
-// Bundles the web app's offline page (apps/web/public/offline.html) into the app as its
-// error page. Inside the app that page is served locally, so its retry goes to the
-// deployed site: the bundled copy gets HOME set to WEB_URL.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+// Bundles the self-contained offline page and the corresponding notice files.
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const config = readFileSync(join(root, "capacitor.config.ts"), "utf8");
-const webUrl = config.match(/WEB_URL = "([^"]+)"/)?.[1];
-if (!webUrl) throw new Error("WEB_URL not found in capacitor.config.ts");
-// E2E builds may point at a local web build (capacitor.config.ts serverUrl, android-native-e2e-plan 2).
-const url = process.env.PRICEVIEW_WEB_URL?.replace(/\/+$/, "") || webUrl;
+const escapeHtml = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-const src = readFileSync(join(root, "../web/public/offline.html"), "utf8");
-const page = src.replace('var HOME = "";', `var HOME = ${JSON.stringify(url)};`);
-if (page === src) throw new Error('offline.html: `var HOME = "";` not found');
+export function prepareWebAssets(output = join(root, "www")) {
+  const config = readFileSync(join(root, "capacitor.config.ts"), "utf8");
+  const webUrl = config.match(/WEB_URL = "([^"]+)"/)?.[1];
+  if (!webUrl) throw new Error("WEB_URL not found in capacitor.config.ts");
+  // E2E builds may point at a local web build.
+  const url = process.env.PRICEVIEW_WEB_URL?.replace(/\/+$/, "") || webUrl;
+  const webPublic = join(root, "../web/public");
+  const src = readFileSync(join(webPublic, "offline.html"), "utf8");
+  const androidNotices = ["android.txt", "android-embedded.txt"].map(file => readFileSync(join(webPublic, "licenses", file), "utf8")).join("\n\n");
+  if (!src.includes('var HOME = "";') || !src.includes("<!-- ANDROID_LICENSE_NOTICES -->")) {
+    throw new Error("Offline page is missing its HOME or license notice marker");
+  }
+  const page = src.replace('var HOME = "";', `var HOME = ${JSON.stringify(url)};`)
+    .replace("<!-- ANDROID_LICENSE_NOTICES -->", '<pre lang="en" data-android-notices>' + escapeHtml(androidNotices) + '</pre>');
 
-mkdirSync(join(root, "www"), { recursive: true });
-writeFileSync(join(root, "www/offline.html"), page);
-writeFileSync(join(root, "www/index.html"), page);
-console.log(`www/ ready (offline page -> ${url})`);
+  mkdirSync(join(output, "licenses"), { recursive: true });
+  writeFileSync(join(output, "offline.html"), page);
+  writeFileSync(join(output, "index.html"), page);
+  // These remain available to recipients inspecting the APK without internet access.
+  for (const file of ["android.txt", "android-embedded.txt", "app-assets.txt"]) {
+    copyFileSync(join(webPublic, "licenses", file), join(output, "licenses", file));
+  }
+  console.log(`www/ ready (offline page + licenses -> ${url})`);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  prepareWebAssets();
+}

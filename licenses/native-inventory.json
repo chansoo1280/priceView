@@ -1,0 +1,891 @@
+[
+  {
+    "id": "androidx.activity:activity-compose:1.13.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.activity:activity-ktx:1.13.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.13.0/activity-ktx-1.13.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.13.0/activity-ktx-1.13.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.activity:activity:1.13.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.13.0/activity-1.13.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.13.0/activity-1.13.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.annotation:annotation-experimental:1.4.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.4.1/annotation-experimental-1.4.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.4.1/annotation-experimental-1.4.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.annotation:annotation-jvm:1.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.10.0/annotation-jvm-1.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.10.0/annotation-jvm-1.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.annotation:annotation:1.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.10.0/annotation-1.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.10.0/annotation-1.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.appcompat:appcompat-resources:1.8.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat-resources/1.8.0/appcompat-resources-1.8.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat-resources/1.8.0/appcompat-resources-1.8.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.appcompat:appcompat:1.8.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat/1.8.0/appcompat-1.8.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat/1.8.0/appcompat-1.8.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.arch.core:core-common:2.2.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.arch.core:core-runtime:2.2.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-runtime/2.2.0/core-runtime-2.2.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-runtime/2.2.0/core-runtime-2.2.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.autofill:autofill:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/autofill/autofill/1.0.0/autofill-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/autofill/autofill/1.0.0/autofill-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.collection:collection-jvm:1.6.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.6.0/collection-jvm-1.6.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.6.0/collection-jvm-1.6.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.collection:collection-ktx:1.6.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.6.0/collection-ktx-1.6.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.6.0/collection-ktx-1.6.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.collection:collection:1.6.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.6.0/collection-1.6.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.6.0/collection-1.6.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.animation:animation-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-android/1.12.1/animation-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-android/1.12.1/animation-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.animation:animation-core-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core-android/1.12.1/animation-core-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core-android/1.12.1/animation-core-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.animation:animation-core:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core/1.12.1/animation-core-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core/1.12.1/animation-core-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.animation:animation:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation/1.12.1/animation-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation/1.12.1/animation-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.foundation:foundation-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.12.1/foundation-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.12.1/foundation-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.foundation:foundation-layout-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout-android/1.12.1/foundation-layout-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout-android/1.12.1/foundation-layout-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.foundation:foundation-layout:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout/1.12.1/foundation-layout-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout/1.12.1/foundation-layout-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.foundation:foundation:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation/1.12.1/foundation-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation/1.12.1/foundation-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.material3:material3-android:1.5.0-alpha21",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/1.5.0-alpha21/material3-android-1.5.0-alpha21.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/1.5.0-alpha21/material3-android-1.5.0-alpha21.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.material3:material3:1.5.0-alpha21",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3/1.5.0-alpha21/material3-1.5.0-alpha21.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3/1.5.0-alpha21/material3-1.5.0-alpha21.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.material:material-ripple-android:1.12.0-alpha03",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple-android/1.12.0-alpha03/material-ripple-android-1.12.0-alpha03.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple-android/1.12.0-alpha03/material-ripple-android-1.12.0-alpha03.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.material:material-ripple:1.12.0-alpha03",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple/1.12.0-alpha03/material-ripple-1.12.0-alpha03.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple/1.12.0-alpha03/material-ripple-1.12.0-alpha03.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.12.1/runtime-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.12.1/runtime-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime-annotation-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation-android/1.12.1/runtime-annotation-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation-android/1.12.1/runtime-annotation-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime-annotation:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation/1.12.1/runtime-annotation-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation/1.12.1/runtime-annotation-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime-retain-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain-android/1.12.1/runtime-retain-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain-android/1.12.1/runtime-retain-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime-retain:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain/1.12.1/runtime-retain-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-retain/1.12.1/runtime-retain-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime-saveable-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.12.1/runtime-saveable-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.12.1/runtime-saveable-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime-saveable:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable/1.12.1/runtime-saveable-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable/1.12.1/runtime-saveable-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.runtime:runtime:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.12.1/runtime-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.12.1/runtime-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.12.1/ui-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.12.1/ui-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-geometry-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry-android/1.12.1/ui-geometry-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry-android/1.12.1/ui-geometry-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-geometry:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry/1.12.1/ui-geometry-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry/1.12.1/ui-geometry-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-graphics-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics-android/1.12.1/ui-graphics-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics-android/1.12.1/ui-graphics-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-graphics:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics/1.12.1/ui-graphics-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics/1.12.1/ui-graphics-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-text-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text-android/1.12.1/ui-text-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text-android/1.12.1/ui-text-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-text:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text/1.12.1/ui-text-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text/1.12.1/ui-text-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-unit-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit-android/1.12.1/ui-unit-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit-android/1.12.1/ui-unit-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-unit:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit/1.12.1/ui-unit-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit/1.12.1/ui-unit-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-util-android:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util-android/1.12.1/ui-util-android-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util-android/1.12.1/ui-util-android-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui-util:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util/1.12.1/ui-util-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util/1.12.1/ui-util-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.compose.ui:ui:1.12.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui/1.12.1/ui-1.12.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui/1.12.1/ui-1.12.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.concurrent:concurrent-futures:1.1.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.coordinatorlayout:coordinatorlayout:1.3.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/coordinatorlayout/coordinatorlayout/1.3.0/coordinatorlayout-1.3.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/coordinatorlayout/coordinatorlayout/1.3.0/coordinatorlayout-1.3.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.core.locationbutton:locationbutton-compose:1.0.0-alpha01",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/core/locationbutton/locationbutton-compose/1.0.0-alpha01/locationbutton-compose-1.0.0-alpha01.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/core/locationbutton/locationbutton-compose/1.0.0-alpha01/locationbutton-compose-1.0.0-alpha01.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.core.locationbutton:locationbutton:1.0.0-alpha01",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/core/locationbutton/locationbutton/1.0.0-alpha01/locationbutton-1.0.0-alpha01.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/core/locationbutton/locationbutton/1.0.0-alpha01/locationbutton-1.0.0-alpha01.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.core:core-ktx:1.19.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.19.1/core-ktx-1.19.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.19.1/core-ktx-1.19.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.core:core-splashscreen:1.2.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/core/core-splashscreen/1.2.0/core-splashscreen-1.2.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/core/core-splashscreen/1.2.0/core-splashscreen-1.2.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.core:core-viewtree:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.core:core:1.19.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.19.1/core-1.19.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.19.1/core-1.19.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.cursoradapter:cursoradapter:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/cursoradapter/cursoradapter/1.0.0/cursoradapter-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/cursoradapter/cursoradapter/1.0.0/cursoradapter-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.customview:customview-poolingcontainer:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/customview/customview-poolingcontainer/1.0.0/customview-poolingcontainer-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/customview/customview-poolingcontainer/1.0.0/customview-poolingcontainer-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.customview:customview:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.0.0/customview-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.0.0/customview-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.drawerlayout:drawerlayout:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/drawerlayout/drawerlayout/1.0.0/drawerlayout-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/drawerlayout/drawerlayout/1.0.0/drawerlayout-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.emoji2:emoji2-views-helper:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/1.4.0/emoji2-views-helper-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/1.4.0/emoji2-views-helper-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.emoji2:emoji2:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.4.0/emoji2-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.4.0/emoji2-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.fragment:fragment:1.9.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.9.1/fragment-1.9.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.9.1/fragment-1.9.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.graphics:graphics-path:1.0.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-path/1.0.1/graphics-path-1.0.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-path/1.0.1/graphics-path-1.0.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.graphics:graphics-shapes-android:1.0.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-shapes-android/1.0.1/graphics-shapes-android-1.0.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-shapes-android/1.0.1/graphics-shapes-android-1.0.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.graphics:graphics-shapes:1.0.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-shapes/1.0.1/graphics-shapes-1.0.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/graphics/graphics-shapes/1.0.1/graphics-shapes-1.0.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.interpolator:interpolator:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/interpolator/interpolator/1.0.0/interpolator-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/interpolator/interpolator/1.0.0/interpolator-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-common-java8:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.10.0/lifecycle-common-java8-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.10.0/lifecycle-common-java8-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-common-jvm:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.10.0/lifecycle-common-jvm-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.10.0/lifecycle-common-jvm-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-common:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.10.0/lifecycle-common-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.10.0/lifecycle-common-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-livedata-core-ktx:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.10.0/lifecycle-livedata-core-ktx-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.10.0/lifecycle-livedata-core-ktx-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-livedata-core:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.10.0/lifecycle-livedata-core-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.10.0/lifecycle-livedata-core-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-livedata:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.10.0/lifecycle-livedata-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.10.0/lifecycle-livedata-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-process:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.10.0/lifecycle-process-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.10.0/lifecycle-process-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-runtime-android:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.10.0/lifecycle-runtime-android-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.10.0/lifecycle-runtime-android-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-runtime-compose-android:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.10.0/lifecycle-runtime-compose-android-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.10.0/lifecycle-runtime-compose-android-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-runtime-compose:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose/2.10.0/lifecycle-runtime-compose-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose/2.10.0/lifecycle-runtime-compose-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-runtime-ktx-android:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx-android/2.10.0/lifecycle-runtime-ktx-android-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx-android/2.10.0/lifecycle-runtime-ktx-android-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-runtime-ktx:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.10.0/lifecycle-runtime-ktx-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.10.0/lifecycle-runtime-ktx-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-runtime:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.10.0/lifecycle-runtime-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.10.0/lifecycle-runtime-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-viewmodel-android:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.10.0/lifecycle-viewmodel-android-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.10.0/lifecycle-viewmodel-android-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.10.0/lifecycle-viewmodel-ktx-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.10.0/lifecycle-viewmodel-ktx-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate-android/2.10.0/lifecycle-viewmodel-savedstate-android-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate-android/2.10.0/lifecycle-viewmodel-savedstate-android-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.10.0/lifecycle-viewmodel-savedstate-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.10.0/lifecycle-viewmodel-savedstate-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-viewmodel:2.10.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.10.0/lifecycle-viewmodel-2.10.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.10.0/lifecycle-viewmodel-2.10.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.loader:loader:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/loader/loader/1.0.0/loader-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/loader/loader/1.0.0/loader-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.navigationevent:navigationevent-android:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-android/1.0.0/navigationevent-android-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-android/1.0.0/navigationevent-android-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.navigationevent:navigationevent-compose-android:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose-android/1.0.0/navigationevent-compose-android-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose-android/1.0.0/navigationevent-compose-android-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.navigationevent:navigationevent-compose:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose/1.0.0/navigationevent-compose-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose/1.0.0/navigationevent-compose-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.navigationevent:navigationevent:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent/1.0.0/navigationevent-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent/1.0.0/navigationevent-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.profileinstaller:profileinstaller:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.resourceinspection:resourceinspection-annotation:1.0.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/resourceinspection/resourceinspection-annotation/1.0.1/resourceinspection-annotation-1.0.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/resourceinspection/resourceinspection-annotation/1.0.1/resourceinspection-annotation-1.0.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.savedstate:savedstate-android:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-android/1.4.0/savedstate-android-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-android/1.4.0/savedstate-android-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.savedstate:savedstate-compose-android:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose-android/1.4.0/savedstate-compose-android-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose-android/1.4.0/savedstate-compose-android-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.savedstate:savedstate-compose:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose/1.4.0/savedstate-compose-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose/1.4.0/savedstate-compose-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.savedstate:savedstate-ktx:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.4.0/savedstate-ktx-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.4.0/savedstate-ktx-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.savedstate:savedstate:1.4.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.4.0/savedstate-1.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.4.0/savedstate-1.4.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.startup:startup-runtime:1.1.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.1.1/startup-runtime-1.1.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.1.1/startup-runtime-1.1.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.tracing:tracing-android:2.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing-android/2.0.0/tracing-android-2.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing-android/2.0.0/tracing-android-2.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.tracing:tracing:2.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/2.0.0/tracing-2.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/2.0.0/tracing-2.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.vectordrawable:vectordrawable-animated:1.1.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable-animated/1.1.0/vectordrawable-animated-1.1.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable-animated/1.1.0/vectordrawable-animated-1.1.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.vectordrawable:vectordrawable:1.1.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable/1.1.0/vectordrawable-1.1.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/vectordrawable/vectordrawable/1.1.0/vectordrawable-1.1.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/versionedparcelable/versionedparcelable/1.1.1/versionedparcelable-1.1.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/versionedparcelable/versionedparcelable/1.1.1/versionedparcelable-1.1.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.viewpager:viewpager:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/1.0.0/viewpager-1.0.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/viewpager/viewpager/1.0.0/viewpager-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.webkit:webkit:1.17.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.17.1/webkit-1.17.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.17.1/webkit-1.17.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.window:window-core-android:1.5.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/window/window-core-android/1.5.1/window-core-android-1.5.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/window/window-core-android/1.5.1/window-core-android-1.5.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.window:window-core:1.5.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/window/window-core/1.5.1/window-core-1.5.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/window/window-core/1.5.1/window-core-1.5.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.window:window-java:1.5.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/window/window-java/1.5.1/window-java-1.5.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/window/window-java/1.5.1/window-java-1.5.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "androidx.window:window:1.5.1",
+    "license": "Apache-2.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/window/window/1.5.1/window-1.5.1.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/androidx/window/window/1.5.1/window-1.5.1.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "com.google.android.gms:play-services-base:18.9.0",
+    "license": "Android SDK License",
+    "source": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-base/18.9.0/play-services-base-18.9.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-base/18.9.0/play-services-base-18.9.0.pom",
+    "official": "https://developer.android.com/studio/terms.html"
+  },
+  {
+    "id": "com.google.android.gms:play-services-basement:18.9.0",
+    "license": "Android SDK License",
+    "source": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-basement/18.9.0/play-services-basement-18.9.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-basement/18.9.0/play-services-basement-18.9.0.pom",
+    "official": "https://developer.android.com/studio/terms.html"
+  },
+  {
+    "id": "com.google.android.gms:play-services-location:21.4.0",
+    "license": "Android SDK License",
+    "source": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-location/21.4.0/play-services-location-21.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-location/21.4.0/play-services-location-21.4.0.pom",
+    "official": "https://developer.android.com/studio/terms.html"
+  },
+  {
+    "id": "com.google.android.gms:play-services-tasks:18.4.0",
+    "license": "Android SDK License",
+    "source": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-tasks/18.4.0/play-services-tasks-18.4.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-tasks/18.4.0/play-services-tasks-18.4.0.pom",
+    "official": "https://developer.android.com/studio/terms.html"
+  },
+  {
+    "id": "com.google.android.play:app-update:2.1.0",
+    "license": "Google Play Core SDK Terms of Service",
+    "source": "https://dl.google.com/dl/android/maven2/com/google/android/play/app-update/2.1.0/app-update-2.1.0.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/com/google/android/play/app-update/2.1.0/app-update-2.1.0.pom",
+    "official": "https://developer.android.com/guide/playcore/license"
+  },
+  {
+    "id": "com.google.android.play:core-common:2.0.3",
+    "license": "Google Play Core SDK Terms of Service",
+    "source": "https://dl.google.com/dl/android/maven2/com/google/android/play/core-common/2.0.3/core-common-2.0.3.pom",
+    "licenseSource": "https://dl.google.com/dl/android/maven2/com/google/android/play/core-common/2.0.3/core-common-2.0.3.pom",
+    "official": "https://developer.android.com/guide/playcore/license"
+  },
+  {
+    "id": "com.google.guava:listenablefuture:1.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/26.0-android/guava-parent-26.0-android.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "io.ionic.libs:iongeolocation-android:4.1.2",
+    "license": "MIT",
+    "source": "https://repo.maven.apache.org/maven2/io/ionic/libs/iongeolocation-android/4.1.2/iongeolocation-android-4.1.2.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/io/ionic/libs/iongeolocation-android/4.1.2/iongeolocation-android-4.1.2.pom",
+    "official": "https://github.com/ionic-team/IONGeolocationLib-Android/blob/main/LICENSE"
+  },
+  {
+    "id": "io.ionic.libs:ionnativeislands-android:1.2.1",
+    "license": "MIT",
+    "source": "https://repo.maven.apache.org/maven2/io/ionic/libs/ionnativeislands-android/1.2.1/ionnativeislands-android-1.2.1.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/io/ionic/libs/ionnativeislands-android/1.2.1/ionnativeislands-android-1.2.1.pom",
+    "official": "https://github.com/ionic-team/ion-android-native-islands/blob/main/LICENSE"
+  },
+  {
+    "id": "org.jetbrains.kotlin:kotlin-stdlib:2.2.20",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.20/kotlin-stdlib-2.2.20.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.20/kotlin-stdlib-2.2.20.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.11.0/kotlinx-coroutines-bom-1.11.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.11.0/kotlinx-coroutines-bom-1.11.0.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-play-services/1.11.0/kotlinx-coroutines-play-services-1.11.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-play-services/1.11.0/kotlinx-coroutines-play-services-1.11.0.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-serialization-bom:1.7.3",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.7.3/kotlinx-serialization-bom-1.7.3.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-bom/1.7.3/kotlinx-serialization-bom-1.7.3.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.7.3/kotlinx-serialization-core-jvm-1.7.3.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.7.3/kotlinx-serialization-core-jvm-1.7.3.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core/1.7.3/kotlinx-serialization-core-1.7.3.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core/1.7.3/kotlinx-serialization-core-1.7.3.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jetbrains:annotations:23.0.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom",
+    "official": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+    "id": "org.jspecify:jspecify:1.0.0",
+    "license": "Apache-2.0",
+    "source": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom",
+    "licenseSource": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom",
+    "official": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  }
+]

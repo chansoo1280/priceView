@@ -35,6 +35,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Verify runtime license inventory
+        run: pnpm licenses:check
+
       - name: Unit tests
         run: pnpm test
 
