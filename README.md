@@ -129,6 +129,10 @@ pnpm --filter @priceview/android sync
 
 이후 디버그 APK 생성, 릴리스 번들 서명 등은 [Android 안내](apps/android/README.md)를 참고하세요.
 
+### iOS 개발용 앱
+
+App Store 출시 전 개발 전용 iOS 프로젝트는 [iOS 실행 안내](apps/ios/README.md)를 참고하세요. Android와 웹은 유지하며 Mac/Xcode Simulator 또는 본인 기기에서 Debug로 실행합니다.
+
 ## 검사 명령
 
 ```sh

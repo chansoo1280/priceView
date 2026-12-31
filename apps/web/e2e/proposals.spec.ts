@@ -1,7 +1,7 @@
 import { expect, groupTiles, openFirstGroup, saveDistrict, test } from "./fixtures";
 
 // docs/feature-proposals.md 3-1 ~ 3-5: item search, vs-usual / vs-last-year lines,
-// 12-month chart with tap-to-read and the Seoul line, 지금 싼/비싼 품목 on home.
+// 12-month chart with tap-to-read and the Seoul line, 지금 싼/비싼 품목 in home trends dialog.
 // As elsewhere, no price numbers are asserted: only wording, structure and navigation.
 
 const USUAL = /평소보다 \d+% (저렴|비쌈)|평소와 비슷/;
@@ -29,13 +29,16 @@ test("검색 결과가 없으면 안내 문구가 보인다", async ({ page }) =
   await expect(page.getByText("찾는 품목이 없어요")).toBeVisible();
 });
 
-test("홈에 평소 대비 지금 싼/비싼 품목이 나오고, 누르면 그 품목군에 평소 대비 문구가 있다", async ({ page }) => {
+test("가격 동향을 열면 지금 싼/비싼 품목이 나오고, 누르면 품목군으로 이동한다", async ({ page }) => {
   await page.goto("/mapo");
   await expect(page.getByText("많이 내린 품목")).toHaveCount(0);
-  const lists = page.getByRole("heading", { name: /지금 (싼|비싼) 품목 · 평소 대비/ });
+  await expect(page.getByRole("heading", { name: /지금 (싼|비싼) 품목/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "가격 동향" }).click();
+  const modal = page.getByRole("dialog", { name: "가격 동향" });
+  const lists = modal.getByRole("heading", { name: /지금 (싼|비싼) 품목 · 평소 대비/ });
   expect(await lists.count()).toBeGreaterThan(0);
 
-  const row = page.locator("section", { has: lists.first() }).getByRole("link").first();
+  const row = modal.getByRole("link").first();
   await expect(row).toContainText(/\d+% (저렴|비쌈)/);
   await row.click();
   await expect(page).toHaveURL(/\/mapo\/[^/]+$/);
@@ -45,9 +48,9 @@ test("홈에 평소 대비 지금 싼/비싼 품목이 나오고, 누르면 그 
 
 test("구 화면 그래프는 12개월이고, 누르면 그 달 값과 서울 전체 값이 보인다", async ({ page }) => {
   await page.goto("/mapo");
-  const row = page.locator("section", { has: page.getByRole("heading", { name: /지금 (싼|비싼) 품목/ }) })
-    .getByRole("link")
-    .first();
+  await page.getByRole("button", { name: "가격 동향" }).click();
+  const modal = page.getByRole("dialog", { name: "가격 동향" });
+  const row = modal.getByRole("link").first();
   await row.click();
 
   const toggle = page.locator("article button[aria-expanded]").first();

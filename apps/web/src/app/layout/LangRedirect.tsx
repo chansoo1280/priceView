@@ -2,7 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { isLang, localePath, splitLangPath, useLang } from "@/shared/i18n";
-import { KEYS, readStored } from "@/shared/lib/storage";
+import { KEYS, readStored, restoreNativeStorage } from "@/shared/lib/storage";
 
 /**
  * A saved language wins over the address (docs/specs/007-english-support FR-02-4): someone who
@@ -14,10 +14,15 @@ export function LangRedirect() {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
   useEffect(() => {
+    let cancelled = false;
+    void restoreNativeStorage().then(() => {
+    if (cancelled) return;
     const saved = readStored(KEYS.lang);
     if (!isLang(saved) || saved === lang) return;
     const { path } = splitLangPath(pathname);
     router.replace(localePath(saved, path) + window.location.search);
+    });
+    return () => { cancelled = true; };
   }, [lang, pathname, router]);
   return null;
 }

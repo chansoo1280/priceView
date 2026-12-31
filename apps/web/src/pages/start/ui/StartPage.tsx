@@ -6,7 +6,7 @@ import { IntroCards, introPrimaryButton } from "@/features/app-intro";
 import { DistrictChooser } from "@/features/district-select";
 import { LanguageSelect } from "@/features/language-select";
 import { isLang, langForDevice, localePath, useI18n } from "@/shared/i18n";
-import { KEYS, readStored, writeStored } from "@/shared/lib/storage";
+import { KEYS, readStored, writeStored, restoreNativeStorage } from "@/shared/lib/storage";
 
 /** Where 건너뛰기 lands and what the 동네 select starts at (spec 006 FR-03). */
 const DEFAULT_DISTRICT = "seoul";
@@ -27,6 +27,9 @@ export function StartPage() {
   const [picked, setPicked] = useState(DEFAULT_DISTRICT);
 
   useEffect(() => {
+    let cancelled = false;
+    void restoreNativeStorage().then(() => {
+    if (cancelled) return;
     const savedLang = readStored(KEYS.lang);
     const show = isLang(savedLang) ? savedLang : lang;
     const saved = readStored(KEYS.district);
@@ -43,6 +46,8 @@ export function StartPage() {
     }
     // A different saved language is handled by LangRedirect.
     if (show === lang) setReady(true);
+    });
+    return () => { cancelled = true; };
   }, [router, lang]);
 
   const choose = (slug: string) => {

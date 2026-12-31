@@ -1,9 +1,8 @@
-// 검색 입력 컴포넌트
-
+// 홈 품목의 검색창과 결과 링크 목록.
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useI18n } from "@/shared/i18n";
 import { searchItems, type SearchItem } from "../model/priceSearch";
 
@@ -16,56 +15,75 @@ interface PriceSearchInputProps {
   isSearching: boolean;
 }
 
-/** 품목 검색 입력창 + 드롭다운 결과 */
-export function PriceSearchInput({
-  gu,
-  items,
-  query,
-  onQueryChange,
-  filteredItems,
-  isSearching,
-}: PriceSearchInputProps) {
+/** 결과는 선택값을 입력하는 listbox가 아니라 상세 화면으로 이동하는 링크다. */
+export function PriceSearchInput({ gu, items, query, onQueryChange, isSearching }: PriceSearchInputProps) {
   const { t, path } = useI18n();
   const hits = useMemo(() => searchItems(items, query), [query, items]);
+  const [dismissed, setDismissed] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const showResults = query.trim() !== "" && !dismissed;
 
-  const showResults = query.trim() !== "";
+  const navigateResults = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing || !showResults) return;
+    const links = Array.from(list.current?.querySelectorAll("a") ?? []);
+    const focused = document.activeElement;
+    const index = links.indexOf(focused as HTMLAnchorElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      input.current?.focus();
+      setDismissed(true);
+    } else if (event.key === "ArrowDown" && links.length) {
+      event.preventDefault();
+      links[Math.min(index + 1, links.length - 1)]?.focus();
+    } else if (event.key === "ArrowUp" && index >= 0) {
+      event.preventDefault();
+      (links[index - 1] ?? input.current)?.focus();
+    } else if (event.key === "Enter" && focused === input.current && links.length) {
+      event.preventDefault();
+      links[0]?.click();
+    }
+  };
 
   return (
-    <div className="relative" role="search">
+    <div className="relative" role="search" onKeyDown={navigateResults}>
       <input
+        ref={input}
         type="search"
         className="h-11 w-full rounded-pill bg-page px-4 text-16 text-ink-strong inset-shadow-field placeholder:text-muted"
         placeholder={t.home.searchPlaceholder}
         aria-label={t.home.searchLabel}
         value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
+        onChange={(e) => { setDismissed(false); onQueryChange(e.target.value); }}
+        onFocus={() => setDismissed(false)}
         aria-busy={isSearching}
-        aria-expanded={showResults}
-        aria-controls="search-results"
+        aria-controls={showResults && hits.length ? "search-results" : undefined}
       />
       {showResults && (
-        <ul
-          id="search-results"
-          className="absolute inset-x-0 top-12.5 z-10 rounded-popover bg-white py-1.5 shadow-popover"
-          role="listbox"
-        >
-          {hits.length === 0 && (
-            <li className="px-4 py-2.5 text-14 text-muted" role="option">
-              {t.home.searchEmpty}
-            </li>
-          )}
-          {hits.map((i) => (
-            <li key={i.id} role="option">
-              <Link
-                href={path(`/${gu}/${i.groupSlug}`)}
-                className="flex justify-between gap-3 px-4 py-2.5 text-15 text-ink"
-              >
-                <span>{i.name}</span>
-                <span className="text-13 whitespace-nowrap text-muted">{i.groupName}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        hits.length === 0 ? (
+          <p className="absolute inset-x-0 top-12.5 z-10 rounded-popover bg-white px-4 py-2.5 text-14 text-muted shadow-popover" role="status">
+            {t.home.searchEmpty}
+          </p>
+        ) : (
+          <ul
+            ref={list}
+            id="search-results"
+            className="absolute inset-x-0 top-12.5 z-10 rounded-popover bg-white py-1.5 shadow-popover"
+            aria-label={t.home.searchLabel}
+          >
+            {hits.map((i) => (
+              <li key={i.id}>
+                <Link
+                  href={path(`/${gu}/${i.groupSlug}`)}
+                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-15 text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+                >
+                  <span className="min-w-0 wrap-anywhere">{i.name}</span>
+                  <span className="text-13 text-right text-muted">{i.groupName}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )
       )}
     </div>
   );

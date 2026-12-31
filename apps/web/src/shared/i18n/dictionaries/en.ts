@@ -11,6 +11,7 @@ export const en: Dictionary = {
     intro: "About the App",
   },
   common: {
+    close: "Close",
     back: "Back",
     backHome: "Home",
     settings: "Settings",
@@ -84,6 +85,8 @@ export const en: Dictionary = {
     label: "언어 / Language",
   },
   home: {
+    trends: "Price trends",
+    trendsEmpty: "No price trends available.",
     title: "Prices in My Area",
     sinceLast: (weeks) => `vs previous ${weeks} weeks`,
     upLabel: "Up",
@@ -133,7 +136,7 @@ export const en: Dictionary = {
     updateCycle: "Updates",
     everyWednesday: "Every Wednesday",
     credits: "Credits",
-    creditRoles: { dev: "Development", design: "Design" },
+    creditRoles: { dev: "Development", design: "Initial design" },
     aiSection: "AI assistant",
     policies: "Terms & policies",
     privacy: "Privacy policy",
@@ -153,6 +156,7 @@ export const en: Dictionary = {
     webRuntime: "Web libraries",
     android: "Android libraries",
     androidEmbedded: "Embedded Android SDK license texts",
+    ios: "iOS libraries",
     serverBuild: "Server and build tools",
     loading: "Loading license text.",
     failed: "Couldn't load. Try again",

@@ -3,8 +3,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DISTRICTS } from "@priceview/shared/districts";
 import { splitLangPath, useI18n } from "@/shared/i18n";
-import { isNativeApp, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/shared/lib/native";
-import { KEYS, readStored, writeStored } from "@/shared/lib/storage";
+import { isNativeApp, nativePlatform, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/shared/lib/native";
+import { KEYS, readStored, writeStored, restoreNativeStorage } from "@/shared/lib/storage";
 
 /** How long the "press again" window stays open (android-e2e-plan 1-4). */
 const EXIT_WINDOW_MS = 2000;
@@ -36,6 +36,11 @@ export function NativeBridge() {
   useEffect(() => {
     pathRef.current = pathname;
     if (isNativeApp()) writeStored(LAST_PATH_KEY, pathname);
+    if (nativePlatform() === "ios") {
+      void restoreNativeStorage();
+      // The native side derives the path from the current trusted WKWebView URL.
+      void nativePlugin<{ rememberPath(): Promise<void> }>("PriceViewState")?.rememberPath().catch(() => {});
+    }
   }, [pathname]);
 
   useEffect(() => {
@@ -48,12 +53,22 @@ export function NativeBridge() {
   }, []);
 
   useEffect(() => {
+    if (nativePlatform() !== "android") return;
     const app = nativePlugin<NativeApp>("App");
     if (!app) return;
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
     const handle = app.addListener("backButton", ({ canGoBack }) => {
       // The update dialog owns navigation until dismissed or the policy is checked again.
       if (document.querySelector("dialog[data-update-dialog][open]")) return;
+      // Price trends uses a native dialog. Hardware Back dismisses it without arming exit.
+      const trends = document.querySelector<HTMLDialogElement>("dialog[data-home-trends-dialog][open]");
+      if (trends) {
+        lastPress.current = 0;
+        clearTimeout(hideTimer);
+        setToast(false);
+        trends.close();
+        return;
+      }
       // Intro cards (spec 006): back turns to the previous card while there is one.
       const introPrev = document.querySelector<HTMLButtonElement>("button[data-intro-prev]");
       if (introPrev) {

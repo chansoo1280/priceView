@@ -21,9 +21,13 @@ export interface UsePriceSearchReturn {
 
 const squash = (text: string) => text.replace(/\s/g, "").toLowerCase();
 
-/** 공백·대소문자를 무시하고 이름, 품목군, 한글 이름에서 찾는다. 카탈로그 순서 그대로 최대 8개. */
+/** 공백·대소문자를 무시하고 이름, 품목군, 한글 이름에서 찾는다. 품목 이름 직접 일치 우선, 같은 순위는 카탈로그 순서대로 최대 8개. */
 export function searchItems(items: SearchItem[], query: string): SearchItem[] {
   const needle = squash(query);
   if (!needle) return [];
-  return items.filter((i) => squash(`${i.name}${i.groupName}${i.altName}`).includes(needle)).slice(0, 8);
+  return items
+    .map((item, index) => ({ item, index, score: squash(item.name).includes(needle) ? 0 : squash(item.altName).includes(needle) ? 1 : squash(item.groupName).includes(needle) ? 2 : 3 }))
+    .filter(({ score }) => score < 3)
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .slice(0, 8).map(({ item }) => item);
 }
