@@ -1,6 +1,6 @@
 # iOS 개발 지원 및 플랫폼별 자동 검증 Specification
 
-> 상태: **개발 구현 완료 / 시뮬레이터 CI 통과 / 배포 제외** · 2026-12-31 · develop `57ed57ec394223ba27933443e7ceb4dd80081b83`
+> 상태: **개발 구현 완료 / 확대된 일반 iPhone 시뮬레이터 CI 통과 / 배포 제외** · 2026-12-31 · develop `626f2b86912d899336ef31cdea20aed0375fbae6`
 > 관련: [원격 웹 호환성](../003-remote-web-compatibility/specification.md) · [위치 정확도](../005-precise-location/specification.md) · [온보딩](../006-intro-onboarding/specification.md) · [Android 네이티브 E2E](../../android-native-e2e-plan.md) · [iOS 실행 안내](../../../apps/ios/README.md)
 
 ## 1. 목표와 범위
@@ -18,11 +18,11 @@
 | FR-03 앱 시작/저장 | 기존 localStorage, Android 마지막 경로 | 제한된 `pv.district`, `pv.favorites`, `pv.marketType`, `pv.lang` 및 검증된 마지막 경로를 UserDefaults에 보존하고 공용 저장소와 복원한다. 처음에는 소개, 기존 사용자는 저장 동네 홈. |
 | FR-04 탐색 | Android hardware back와 2회 종료 | iOS 시스템 방식 + 웹 화면 내 뒤로/설정 버튼. Android `backButton`/`exitApp` 호출하지 않는다. |
 | FR-05 버전/업데이트 | 현재/최신 버전, Google Play 업데이트 및 리뷰 | 앱 현재 버전만 표시. Google Play 관련 확인·리뷰 비노출. iOS 업데이트/스토어 연동은 미구현·범위 밖. |
-| FR-06 오프라인 | Android error path 및 수동·자동 복구 | HTTP 실패에 로컬 번들 오프라인 안내, 검증된 마지막 경로로 재시도. 실제 네트워크 단절에서의 자동복구는 별도 미검증이다. |
+| FR-06 오프라인 | Android error path 및 수동·자동 복구 | HTTP 실패에 로컬 번들 오프라인 안내, 검증된 마지막 경로로 재시도. 실제 로컬 TCP 연결의 단절·복구는 자동재시도 검증 완료. Wi-Fi/셀룰러 물리 단절은 아직 미검증이다. |
 | FR-07 경계 | 공식 웹, 네이티브 외부 동작 제한 | WKWebView에서 정확한 HTTPS 공식 origin 또는 개발 loopback HTTP만 신뢰. 외부 링크는 사용자에 의한 허용 scheme만; 신뢰되지 않는 script/iframe 이동, URL 경로·저장 키 위조 차단. |
-| FR-08 플랫폼 UI | Android 밝은 상태바/safe area/세로 방향 | iOS SwiftUI 컨테이너, safe area 및 밝은 스타일, 아이콘/스플래시와 한국어·영어·일본어 권한 설명. 실제 iOS 픽셀·회전·접근성 검증은 별도. |
+| FR-08 플랫폼 UI | Android 밝은 상태바/safe area/세로 방향 | iOS SwiftUI 컨테이너, safe area 및 밝은 스타일, 아이콘/스플래시와 한국어·영어·일본어 권한 설명. 일반 iPhone 실제 상태바 픽셀/안전 영역/다크 모드/landscape 검증 완료. 특수 Duo 기종/VoiceOver·키보드는 별도. |
 
-## 3. 플랫폼별 테스트 범위 및 현재 증거
+## 3. 최초 플랫폼별 테스트 범위 및 당시 증거 (PR #108)
 
 공용 웹 E2E는 양 플랫폼에서 재사용하는 웹 기능을 브라우저로 검증한다. 그렇다고 Android에서 검증한 기기 고유 시나리오가 iOS에서도 검증되었다는 의미는 아니다.
 
@@ -38,9 +38,31 @@
 
 Android 실제 자동화는 `apps/android/e2e/README.md` 및 `checks/native.mjs`, `flows/back.yaml`, `offline.yaml`, `location.yaml`, `location-off.yaml`을 기준으로 한다(계획서 N-13/N-15 미구현, N-35 웹 E2E만). iOS 실제 시나리오는 `apps/ios/ios/App/AppTests/PriceViewPolicyTests.swift` 3개와 `AppUITests/PriceViewUITests.swift` 2개이다. fixture와 실제 서비스 웹을 구분한다. 브라우저 mock은 네이티브 합격 증거가 아니다.
 
-## 4. CI 및 출시 판정
+## 4. 최초 CI 및 출시 판정 (PR #108)
 
 - `.github/workflows/ios-e2e.yml`: PR 및 develop 변경 경로, 공식 표준 `xcode-27` Mac runner. native-boundary(독립 fixture, XCTest + XCUITest), candidate-web(기존 E2E DB 읽기, 실제 Next 후보 XCUITest) 순차 실행. 후보 웹은 fork에서 비밀값 없이 실행하지 않는다. 시뮬레이터는 `CODE_SIGNING_ALLOWED=NO`, 개발자 유료 계정·정식 배포 없음.
 - 최종 [iOS CI 전체 PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368581): 검증 커밋 `02770c5c23d5be56a6078984219ccfbd4af98941`, native-boundary 18m24s, candidate-web 20m0s; XCTest 3/3, XCUITest 2/2. `testOnboardingHomeSettingsAndRelaunch` 120.309초, `TEST SUCCEEDED`. [Android CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368641), [Web CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368560), [Typecheck/unit CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368706). 통합 후보 로컬 실제 DB 읽기 기반 Web E2E 104/104 PASS.
 - [PR #108](https://github.com/chansoo1280/priceView/pull/108) develop 병합 커밋 `57ed57ec394223ba27933443e7ceb4dd80081b83`; 최종 CI 검증 커밋과 파일 tree 동일(`git diff --exit-code`). deploy/master 변경 없음.
 - 실제 App Store 심사, 실제 iPhone 설치·서명, OS 버전별 테스트, 3절 남은 기기 시나리오는 현재 PASS에 포함되지 않는다. 필요 시 별도 사용자의 승인으로 범위를 확장한다. iOS 앱의 현 목표는 정의된 시뮬레이터 E2E 전체 통과로 충족했다.
+
+## 5. 네이티브 E2E 확대 (추가 승인, 일반 iPhone 실제 CI 검증 완료)
+
+- iOS 실제 시스템 권한: 허용/거부, 정밀/대략 UI 선택, 기기 지원 좌표를 XCUIDevice/XCUILocation으로 제공, OS 설정의 글로벌 위치 서비스 끄기(복구 포함). 좌표는 앱 외부로 보내지 않음. 실제 권한 창과 수동 동네 선택 안내를 검사하며 JS 위치 mock을 네이티브 증거로 쓰지 않는다.
+- 실제 로컬 TCP 연결 단절: 테스트 서버가 HTTP 응답을 반환하지 않고 소켓/리스너를 닫았다가 재시작. iOS 오류 페이지는 고정된 안전 URL에 대해 읽기 전용 HEAD(리디렉션 불허, 쿠키·자격증명 없음)를 제한적으로 재확인하여 연결이 회복되면 마지막 경로로 자동 복귀한다. 이는 서버 연결 단절이며 실제 Wi-Fi/비행기 모드 전환과는 구분한다. HTTP503 수동 재시도는 별도 유지한다.
+- 사용자에 의한 외부 링크 실제 Safari 전환 및 앱 복귀; 신뢰되지 않는 경로의 자동 팝업 금지 기존 규칙 유지.
+- 실제 시뮬레이터의 화면 내 뒤로, 상태바/안전 영역 좌표와 밝은 배경·어두운 아이콘 픽셀, OS 다크 모드 전환, landscape 회전에도 사용 가능한 화면. iOS는 기존 landscape 지원을 유지하며 Android 2회 하드웨어 종료·Play 업데이트는 해당 없음.
+- 통과 여부: 2026-12-31 PR #110의 최종 CI에서 XCTest 4/4 및 XCUITest 8/8, 실패 0/건너뛰기 0으로 통과했다. 실기기, 서명, 실제 물리적 Wi-Fi/셀룰러 단절 및 App Store 출시는 계속 현재 범위 밖이다.
+
+
+### 시뮬레이터 기종 검증 경계 (2026-12-31)
+
+iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발생해도 25초 후 앱 창 466×678, WebView 382×644(세로)를 유지했다. 일반 iPhone UX 검증과 다른 특수 창/디스플레이 기종이므로 별도 회전 지원 검토 대상으로 기록한다. 일반 번호형 iPhone 시뮬레이터에서 실제 landscape viewport와 화면 안전 영역 검증을 유지하며, Duo 회전 합격으로 간주하지 않는다.
+
+### 확대 최종 CI 증거 (PR #110)
+
+- [PR #110 정상 병합](https://github.com/chansoo1280/priceView/pull/110): `626f2b86912d899336ef31cdea20aed0375fbae6` (검증된 `093baf444f489895b5c1095c778c38fad3ec7552`와 동일 파일 tree).
+- [iOS CI 최종 성공](https://github.com/chansoo1280/priceView/actions/runs/52934444336): 표준 `xcode-27` GitHub Mac, Xcode 27.1, iOS 27.2, 실제 iPhone 18 Pro Max Simulator. Native-boundary XCTest 4/4 + XCUITest 3/3, candidate-web XCUITest 5/5; **12/12 통과, 실패 0, 건너뛰기 0**. 최초 runner 미배정 취소는 실패 job만 무료 표준 runner 재실행하여 성공했다.
+- Native: 정확한 origin/path·로컬 오프라인 URL·제한된 저장 키/외부 scheme, 네트워크 전송 오류와 HTTP 정책 취소 분류, 브리지 설정 저장/금지 이동/HTTP503 수동 복구, 실제 TCP 리스너 단절 후 자동 연결/마지막 경로, 외부 링크 Safari 전환·앱 복귀.
+- Candidate: 실제 DB 읽기 기반 Next 웹에서 온보딩/홈/설정 버전/재실행, 실제 iOS 위치 권한 거부 후 허용·마포구 위치 판별, 실제 iOS Settings 정밀 위치 스위치 off 및 앱 사용자 결과, 글로벌 위치 서비스 off 및 수동 동네 선택 안내(설정 복원), 실제 시스템 화면 안전 영역/밝은·다크 appearance 상태바 픽셀과 어두운 아이콘, 개인정보처리방침 화면 내 뒤로 및 일반 iPhone landscape WebView.
+- 동일 head [Web E2E PASS](https://github.com/chansoo1280/priceView/actions/runs/52942907196), [Android E2E PASS](https://github.com/chansoo1280/priceView/actions/runs/52942910685), [Typecheck/unit PASS](https://github.com/chansoo1280/priceView/actions/runs/52934444303). 경로 필터상 Web/Android 자동 실행 대상이 아니었으므로 동일 SHA에 수동 검증했다. Vercel PR preview 및 migration notice도 합격.
+- 미검증 범위: Duo 특수 회전 실패는 위에 명시; 실제 iPhone 서명·설치, 물리 Wi-Fi/셀룰러 단절, VoiceOver/키보드 등 전체 접근성·기종별 검사, App Store 출시와 리뷰/업데이트. Android 하드웨어 두 번 종료와 Google Play 정책은 iOS에 적용하지 않는다. 가격 앱 공통 웹 흐름은 별도 Web E2E이다.

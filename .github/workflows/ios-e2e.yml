@@ -28,7 +28,7 @@ jobs:
   native-boundary:
     # Official standard ARM64 Xcode 27 runner (free on public repositories).
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -60,6 +60,8 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
             -only-testing:AppTests -only-testing:AppUITests/PriceViewUITests/testNativeBoundaryAndOfflineRetry \
+            -only-testing:AppUITests/PriceViewUITests/testNativeTransportOutageRecoversWithoutTap \
+            -only-testing:AppUITests/PriceViewUITests/testNativeUserLinkOpensSafariAndReturns \
             -resultBundlePath "$RUNNER_TEMP/ios-native.xcresult" test
       - name: Upload native result on failure
         if: failure()
@@ -75,10 +77,10 @@ jobs:
     # Standard macOS runners can be scarce: avoid competing with our first native job.
     needs: native-boundary
     # PRs from forks get no DB secret; the native-boundary job above still runs.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     environment: API_KEY
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 50
     env:
       DATABASE_URL: ${{ secrets.E2E_DATABASE_URL || secrets.DATABASE_URL }}
       NEXT_TELEMETRY_DISABLED: "1"
@@ -113,6 +115,10 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
             -only-testing:AppUITests/PriceViewUITests/testOnboardingHomeSettingsAndRelaunch \
+            -only-testing:AppUITests/PriceViewUITests/testZLocationDeniedAndAllowedOnActualCandidate \
+            -only-testing:AppUITests/PriceViewUITests/testZLocationReducedAccuracyPermission \
+            -only-testing:AppUITests/PriceViewUITests/testZLocationServicesDisabledProvidesManualChoice \
+            -only-testing:AppUITests/PriceViewUITests/testZSettingsBackAndSafeAreaInPortraitAndDarkAppearance \
             -resultBundlePath "$RUNNER_TEMP/ios-candidate.xcresult" test
       - name: Upload candidate result on failure
         if: failure()
