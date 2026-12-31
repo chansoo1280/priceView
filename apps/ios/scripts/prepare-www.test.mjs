@@ -16,6 +16,8 @@ test("iOS offline page is standalone with native path restoration and verbatim n
     const page = readFileSync(join(dir, "offline.html"), "utf8");
     assert.match(page, /var HOME = "http:\/\/127\.0\.0\.1:3200"/);
     assert.match(page, /plugin\.getOfflineState\(\)/);
+    assert.match(page, /saved\.autoReconnect/);
+    assert.match(page, /plugin\.probeConnection\(\)/);
     assert.match(page, /data-ios-notices/);
     assert.doesNotMatch(page, /<!-- ANDROID_LICENSE_NOTICES -->|<script src=/);
     assert.match(readFileSync(join(dir, "licenses/ios.txt"), "utf8"), /ion-ios-geolocation 3\.0\.0/);

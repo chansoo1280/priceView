@@ -44,3 +44,11 @@ Android 실제 자동화는 `apps/android/e2e/README.md` 및 `checks/native.mjs`
 - 최종 [iOS CI 전체 PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368581): 검증 커밋 `02770c5c23d5be56a6078984219ccfbd4af98941`, native-boundary 18m24s, candidate-web 20m0s; XCTest 3/3, XCUITest 2/2. `testOnboardingHomeSettingsAndRelaunch` 120.309초, `TEST SUCCEEDED`. [Android CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368641), [Web CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368560), [Typecheck/unit CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368706). 통합 후보 로컬 실제 DB 읽기 기반 Web E2E 104/104 PASS.
 - [PR #108](https://github.com/chansoo1280/priceView/pull/108) develop 병합 커밋 `57ed57ec394223ba27933443e7ceb4dd80081b83`; 최종 CI 검증 커밋과 파일 tree 동일(`git diff --exit-code`). deploy/master 변경 없음.
 - 실제 App Store 심사, 실제 iPhone 설치·서명, OS 버전별 테스트, 3절 남은 기기 시나리오는 현재 PASS에 포함되지 않는다. 필요 시 별도 사용자의 승인으로 범위를 확장한다. iOS 앱의 현 목표는 정의된 시뮬레이터 E2E 전체 통과로 충족했다.
+
+## 5. 네이티브 E2E 확대 (추가 승인, 실제 CI 검증 전)
+
+- iOS 실제 시스템 권한: 허용/거부, 정밀/대략 UI 선택, 기기 지원 좌표를 XCUIDevice/XCUILocation으로 제공, OS 설정의 글로벌 위치 서비스 끄기(복구 포함). 좌표는 앱 외부로 보내지 않음. 실제 권한 창과 수동 동네 선택 안내를 검사하며 JS 위치 mock을 네이티브 증거로 쓰지 않는다.
+- 실제 로컬 TCP 연결 단절: 테스트 서버가 HTTP 응답을 반환하지 않고 소켓/리스너를 닫았다가 재시작. iOS 오류 페이지는 고정된 안전 URL에 대해 읽기 전용 HEAD(리디렉션 불허, 쿠키·자격증명 없음)를 제한적으로 재확인하여 연결이 회복되면 마지막 경로로 자동 복귀한다. 이는 서버 연결 단절이며 실제 Wi-Fi/비행기 모드 전환과는 구분한다. HTTP503 수동 재시도는 별도 유지한다.
+- 사용자에 의한 외부 링크 실제 Safari 전환 및 앱 복귀; 신뢰되지 않는 경로의 자동 팝업 금지 기존 규칙 유지.
+- 실제 시뮬레이터의 화면 내 뒤로, 상태바/안전 영역 좌표와 밝은 배경·어두운 아이콘 픽셀, OS 다크 모드 전환, landscape 회전에도 사용 가능한 화면. iOS는 기존 landscape 지원을 유지하며 Android 2회 하드웨어 종료·Play 업데이트는 해당 없음.
+- 통과 여부: 새 CI 완료 후 이 항목을 갱신한다. 실기기, 서명, 실제 물리적 Wi-Fi/셀룰러 단절 및 App Store 출시는 계속 현재 범위 밖이다.

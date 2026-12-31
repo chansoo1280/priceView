@@ -99,6 +99,7 @@ final class PriceViewNavigation: NSObject, WKNavigationDelegate, WKUIDelegate {
         guard response.isForMainFrame, trusted(response.response.url) else { decisionHandler(.cancel); return }
         if let http = response.response as? HTTPURLResponse, http.statusCode >= 400,
            let offlineURL, !PriceViewPolicy.offline(response.response.url, expected: offlineURL) {
+            PriceViewState.transportFailure = false
             decisionHandler(.cancel)
             webView.load(URLRequest(url: offlineURL))
         } else {
@@ -109,17 +110,20 @@ final class PriceViewNavigation: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         originalNavigation?.webView?(webView, didFinish: navigation)
         if let path = PriceViewPolicy.pagePath(webView.url, origin: remote) {
+            PriceViewState.transportFailure = false
             UserDefaults.standard.set(path, forKey: PriceViewState.lastPathKey)
         }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         guard (error as NSError).code != NSURLErrorCancelled else { return }
+        PriceViewState.transportFailure = true
         originalNavigation?.webView?(webView, didFail: navigation, withError: error)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         guard (error as NSError).code != NSURLErrorCancelled else { return }
+        PriceViewState.transportFailure = true
         originalNavigation?.webView?(webView, didFailProvisionalNavigation: navigation, withError: error)
     }
 }

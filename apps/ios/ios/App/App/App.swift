@@ -12,7 +12,8 @@ struct CapacitorApp: App {
     var body: some Scene {
         WindowGroup {
             CapacitorView()
-                .ignoresSafeArea()
+                // Keep interactive web content inside the real UIKit safe area. The surrounding status bar uses the same light header color.
+                .background(Color(red: 236.0/255, green: 237.0/255, blue: 239.0/255).ignoresSafeArea())
                 .onOpenURL { url in
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }
