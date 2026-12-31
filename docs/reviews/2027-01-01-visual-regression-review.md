@@ -43,3 +43,12 @@
 검사가 실제로 차이를 탐지하는지 확인하기 위해 후보 모바일 390px 홈에 테스트 내에서만 header 빨간색/h1 파란색을 적용하는 negative probe를 시행했습니다. **32,768픽셀 차이(약 7%), exit 1**, expected/actual/diff 3장 생성. 테스트 임시 코드 제거, 실제 소스 및 기준 이미지 변경 없음.
 
 로컬 증적: apps/web/test-results/visual-20270101-final/manifest.json 및 base-report/head-report, expected/actual; negative probe: apps/web/test-results/visual-20270101-probe-colored/head-test-results. 이 폴더들은 Git에 커밋하지 않습니다. 원격 PR 실행 시 같은 형식으로 artifact에 보관됩니다.
+
+## PR에서 변경된 화면만 확인하는 방법
+
+PR의 자동 댓글 및 Check Job Summary는 기준/후보 SHA, 실제 비교 수, 확인된 시각 변경 수 및 비교 판정이 나지 않은 캡처 해시 차이 수를 구분합니다. 시각 회귀가 있으면 변경 화면 이름을 최대 25개까지 보이고 전체 화면 이름·전후·diff 이미지가 포함된 GitHub Actions artifact 링크를 제공합니다. 로그인 후 ZIP을 다운로드하고 압축을 풀어 index.html을 열면 변경 화면만 나란히 비교할 수 있습니다. 이미지를 클릭하면 원본 크기로 확인할 수 있습니다. GitHub PR 본문에 이미지를 외부 공개하거나 스크린샷 바이너리를 Git에 커밋하지 않습니다. 변경이 없으면 간단한 통과 문구만 표시합니다.
+
+- priceview-changed-screens는 성공/실패 모두 14일간 보관되며, 전체 expected/actual·trace·log artifact도 기존대로 보존합니다.
+- Playwright가 실패한 expected/actual/diff attachment만 확인된 회귀로 분류합니다. PNG 해시의 미세 차이는 비교 성공 시 허용된 capture noise이고, 실패 시에는 미확인 차이입니다. 임의 자동 승인 및 재기준화 없음.
+- 별도 PR comment job은 후보 코드를 checkout하거나 artifact를 실행하지 않으며 same-repo PR에 pull-requests:write만 부여합니다. marker가 동일한 github-actions[bot] 댓글만 갱신합니다. 범위가 검증되지 않는 이름, 숫자, SHA를 표시하지 않고 fork 및 댓글 권한 미부여 시 건너뜁니다.
+- 399 정상 비교에서 changed 0 / noise 9, 실제 negative probe에서 changed 1 / before, after, diff 3장 및 index.html 생성 확인. 갤러리 회귀 단위 테스트 3/3, 고정 댓글 코드의 모의 생성·갱신·fork skip PASS, YAML 로컬 파싱 PASS. GitHub 원격 댓글 및 업로드는 아직 실행하지 않았습니다.
