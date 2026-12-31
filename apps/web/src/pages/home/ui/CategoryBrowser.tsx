@@ -37,6 +37,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   const dragging = useRef(false);
   const touchOrigin = useRef<{ x: number; y: number } | null>(null);
   const heldHeight = useRef(0);
+  const panelHeights = useRef<number[]>([]);
   const frame = useRef(0);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -48,12 +49,16 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     }
   };
 
+  // Panel sizes only change when their content or the viewport changes. Measure on
+  // mount/resize, not on every touch and scroll callback.
+  const refreshPanelSizes = (el: HTMLDivElement) => {
+    panelHeights.current = Array.from(el.children, panel => (panel as HTMLElement).offsetHeight);
+  };
   const panelSize = (el: HTMLDivElement, index: number) =>
-    (el.children[index] as HTMLElement | undefined)?.offsetHeight ?? 0;
+    panelHeights.current[index] ?? (el.children[index] as HTMLElement | undefined)?.offsetHeight ?? 0;
 
   // Include all panels that can be seen along a programmatic slide, even a long jump.
-  const routeHeight = (el: HTMLDivElement, destination?: number) => {
-    const position = el.scrollLeft / Math.max(1, el.clientWidth);
+  const routeHeight = (el: HTMLDivElement, destination?: number, position = el.scrollLeft / Math.max(1, el.clientWidth)) => {
     const from = Math.max(0, Math.floor(Math.min(position, destination ?? position)));
     const to = Math.min(el.children.length - 1, Math.ceil(Math.max(position, destination ?? position)));
     let height = 0;
@@ -63,14 +68,15 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
 
   // Height is written before horizontal motion and never reduced while panels are passing
   // each other. This also fixes a rapid retap while the previous height is shrinking.
-  const preserveHeight = (el: HTMLDivElement, destination?: number) => {
+  const preserveHeight = (el: HTMLDivElement, destination?: number, position?: number) => {
     if (!moving.current) {
       moving.current = true;
       heldHeight.current = Math.ceil(el.getBoundingClientRect().height);
+      el.style.transition = "none";
     }
-    heldHeight.current = Math.max(heldHeight.current, routeHeight(el, destination));
-    el.style.transition = "none";
-    el.style.height = `${heldHeight.current}px`;
+    heldHeight.current = Math.max(heldHeight.current, routeHeight(el, destination, position));
+    const height = heldHeight.current + "px";
+    if (el.style.height !== height) el.style.height = height;
   };
 
   const finish = (el: HTMLDivElement, index: number, animate: boolean) => {
@@ -89,9 +95,12 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
 
   const settle = (allowInterruptedTarget = false) => {
     const el = track.current;
-    if (!el || !el.clientWidth || dragging.current) return;
-    const index = Math.max(0, Math.min(panels.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
-    if (Math.abs(el.scrollLeft - index * el.clientWidth) > 2) return;
+    if (!el || dragging.current) return;
+    const width = el.clientWidth;
+    if (!width) return;
+    const left = el.scrollLeft;
+    const index = Math.max(0, Math.min(panels.length - 1, Math.round(left / width)));
+    if (Math.abs(left - index * width) > 2) return;
     // A scrollend from a superseded animation cannot finish the newest tap.
     if (target.current !== null && index !== target.current && !allowInterruptedTarget) return;
     if (moving.current) finish(el, index, true);
@@ -130,12 +139,16 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
       const el = track.current;
-      if (!el || !el.clientWidth) return;
-      const index = Math.round(el.scrollLeft / el.clientWidth);
-      const aligned = Math.abs(el.scrollLeft - index * el.clientWidth) <= 2;
+      if (!el) return;
+      const width = el.clientWidth;
+      if (!width) return;
+      const left = el.scrollLeft;
+      const position = left / width;
+      const index = Math.round(position);
+      const aligned = Math.abs(left - index * width) <= 2;
       // Ignore the scroll event caused by initial alignment, resize or reduced-motion taps.
       if (aligned && !moving.current && index === activeIndex.current) return;
-      preserveHeight(el, target.current ?? undefined);
+      preserveHeight(el, target.current ?? undefined, position);
       if (target.current === null) select(index);
     });
   };
@@ -153,15 +166,17 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     const el = track.current;
     const origin = touchOrigin.current;
     const touch = event.touches[0];
-    if (!el || !origin || !touch || !el.clientWidth) return;
+    if (!el || !origin || !touch) return;
+    const width = el.clientWidth;
+    if (!width) return;
     const dx = touch.clientX - origin.x;
     const dy = touch.clientY - origin.y;
     if (Math.abs(dx) < 4 || Math.abs(dx) <= Math.abs(dy)) return;
     // Reserve the neighboring panel before the compositor's first horizontal scroll frame.
     // Vertical drags and simple taps do not change the height.
-    const position = el.scrollLeft / el.clientWidth;
+    const position = el.scrollLeft / width;
     const next = dx < 0 ? Math.min(panels.length - 1, Math.floor(position) + 1) : Math.max(0, Math.ceil(position) - 1);
-    preserveHeight(el, next);
+    preserveHeight(el, next, position);
   };
   const onTouchEnd = () => {
     dragging.current = false;
@@ -171,13 +186,15 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
     const delta = event.deltaX || (event.shiftKey ? event.deltaY : 0);
     const el = track.current;
-    if (!delta || !el || !el.clientWidth) return;
+    if (!delta || !el) return;
+    const width = el.clientWidth;
+    if (!width) return;
     target.current = null;
-    const unit = event.deltaMode === 2 ? el.clientWidth : event.deltaMode === 1 ? 40 : 1;
-    const position = el.scrollLeft / el.clientWidth;
-    const projected = position + delta * unit / el.clientWidth;
+    const unit = event.deltaMode === 2 ? width : event.deltaMode === 1 ? 40 : 1;
+    const position = el.scrollLeft / width;
+    const projected = position + delta * unit / width;
     const next = Math.max(0, Math.min(panels.length - 1, delta > 0 ? Math.ceil(projected) : Math.floor(projected)));
-    preserveHeight(el, next);
+    preserveHeight(el, next, position);
     deferSettle();
   };
 
@@ -191,8 +208,10 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
       finish(el, index, false);
     };
     // Initial paint aligns the first real panel rather than stretching to the tallest.
+    refreshPanelSizes(el);
     align();
     const measure = () => {
+      refreshPanelSizes(el);
       if (el.clientWidth !== width) {
         width = el.clientWidth;
         align();

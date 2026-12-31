@@ -2,23 +2,20 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { useI18n } from "@/shared/i18n";
-import { searchItems, type SearchItem } from "../model/priceSearch";
+import type { SearchItem } from "../model/priceSearch";
 
 interface PriceSearchInputProps {
   gu: string;
-  items: SearchItem[];
   query: string;
   onQueryChange: (q: string) => void;
   filteredItems: SearchItem[];
-  isSearching: boolean;
 }
 
 /** 결과는 선택값을 입력하는 listbox가 아니라 상세 화면으로 이동하는 링크다. */
-export function PriceSearchInput({ gu, items, query, onQueryChange, isSearching }: PriceSearchInputProps) {
+export function PriceSearchInput({ gu, query, onQueryChange, filteredItems: hits }: PriceSearchInputProps) {
   const { t, path } = useI18n();
-  const hits = useMemo(() => searchItems(items, query), [query, items]);
   const [dismissed, setDismissed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -56,7 +53,6 @@ export function PriceSearchInput({ gu, items, query, onQueryChange, isSearching 
         value={query}
         onChange={(e) => { setDismissed(false); onQueryChange(e.target.value); }}
         onFocus={() => setDismissed(false)}
-        aria-busy={isSearching}
         aria-controls={showResults && hits.length ? "search-results" : undefined}
       />
       {showResults && (
