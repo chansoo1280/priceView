@@ -21,6 +21,13 @@ for (const entry of saved) {
     for (const file of noticeFiles(pkg.base)) assert.ok(text.replace(/\r\n/g, "\n").includes(file.text), "Missing verbatim license/NOTICE: " + entry.name + "/" + file.name);
   }
 }
+const ios = readFileSync(join(root, "apps/web/public/licenses/ios.txt"), "utf8").replace(/\r\n/g, "\n");
+for (const entry of saved.filter(p => p.owners.includes("@priceview/ios"))) {
+  assert.ok(ios.includes(entry.name + "@" + entry.version));
+  const pkg = installed.get(entry.name + "@" + entry.version);
+  for (const file of noticeFiles(pkg.base)) assert.ok(ios.includes(file.text), "Missing iOS notice: " + entry.name + "/" + file.name);
+}
+assert.ok(ios.includes(readFileSync(join(root, "licenses/ionic-ios-geolocation-MIT.txt"), "utf8").replace(/\r\n/g, "\n").trim()));
 console.log("Runtime notice inventory checked: " + live.length + " locked versions");
 
 

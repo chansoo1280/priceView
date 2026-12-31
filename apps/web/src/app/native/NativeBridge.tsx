@@ -3,8 +3,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DISTRICTS } from "@priceview/shared/districts";
 import { splitLangPath, useI18n } from "@/shared/i18n";
-import { isNativeApp, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/shared/lib/native";
-import { KEYS, readStored, writeStored } from "@/shared/lib/storage";
+import { isNativeApp, nativePlatform, LAST_PATH_KEY, nativePlugin, RETRY_KEY, type NativeApp } from "@/shared/lib/native";
+import { KEYS, readStored, writeStored, restoreNativeStorage } from "@/shared/lib/storage";
 
 /** How long the "press again" window stays open (android-e2e-plan 1-4). */
 const EXIT_WINDOW_MS = 2000;
@@ -36,6 +36,11 @@ export function NativeBridge() {
   useEffect(() => {
     pathRef.current = pathname;
     if (isNativeApp()) writeStored(LAST_PATH_KEY, pathname);
+    if (nativePlatform() === "ios") {
+      void restoreNativeStorage();
+      // The native side derives the path from the current trusted WKWebView URL.
+      void nativePlugin<{ rememberPath(): Promise<void> }>("PriceViewState")?.rememberPath().catch(() => {});
+    }
   }, [pathname]);
 
   useEffect(() => {
@@ -48,6 +53,7 @@ export function NativeBridge() {
   }, []);
 
   useEffect(() => {
+    if (nativePlatform() !== "android") return;
     const app = nativePlugin<NativeApp>("App");
     if (!app) return;
     let hideTimer: ReturnType<typeof setTimeout> | undefined;

@@ -153,6 +153,7 @@ export const en: Dictionary = {
     webRuntime: "Web libraries",
     android: "Android libraries",
     androidEmbedded: "Embedded Android SDK license texts",
+    ios: "iOS libraries",
     serverBuild: "Server and build tools",
     loading: "Loading license text.",
     failed: "Couldn't load. Try again",

@@ -7,7 +7,7 @@
 import { useRef, useState } from "react";
 import type { District } from "@priceview/shared/districts";
 import { DEFAULT_LANG, getDictionary, useLang, type Lang } from "@/shared/i18n";
-import { nativePlugin } from "@/shared/lib/native";
+import { nativePlatform, nativePlugin } from "@/shared/lib/native";
 import { districtAt, type Feature } from "./districtAt";
 
 export type LocateResult =
@@ -45,17 +45,18 @@ function nativeGeolocation(): NativeGeolocation | undefined {
 
 /** Same rejections as the browser API: `{ code: 1 }` for a denied permission. */
 async function getNativePosition(geo: NativeGeolocation): Promise<Coords> {
-  let perm: { coarseLocation: string };
+  let perm: { location?: string; coarseLocation: string };
   try {
     // Precise and approximate together (spec 005 FR-01): Android 12+ shows both choices, and
     // either one grants coarseLocation. App builds up to 1.0.2 declare only COARSE; Android
     // refuses the undeclared FINE without a dialog and still asks for approximate location.
-    perm = await geo.requestPermissions({ permissions: ["location", "coarseLocation"] });
-  } catch {
-    // Location services turned off on the device.
-    throw { code: 2 };
+    perm = await geo.requestPermissions({ permissions: nativePlatform() === "ios" ? ["location"] : ["location", "coarseLocation"] });
+  } catch (error) {
+    // Capacitor iOS rejects permission denial explicitly instead of returning Android's coarse alias.
+    const code = (error as { code?: string }).code;
+    throw { code: code === "OS-PLUG-GLOC-0003" || code === "OS-PLUG-GLOC-0008" ? 1 : 2 };
   }
-  if (perm.coarseLocation !== "granted") throw { code: 1 };
+  if ((nativePlatform() === "ios" ? perm.location : perm.coarseLocation) !== "granted") throw { code: 1 };
   try {
     return await geo.getCurrentPosition(PRECISE);
   } catch {

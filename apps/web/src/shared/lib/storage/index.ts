@@ -1,1 +1,1 @@
-export { KEYS, readStored, useStored, writeStored } from "./storage";
+export { KEYS, readStored, useStored, writeStored, restoreNativeStorage } from "./storage";

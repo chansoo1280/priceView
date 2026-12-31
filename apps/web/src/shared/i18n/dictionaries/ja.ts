@@ -153,6 +153,7 @@ export const ja: Dictionary = {
     webRuntime: "ウェブライブラリ",
     android: "Androidライブラリ",
     androidEmbedded: "Android SDK 内蔵ライセンス原文",
+    ios: "iOSライブラリ",
     serverBuild: "サーバーと開発ツール",
     loading: "ライセンスを読み込み中です。",
     failed: "読み込めませんでした。再試行",

@@ -1,0 +1,9 @@
+{
+  "name": "@priceview/ios",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"www": "node scripts/prepare-www.mjs", "copy": "node scripts/prepare-www.mjs && cap copy ios", "sync": "node scripts/prepare-www.mjs && cap sync ios && node scripts/pin-swift-dependencies.mjs", "open": "cap open ios", "test": "node --test scripts/*.test.mjs"},
+  "dependencies": {"@capacitor/ios": "9.2.0", "@capacitor/app": "9.0.2", "@capacitor/core": "9.2.0", "@capacitor/geolocation": "9.0.1"},
+  "devDependencies": {"@capacitor/cli": "9.2.0", "typescript": "6.0.3"}
+}

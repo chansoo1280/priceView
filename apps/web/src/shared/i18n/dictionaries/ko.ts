@@ -159,6 +159,7 @@ export const ko = {
     webRuntime: "웹 라이브러리",
     android: "Android 라이브러리",
     androidEmbedded: "Android SDK 내장 라이선스 전문",
+    ios: "iOS 라이브러리",
     serverBuild: "서버 및 개발 도구",
     loading: "라이선스를 불러오는 중입니다.",
     failed: "불러오지 못했습니다. 다시 시도",

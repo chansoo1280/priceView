@@ -12,7 +12,15 @@ export type NativeApp = {
   exitApp(): Promise<void>;
 };
 
-type CapacitorGlobal = { isNativePlatform?(): boolean; Plugins?: Record<string, unknown> };
+type CapacitorGlobal = { isNativePlatform?(): boolean; getPlatform?(): string; Plugins?: Record<string, unknown> };
+
+/** Before iOS support every native shell was Android (including existing older app builds). */
+export function nativePlatform(): "android" | "ios" | undefined {
+  const cap = capacitor();
+  if (!cap) return undefined;
+  const platform = cap.getPlatform?.();
+  return platform === "ios" ? "ios" : platform === "android" || platform === undefined ? "android" : undefined;
+}
 
 function capacitor(): CapacitorGlobal | undefined {
   if (typeof window === "undefined") return undefined;
