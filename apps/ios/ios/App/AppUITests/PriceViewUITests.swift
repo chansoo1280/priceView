@@ -11,8 +11,10 @@ final class PriceViewUITests: XCTestCase {
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 20))
         let skip = web.buttons["건너뛰기"]
-        if skip.waitForExistence(timeout: 10) { skip.tap() }
-        XCTAssertTrue(web.staticTexts["우리 동네 물가"].waitForExistence(timeout: 30))
+        // First run can hydrate slowly on a cold hosted simulator. Assert and tap the visible control; never silently skip onboarding.
+        XCTAssertTrue(skip.waitForExistence(timeout: 60), app.debugDescription)
+        skip.tap()
+        XCTAssertTrue(web.staticTexts["우리 동네 물가"].waitForExistence(timeout: 60))
         let settings = web.links["설정"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
@@ -22,7 +24,7 @@ final class PriceViewUITests: XCTestCase {
         XCTAssertTrue(info.waitForExistence(timeout: 10))
         app.terminate()
         app.launch()
-        XCTAssertTrue(web.staticTexts["우리 동네 물가"].waitForExistence(timeout: 30))
+        XCTAssertTrue(web.staticTexts["우리 동네 물가"].waitForExistence(timeout: 60))
         XCTAssertFalse(web.buttons["건너뛰기"].exists)
     }
 
@@ -33,7 +35,7 @@ final class PriceViewUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
         let web = app.webViews.firstMatch
-        XCTAssertTrue(web.staticTexts["네이티브 연결 시험"].waitForExistence(timeout: 30))
+        XCTAssertTrue(web.staticTexts["네이티브 연결 시험"].waitForExistence(timeout: 60))
         web.links["지역 상세 열기"].tap()
         XCTAssertTrue(web.staticTexts["마포구 연결 시험"].waitForExistence(timeout: 10))
         let save = web.buttons["환경설정 저장"]
