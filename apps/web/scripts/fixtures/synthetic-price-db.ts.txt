@@ -11,6 +11,8 @@ const list = ITEM_GROUPS.flatMap((g, i) => g.patterns.slice(0, 3).map((p,j) => {
 }));
 const districts = DISTRICTS.slice(1).map((d,i)=>({id:i+1,name:d.name}));
 const week="2026-12-14";
+const visualVariants = process.env.PV_VISUAL_VARIANTS === "1";
+const missing = (item: number, district: number | null, market: number | null) => visualVariants && market === 2 && (item % 17 === 0 || district === 2);
 const monthNames = Array.from({length:12},(_,i)=>"2026-"+String(i+1).padStart(2,"0")+"-01");
 function result(query:SQL):unknown[] {
   const {sql:s,params} = dialect.sqlToQuery(query);
@@ -31,8 +33,8 @@ function result(query:SQL):unknown[] {
   const isAllDistricts=!!single;
   const ds=isAllDistricts?[null,...districts.map(r=>r.id)]:isMonthly&&d!==null?[d,null]:[d];
   const types=s.includes("and market_type_id is null")?[null]:[null,1,2];
-  if(isMonthly) return ids.flatMap(item_id=>ds.flatMap(district_id=>types.flatMap(market_type_id=>monthNames.map((month,i)=>({item_id,district_id,market_type_id,month,avg_price:String(1000+item_id+i*30)})))));
-  if(s.includes("with w as")) return ids.flatMap(item_id=>ds.flatMap(district_id=>types.map(market_type_id=>({item_id,district_id,market_type_id,cur:String(1000+item_id*5),cur_n:"60",prev:String(1000+item_id*4),prev_n:"60",yoy:"1100",usual:String(item_id%2?2000:1000),usual_n:"12"}))));
+  if(isMonthly) return ids.flatMap(item_id=>ds.flatMap(district_id=>types.flatMap(market_type_id=>missing(item_id,district_id,market_type_id)?[]:monthNames.map((month,i)=>({item_id,district_id,market_type_id,month,avg_price:String(1000+item_id+i*30)})))));
+  if(s.includes("with w as")) return ids.flatMap(item_id=>ds.flatMap(district_id=>types.filter(market_type_id=>!missing(item_id,district_id,market_type_id)).map(market_type_id=>({item_id,district_id,market_type_id,cur:String(1000+item_id*5),cur_n:"60",prev:String(1000+item_id*(visualVariants&&item_id%2===0?6:4)),prev_n:"60",yoy:"1100",usual:String(item_id%2?2000:1000),usual_n:"12"}))));
   throw new Error("Unmatched synthetic query: "+s);
 }
 export async function rows<T>(query:SQL):Promise<T[]> {

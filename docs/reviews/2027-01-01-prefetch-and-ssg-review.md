@@ -56,3 +56,5 @@ git restore --source=HEAD -- apps/web/src/shared/api/db.ts
 ```
 
 - 기존 코드 증거는 합성 서버의 동일 경로, 동일 fixture에서 prefetch 차단 이전 코드와 title-only 개선 이전의 쿼리 로그를 비교했다. 사용자 작업트리와 운영 DB, Android/iOS 빌드, master/릴리스 및 원격은 변경하지 않았다.
+
+후속 시각 검증: [2027-01-01 visual regression review](2027-01-01-visual-regression-review.md). a01903c1 → 36305d7e 실제 source 비교에서 57/57 양쪽 흐름 및 399개 이미지 모두 통과했습니다. 원격 PR 시 동일 합성 조건의 true base/head 검사를 자동 실행합니다.

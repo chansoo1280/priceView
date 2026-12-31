@@ -74,3 +74,98 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           echo "$files" | while read -r f; do echo "::warning file=$f::새 DB 마이그레이션: master 병합 시 운영 DB에 자동 적용됩니다"; done
+
+  # Run both real source revisions on one runner with the same synthetic fixture.
+  # Part of this workflow so auto-merge-develop waits for the visual result.
+  visual-regression:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/synthetic
+      PV_VISUAL_VARIANTS: "1"
+      TZ: Asia/Seoul
+    steps:
+      - name: Prepare visual artifact directory
+        run: echo "VISUAL_ARTIFACTS=$RUNNER_TEMP/priceview-visual" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.base.repo.full_name }}
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: candidate/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            baseline/pnpm-lock.yaml
+            candidate/pnpm-lock.yaml
+      - name: Install both lockfiles
+        run: |
+          set -euo pipefail
+          (cd baseline && pnpm install --frozen-lockfile --filter @priceview/web...)
+          (cd candidate && pnpm install --frozen-lockfile --filter @priceview/web...)
+      - name: Install one Chromium and system fonts
+        working-directory: candidate/apps/web
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Isolate fixture and build both versions
+        run: |
+          set -euo pipefail
+          mkdir -p "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/pv-fixture/fixtures"
+          cp candidate/apps/web/scripts/prepare-visual-fixture.mjs "$RUNNER_TEMP/pv-fixture/"
+          cp candidate/apps/web/scripts/fixtures/synthetic-price-db.ts.txt "$RUNNER_TEMP/pv-fixture/fixtures/"
+          {
+            echo "base=$(git -C baseline rev-parse HEAD)"
+            echo "head=$(git -C candidate rev-parse HEAD)"
+            echo "fixture:"
+            sha256sum "$RUNNER_TEMP/pv-fixture/fixtures/synthetic-price-db.ts.txt"
+          } > "$VISUAL_ARTIFACTS/revisions.txt"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/baseline"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/candidate"
+          (cd baseline && pnpm --filter @priceview/web build) | tee "$VISUAL_ARTIFACTS/base-build.log"
+          (cd candidate && pnpm --filter @priceview/web build) | tee "$VISUAL_ARTIFACTS/head-build.log"
+      - name: Compare base and head visual journeys
+        run: |
+          set -euo pipefail
+          (cd baseline && pnpm --filter @priceview/web start -H 127.0.0.1 -p 3231) > "$VISUAL_ARTIFACTS/base-server.log" 2>&1 &
+          base_pid=$!
+          (cd candidate && pnpm --filter @priceview/web start -H 127.0.0.1 -p 3232) > "$VISUAL_ARTIFACTS/head-server.log" 2>&1 &
+          head_pid=$!
+          trap 'kill "$base_pid" "$head_pid" 2>/dev/null || true' EXIT
+          for port in 3231 3232; do
+            ready=false
+            for i in {1..60}; do
+              if curl -fsS "http://127.0.0.1:$port/mapo" >/dev/null; then ready=true; break; fi
+              sleep 1
+            done
+            if [ "$ready" != true ]; then echo "::error::Visual fixture server not ready: $port"; exit 1; fi
+          done
+          cd candidate/apps/web
+          node scripts/visual-route-inventory.mjs .
+          VISUAL_PHASE=base VISUAL_BASE_URL=http://127.0.0.1:3231 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=all
+          # Missing expected images or any differing pixels fail. No head snapshot updates.
+          result=0
+          VISUAL_PHASE=head VISUAL_BASE_URL=http://127.0.0.1:3232 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=none || result=$?
+          node scripts/visual-manifest.mjs "$VISUAL_ARTIFACTS" || result=1
+          exit "$result"
+      - name: Retain expected, actual, diff and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-visual-base-head
+          path: ${{ runner.temp }}/priceview-visual
+          retention-days: 14
