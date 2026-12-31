@@ -28,6 +28,16 @@ enum PriceViewPolicy {
         return sameOrigin(url, expected) && url.path == expected.path && url.query == nil && url.fragment == nil
     }
 
+    // A policy cancellation/HTTP error is not a transport outage. Only URL loading network failures
+    // enable automatic connection recovery; WebKit frame-interrupted and other domains are excluded.
+    static func isTransportFailure(_ error: Error) -> Bool {
+        let failure = error as NSError
+        guard failure.domain == NSURLErrorDomain else { return false }
+        return [NSURLErrorTimedOut, NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost,
+                NSURLErrorNetworkConnectionLost, NSURLErrorDNSLookupFailed, NSURLErrorNotConnectedToInternet,
+                NSURLErrorInternationalRoamingOff, NSURLErrorDataNotAllowed].contains(failure.code)
+    }
+
     static func allowExternal(_ url: URL) -> Bool {
         guard url.user == nil, url.password == nil else { return false }
         if url.scheme?.lowercased() == "https" { return url.host != nil }

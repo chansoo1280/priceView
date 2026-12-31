@@ -30,6 +30,17 @@ export function prepareWebAssets(output = join(root, "www"), url = origin()) {
     .replace("(function () {", "(async function () {")
     .replace('type="button" id="retry"', 'type="button" id="retry" disabled')
     .replace('btn.addEventListener("click", retry);', 'btn.disabled = false; btn.addEventListener("click", retry);')
+    .replace('window.addEventListener("online", retry);', `window.addEventListener("online", retry);
+      // A real endpoint outage may not change navigator.onLine. Probe only the native trusted last page.
+      if (saved && saved.autoReconnect && plugin) {
+        var probe = async function() {
+          if (!busy) {
+            try { var result = await plugin.probeConnection(); if (result.reachable) { retry(); return; } } catch(e) {}
+          }
+          setTimeout(probe, 4000);
+        };
+        setTimeout(probe, 4000);
+      }`)
     .replace('var RETRY_KEY = "pv.retrying";', `var RETRY_KEY = "pv.retrying";
       try {
         var plugin = window.Capacitor && window.Capacitor.Plugins.PriceViewState;
