@@ -15,3 +15,9 @@ test("Korean screens: spaces ignored", () => {
   const cabbage: SearchItem = { id: 12, name: "배추(가을) 1포기", altName: "", groupSlug: "napa-cabbage", groupName: "배추" };
   assert.deepEqual(searchItems([cabbage], "배추 (가을) 1 포기"), [cabbage]);
 });
+
+test("name matches are ranked above group-name-only matches", () => {
+  const potato: SearchItem = { id: 1, name: "감자 100g", altName: "", groupSlug: "potato", groupName: "감자·고구마" };
+  const sweetPotato: SearchItem = { ...potato, id: 2, name: "밤고구마 100g" };
+  assert.deepEqual(searchItems([potato, sweetPotato], "고구마"), [sweetPotato, potato]);
+});

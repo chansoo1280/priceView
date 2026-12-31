@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Seoul Prices";
+"NSLocationWhenInUseUsageDescription" = "Find your Seoul district. Your position is processed on this device, never saved or sent to a server.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Find your Seoul district. Your position is processed on this device, never saved or sent to a server.";

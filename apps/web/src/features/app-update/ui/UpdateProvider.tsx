@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/shared/i18n";
 import { decide, validPolicy, type Policy } from "@/shared/lib/app-policy";
-import { nativePlugin, type NativeApp } from "@/shared/lib/native";
+import { nativePlatform, nativePlugin, type NativeApp } from "@/shared/lib/native";
 import { readStored, writeStored } from "@/shared/lib/storage";
 
 type App = NativeApp & { getInfo(): Promise<{ version: string; build: string }> };
@@ -14,7 +14,7 @@ type Play = {
   complete(): Promise<void>;
   addListener(event: "changed", cb: () => void): Promise<{ remove(): Promise<void> }>;
 };
-type Versions = { current?: string; latest?: string; message?: string; check(): void };
+type Versions = { current?: string; latest?: string; message?: string; platform?: "ios"; check?(): void };
 const Updates = createContext<Versions | null>(null);
 export const useUpdates = () => useContext(Updates);
 type Prompt = { policy: Policy; kind: "optional" | "required" | "ready" };
@@ -37,6 +37,15 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     const plugin = nativePlugin<App>("App");
     if (!plugin) return;
     const app = plugin;
+    if (nativePlatform() === "ios") {
+      let cancelled = false;
+      setVersions({ platform: "ios" });
+      void app.getInfo().then(info => {
+        if (!cancelled) setVersions({ platform: "ios", current: info.version });
+      }).catch(() => {});
+      return () => { cancelled = true; };
+    }
+    if (nativePlatform() !== "android") return;
     const play = nativePlugin<Play>("PlayUpdate");
     let disposed = false;
     let active: AbortController | undefined;
@@ -164,7 +173,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   return (
     <Updates.Provider value={versions}>
       {children}
-      {versions && <dialog ref={dialog} data-update-dialog aria-labelledby="update-title"
+      {versions?.check && <dialog ref={dialog} data-update-dialog aria-labelledby="update-title"
         onCancel={e => { e.preventDefault(); later(); }}
         className="m-auto w-[min(90%,360px)] rounded-3xl bg-white p-6 text-ink backdrop:bg-black/50">
         <h2 id="update-title" className="text-lg font-bold">

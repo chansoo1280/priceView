@@ -18,10 +18,10 @@ export type Props = {
   disabled?: boolean;
 };
 
-/** 36px icon-only button or link (legacy Atom/Button). */
+/** 44px icon-only button or link (legacy Atom/Button). */
 export function IconButton({ icon, label, href, onClick, filled, pressed, busy, disabled }: Props) {
   const className = cx(
-    "inline-flex size-9 flex-none items-center justify-center p-0",
+    "inline-flex size-11 flex-none items-center justify-center p-0",
     disabled ? "opacity-50 pointer-events-none" : "",
     filled ? "rounded-full border border-line bg-white shadow-control" : "bg-transparent",
   );

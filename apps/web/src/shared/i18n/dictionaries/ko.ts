@@ -14,6 +14,7 @@ export const ko = {
     intro: "앱 소개",
   },
   common: {
+    close: "닫기",
     back: "뒤로",
     backHome: "홈으로",
     settings: "설정",
@@ -90,6 +91,8 @@ export const ko = {
     label: "언어 / Language",
   },
   home: {
+    trends: "가격 동향",
+    trendsEmpty: "표시할 가격 동향이 없어요.",
     title: "우리 동네 물가",
     sinceLast: (weeks: number) => `직전 ${weeks}주 대비`,
     upLabel: "오른 품목",
@@ -139,7 +142,7 @@ export const ko = {
     updateCycle: "갱신 주기",
     everyWednesday: "매주 수요일",
     credits: "도움을 주신 사람들",
-    creditRoles: { dev: "개발", design: "디자인" },
+    creditRoles: { dev: "개발", design: "초기 디자인" },
     aiSection: "AI 비서",
     policies: "약관 및 정책",
     privacy: "개인정보처리방침",
@@ -159,6 +162,7 @@ export const ko = {
     webRuntime: "웹 라이브러리",
     android: "Android 라이브러리",
     androidEmbedded: "Android SDK 내장 라이선스 전문",
+    ios: "iOS 라이브러리",
     serverBuild: "서버 및 개발 도구",
     loading: "라이선스를 불러오는 중입니다.",
     failed: "불러오지 못했습니다. 다시 시도",

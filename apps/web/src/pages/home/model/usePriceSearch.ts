@@ -10,7 +10,7 @@ const DEBOUNCE_MS = 300;
 /**
  * 품목 검색 훅
  * @param items 검색 대상 전체 아이템 목록
- * @returns 검색 상태와 결과 (카탈로그 순서 그대로, 최대 8개)
+ * @returns 검색 상태와 결과 (품목 이름 직접 일치 우선, 최대 8개)
  */
 export function usePriceSearch(items: SearchItem[]): UsePriceSearchReturn {
   const [query, setQuery] = useState('');

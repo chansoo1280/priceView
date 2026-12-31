@@ -40,7 +40,7 @@ export function groupTiles(page: Page) {
  */
 export async function openFirstGroup(page: Page, options?: { timeout: number }) {
   await expect(page.getByRole("tab", { selected: true }).first()).toBeVisible();
-  const panel = page.getByRole("region", { name: "품목 분류" }).getByRole("list").nth(1);
+  const panel = page.getByRole("region", { name: "품목 분류" }).getByRole("tabpanel").getByRole("list");
   const tile = panel.getByRole("link").first();
   const href = await tile.getAttribute("href");
   const name = (await tile.innerText()).trim();
@@ -70,8 +70,8 @@ export async function toDistrictCard(page: Page, lang: "ko" | "en" = "ko") {
       ? { first: "서울 생필품 물가를 한눈에", next: "다음", second: "지금 살 때인지 알려 드려요, 2 / 3", third: "우리 동네부터 볼까요?, 3 / 3" }
       : { first: "Seoul grocery prices at a glance", next: "Next", second: "Know when to buy, 2 / 3", third: "Start with your area?, 3 / 3" };
   await expect(page.getByRole("heading", { name: t.first })).toBeVisible();
-  await page.getByRole("button", { name: t.next }).click();
+  await page.getByRole("button", { name: t.next, exact: true }).click();
   await expect(page.getByText(t.second)).toBeAttached();
-  await page.getByRole("button", { name: t.next }).click();
+  await page.getByRole("button", { name: t.next, exact: true }).click();
   await expect(page.getByText(t.third)).toBeAttached();
 }
