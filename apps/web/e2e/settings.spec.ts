@@ -27,7 +27,7 @@ test("도움을 주신 사람들 팝업이 열리고 닫힌다", async ({ page }
   const dialog = page.getByRole("dialog", { name: "도움을 주신 사람들" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("개발")).toBeVisible();
-  await expect(dialog.getByText("디자인")).toBeVisible();
+  await expect(dialog.getByText("초기 디자인", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "확인" }).click();
   await expect(dialog).toBeHidden();
 });
@@ -83,6 +83,45 @@ test("사용자 가이드에서 앱 소개를 다시 보고, 셀렉트는 저장
   await page.getByRole("button", { name: "시작", exact: true }).click();
   await expect(page).toHaveURL("/mapo");
   expect(await page.evaluate(() => window.localStorage.getItem("pv.district"))).toBe("mapo");
+});
+
+
+test("설정 앱 소개의 언어 선택은 안전영역 아래에 여백을 두며 하단 버튼은 그대로 유지한다", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "앱 소개 보기" }).click();
+  await expect(page).toHaveURL("/settings/intro");
+  const language = page.getByRole("combobox", { name: "언어 / Language" });
+  const next = page.getByRole("button", { name: "다음", exact: true });
+  await expect(language).toBeVisible();
+  for (const [width, height, top, bottom] of [[320, 568, 0, 0], [390, 844, 0, 0], [1280, 844, 0, 0], [390, 844, 24, 24], [390, 844, 59, 34]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(([safeTop, safeBottom]) => {
+      document.documentElement.style.setProperty("--safe-area-inset-top", safeTop + "px");
+      document.documentElement.style.setProperty("--safe-area-inset-bottom", safeBottom + "px");
+    }, [top, bottom]);
+    await expect(language).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(language).toHaveCSS("border-top-width", "0px");
+    await expect(language).toHaveCSS("color", "rgb(7, 7, 7)");
+    await expect.poll(async () => (await language.boundingBox())!.y - top).toBeGreaterThanOrEqual(12);
+    expect((await language.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect.poll(async () => {
+      const rect = (await next.boundingBox())!;
+      return Math.round(height - rect.y - rect.height - bottom);
+    }).toBe(16);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  }
+  await next.click();
+  await next.click();
+  await expect(page.getByRole("button", { name: "시작", exact: true })).toBeVisible();
+  await expect(language).toBeVisible();
+  await language.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(language).toBeFocused();
+  await expect(language).toHaveCSS("outline-width", "2px");
+  await language.selectOption({ label: "English" });
+  await expect(page).toHaveURL("/en/settings/intro");
+  await expect(page.getByRole("combobox", { name: "언어 / Language" })).toHaveValue("en");
 });
 
 test("설정에서 연 앱 소개의 건너뛰기도 설정으로 돌아온다", async ({ page }) => {

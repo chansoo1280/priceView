@@ -58,7 +58,7 @@ test("즐겨찾기는 새로고침 후에도 유지되고 홈 즐겨찾기 탭�
 
   await page.getByRole("link", { name: "홈으로" }).click();
   await expect(page).toHaveURL("/mapo");
-  await page.getByRole("tab", { name: "★ 즐겨찾기" }).click();
+  await page.getByRole("tab", { name: "즐겨찾기" }).click();
   const favorites = page.getByRole("list", { name: "즐겨찾기", exact: true });
   await expect(favorites.getByRole("link", { name: group.name })).toBeInViewport();
 

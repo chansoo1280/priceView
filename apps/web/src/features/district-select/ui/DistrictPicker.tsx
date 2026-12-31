@@ -14,10 +14,12 @@ type Props = {
   suffix: string;
   /** Home: the choice becomes 우리 동네. Item screens: just look at another district. */
   saveAsHome?: boolean;
+  /** Home only: compact transparent select beside the settings button. */
+  variant?: "default" | "home-header";
 };
 
 /** District select + 내 위치 button (legacy Select + location button). `suffix` and `current` are Korean paths; the language prefix is added here. */
-export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
+export function DistrictPicker({ current, suffix, saveAsHome, variant = "default" }: Props) {
   const router = useRouter();
   const { lang, t, path } = useI18n();
   const [confirmMsg, setConfirmMsg] = useState<string | null>(null);
@@ -44,13 +46,14 @@ export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
 
   const statusMessage = busy ? t.district.locatingStatus : confirmMsg ?? message ?? null;
 
+  const compact = variant === "home-header";
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2">
-        <label className="relative after:pointer-events-none after:absolute after:top-1/2 after:right-3.5 after:size-1.75 after:-translate-y-[70%] after:rotate-45 after:border-r-2 after:border-b-2 after:border-chevron after:content-['']">
+    <div className={compact ? "home-header-district" : "flex flex-col gap-1.5"}>
+      <div className={compact ? "home-header-district-controls" : "flex items-center gap-2"}>
+        <label className={`relative after:pointer-events-none after:absolute after:top-1/2 after:size-1.75 after:-translate-y-[70%] after:rotate-45 after:border-r-2 after:border-b-2 after:border-chevron after:content-[''] ${compact ? "after:right-2" : "after:right-3.5"}`}>
           <span className="sr-only">{t.district.select}</span>
           <select
-            className="h-9 appearance-none rounded-full border border-line bg-white pr-8.5 pl-3.5 text-16 text-ink shadow-control"
+            className={compact ? "home-header-district-select h-11 appearance-none rounded-full border border-transparent text-16 text-ink" : "h-11 appearance-none rounded-full border border-line bg-white pr-8.5 pl-3.5 text-16 text-ink shadow-control"}
             value={current}
             onChange={(e) => go(e.target.value)}
           >
@@ -71,7 +74,7 @@ export function DistrictPicker({ current, suffix, saveAsHome }: Props) {
         />
       </div>
       {statusMessage && (
-        <p className="text-13 text-muted" role="status">{statusMessage}</p>
+        <p className={`text-13 text-muted ${compact ? "home-header-district-status" : ""}`} role="status">{statusMessage}</p>
       )}
     </div>
   );

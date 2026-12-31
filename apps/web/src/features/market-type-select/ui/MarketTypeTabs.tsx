@@ -15,7 +15,7 @@ export function MarketTypeTabs({ value, onChange }: { value: MarketKey; onChange
           role="tab"
           aria-selected={m.key === value}
           className={cx(
-            "h-10 min-w-18 border border-r-0 px-3.5 text-16 leading-tight first:rounded-l-tab last:rounded-r-tab last:border-r max-[359px]:min-w-14 max-[359px]:px-2 max-[359px]:text-14",
+            "h-11 min-w-18 border border-r-0 px-3.5 text-16 leading-tight first:rounded-l-tab last:rounded-r-tab last:border-r max-[359px]:min-w-14 max-[359px]:px-2 max-[359px]:text-14",
             m.key === value ? "border-active bg-active text-on-active" : "border-line bg-white text-ink",
           )}
           onClick={() => onChange(m.key)}
