@@ -54,6 +54,15 @@ export function NativeBridge() {
     const handle = app.addListener("backButton", ({ canGoBack }) => {
       // The update dialog owns navigation until dismissed or the policy is checked again.
       if (document.querySelector("dialog[data-update-dialog][open]")) return;
+      // Price trends uses a native dialog. Hardware Back dismisses it without arming exit.
+      const trends = document.querySelector<HTMLDialogElement>("dialog[data-home-trends-dialog][open]");
+      if (trends) {
+        lastPress.current = 0;
+        clearTimeout(hideTimer);
+        setToast(false);
+        trends.close();
+        return;
+      }
       // Intro cards (spec 006): back turns to the previous card while there is one.
       const introPrev = document.querySelector<HTMLButtonElement>("button[data-intro-prev]");
       if (introPrev) {

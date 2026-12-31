@@ -16,6 +16,8 @@ type Props = {
    * current card, to call right before the page reloads in another language.
    */
   topLeft?: (rememberCard: () => void) => ReactNode;
+  /** Optional top bar spacing for the containing screen, after the safe-area inset. */
+  topBarClassName?: string;
 };
 
 const navButton = "h-11 min-w-22 rounded-full px-5 text-16 font-semibold";
@@ -34,7 +36,7 @@ function prefersReducedMotion() {
  * The top-left language select (spec 007 FR-03) reloads the page in the other language on
  * the same card.
  */
-export function IntroCards({ onSkip, lastAction, lastExtra, topLeft }: Props) {
+export function IntroCards({ onSkip, lastAction, lastExtra, topLeft, topBarClassName }: Props) {
   const { t } = useI18n();
   const cards = t.intro.cards.map((card, i) => ({ ...card, icon: INTRO_ICONS[i]! }));
   const scroller = useRef<HTMLDivElement>(null);
@@ -91,19 +93,19 @@ export function IntroCards({ onSkip, lastAction, lastExtra, topLeft }: Props) {
 
   return (
     <main className="flex h-dvh flex-col pt-[var(--sat)]">
-      <div className="relative flex h-12 flex-none items-center justify-between px-4">
+      <div className={cx("relative flex h-12 flex-none items-center justify-between px-4", topBarClassName)}>
         {/* Hidden title, kept inside the top bar so it never sits under the status bar (N-04). */}
         <h1 className="sr-only top-3">{t.intro.srTitle}</h1>
         {topLeft ? topLeft(rememberCard) : <span />}
         {index < last && (
-          <button type="button" className="h-10 px-3 text-15 font-medium text-muted" onClick={onSkip}>
+          <button type="button" className="h-11 px-3 text-15 font-medium text-muted" onClick={onSkip}>
             {t.intro.skip}
           </button>
         )}
       </div>
 
       <div
-        ref={scroller}
+        ref={scroller} tabIndex={0}
         onScroll={onScroll}
         className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
       >

@@ -63,7 +63,7 @@ test("English search finds English and Korean names", async ({ page }) => {
 
   await page.goto("/en/seoul");
   const search = page.getByRole("searchbox", { name: "Search items" });
-  const first = page.getByRole("listbox").getByRole("link").first();
+  const first = page.getByRole("search").getByRole("link").first();
   for (const q of hasEnglishNames ? ["apple", "사과"] : ["사과"]) {
     await search.fill(q);
     await expect(first).toHaveAttribute("href", "/en/seoul/apple");
