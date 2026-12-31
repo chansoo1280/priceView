@@ -133,7 +133,9 @@ final class PriceViewUITests: XCTestCase {
     }
 
     private func labelledControl(_ web: XCUIElement, _ label: String) -> XCUIElement {
-        web.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value != nil", label)).firstMatch
+        // The actual <select> is an AX Other element. The associated visually
+        // hidden StaticText has the same name/value-of-label, and must not be selected.
+        web.otherElements.matching(NSPredicate(format: "label == %@ AND value != nil", label)).firstMatch
     }
 
     // WKWebView HTML selects use a genuine iOS picker or option menu depending on runtime.
@@ -180,6 +182,16 @@ final class PriceViewUITests: XCTestCase {
         return web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 
+    private func dragPanel(_ web: XCUIElement, at tile: XCUIElement, direction: Int) {
+        // A tile link's AX frame is only its text (~33 pt), too narrow to guarantee
+        // a real category swipe. Use the web viewport width at the visible tile's y.
+        let y = (tile.frame.midY - web.frame.minY) / web.frame.height
+        XCTAssertTrue(y > 0.1 && y < 0.9, "Swipe must begin on visible category content.")
+        let start = web.coordinate(withNormalizedOffset: CGVector(dx: direction < 0 ? 0.85 : 0.15, dy: y))
+        let end = web.coordinate(withNormalizedOffset: CGVector(dx: direction < 0 ? 0.15 : 0.85, dy: y))
+        start.press(forDuration: 0.03, thenDragTo: end)
+    }
+
     func testY1FirstRunLocationDeniedOutsideSeoulAndAllowed() {
         let app = XCUIApplication()
         app.resetAuthorizationStatus(for: .location)
@@ -223,7 +235,7 @@ final class PriceViewUITests: XCTestCase {
         let search = searchField.exists ? searchField : web.textFields["품목 검색"]
         XCTAssertTrue(header.waitForExistence(timeout: 30))
         let beforeY = header.frame.minY
-        let trend = web.buttons["가격 동향"]
+        let trend = tab(web, "가격 동향")
         XCTAssertTrue(trend.isHittable)
         let firstVegetable = web.links["배추"]
         XCTAssertTrue(firstVegetable.waitForExistence(timeout: 30))
@@ -238,12 +250,14 @@ final class PriceViewUITests: XCTestCase {
         // Physical gestures on the WKWebView content, with both long and short panels.
         web.swipeDown()
         visible(firstVegetable, in: web)
-        firstVegetable.swipeLeft()
+        dragPanel(web, at: firstVegetable, direction: -1)
         let apple = web.links["사과"]
         XCTAssertTrue(apple.waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertTrue(apple.isHittable, app.debugDescription)
-        apple.swipeRight()
+        XCTAssertTrue(tab(web, "과일").isSelected)
+        dragPanel(web, at: apple, direction: 1)
         XCTAssertTrue(firstVegetable.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(tab(web, "채소").isSelected)
         XCTAssertTrue(firstVegetable.isHittable, app.debugDescription)
         // Native XCTest input; no JS filling, DOM evaluation, or simulated page search.
         XCTAssertTrue(search.isHittable)
@@ -333,6 +347,8 @@ final class PriceViewUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 20), .completed, app.debugDescription)
         // Restore Korean for pre-existing Korean location and safe-area tests.
         recovered.links["Home"].tap()
+        XCTAssertTrue(recovered.staticTexts["Prices in My Area"].waitForExistence(timeout: 30))
+        XCTAssertTrue(recovered.links["Settings"].waitForExistence(timeout: 30))
         recovered.links["Settings"].tap()
         chooseOption(app, labelledControl(recovered, "언어 / Language"), "한국어")
         XCTAssertTrue(recovered.staticTexts["설정"].firstMatch.waitForExistence(timeout: 30))

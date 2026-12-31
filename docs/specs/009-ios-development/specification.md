@@ -79,3 +79,5 @@ iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발
 - 남은 별도 범위: 실제 기기/서명/배포, 물리 Wi-Fi 전환, VoiceOver 및 모든 IME 구현·최소 지원 OS/특수 Duo 회전, 직접 편집과 비동기 복원 경합의 OS 단위 재현. 시뮬레이터 일반 키보드 입력이 한글 조합형 IME 전체를 검증한다는 뜻은 아니다.
 
 - 2027-01-01 로컬 격리 검증: PostgreSQL 9개 migration 모두 성공, 25개 구/14개 품목/66,612 주간·16,380 월간 가상 가격 레코드 생성. CI 전용 adapter overlay를 적용한 실제 Next 빌드 170/170 정적 페이지 생성 성공, 동일 합성 데이터의 Chromium 사용자 흐름(소개·동네·검색·대형마트·차트·25구 비교·즐겨찾기·언어) 통과. 로컬 pnpm typecheck/test/licenses:check/FSD lint 통과. 이는 iOS Simulator 합격을 대신하지 않는다.
+
+- [첫 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53052848662) (\`e79b87f\`): 실제 네이티브 XCTest 5/5, XCUITest 4/4, skip 0. 구별 비교 실제 TCP 단절 → 앱 종료/재실행 → 조회 구 유지 자동복구 78.227초 PASS. Mac 합성 DB/Next 빌드 통과. 기존 후보 iOS 실제 XCUITest 5/5 통과, 새 후보 3건은 실제 화면 마포구를 표시한 상태에서 같은 AX 이름의 StaticText를 잘못 선택해 공통 실패. AX Other인 실제 select와 선택값으로 검사하도록 교정 후 재실행하며, 새 후보 여정은 전체 통과 전까지 완료 기준에 포함하지 않는다.
