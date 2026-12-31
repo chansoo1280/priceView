@@ -16,7 +16,6 @@ export interface UsePriceSearchReturn {
   query: string;
   setQuery: (q: string) => void;
   filteredItems: SearchItem[];
-  isSearching: boolean;
 }
 
 const squash = (text: string) => text.replace(/\s/g, "").toLowerCase();

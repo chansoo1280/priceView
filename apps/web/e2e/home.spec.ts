@@ -157,26 +157,101 @@ test("가격 동향 모달에서 닫기와 Escape 후 원래 버튼으로 돌아
   await expect(trigger).toBeFocused();
 });
 
-test("스크롤하면 통계만 접히고 제목·동네·위치·설정·검색은 계속 표시된다", async ({ page }) => {
+test("상단 조작은 고정되고 통계는 스크롤에 따라 자연스럽게 지나가며 품목 리스트는 밀리지 않는다", async ({ page }) => {
   await page.goto("/mapo");
   const header = page.getByRole("banner");
+  const main = page.getByRole("main");
   const search = page.getByRole("searchbox", { name: "품목 검색" });
   const trends = page.getByRole("button", { name: "가격 동향" });
-  await expect(trends).toBeVisible();
-  const before = await header.boundingBox();
+  await expect(trends).toBeInViewport();
+  const geometry = () => main.evaluate(el => ({
+    documentTop: el.getBoundingClientRect().top + scrollY,
+    viewportTop: el.getBoundingClientRect().top,
+    documentHeight: document.documentElement.scrollHeight,
+    y: scrollY,
+  }));
+  const before = await geometry();
+  const headerHeight = (await header.boundingBox())!.height;
+
+  await page.mouse.move(180, 700);
   await page.mouse.wheel(0, 300);
-  await expect(trends).toHaveCount(0);
+  await expect.poll(async () => (await geometry()).y).toBeGreaterThan(150);
+  await expect(trends).not.toBeInViewport();
   await expect(search).toBeInViewport();
   await expect(page.getByRole("heading", { name: "우리 동네 물가" })).toBeInViewport();
   await expect(page.getByRole("combobox", { name: "동네 선택" })).toBeInViewport();
   await expect(page.getByRole("button", { name: "내 위치로 동네 찾기" })).toBeInViewport();
   await expect(page.getByRole("link", { name: "설정" })).toBeInViewport();
-  await expect.poll(async () => (await header.boundingBox())?.height ?? Infinity).toBeLessThan((before?.height ?? 0) - 50);
-  await page.mouse.wheel(0, -150);
-  await expect(trends).toBeVisible();
-  await expect.poll(async () => (await header.boundingBox())?.height ?? 0).toBeGreaterThan((before?.height ?? 0) - 1);
+
+  // Sample during the former 220ms animation window, not just after it.
+  const stable = await main.evaluate(async (el) => {
+    const rows: { top: number; height: number }[] = [];
+    const start = performance.now();
+    await new Promise<void>(resolve => {
+      const frame = () => {
+        rows.push({ top: el.getBoundingClientRect().top + scrollY, height: document.documentElement.scrollHeight });
+        if (performance.now() - start < 300) requestAnimationFrame(frame);
+        else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+    return rows;
+  });
+  expect(stable.every(row => Math.abs(row.top - before.documentTop) < 1 && row.height === before.documentHeight)).toBe(true);
+  expect(Math.abs((await header.boundingBox())!.height - headerHeight)).toBeLessThan(1);
+
+  const down = await geometry();
+  await page.mouse.wheel(0, -25);
+  await expect.poll(async () => (await geometry()).y).toBeLessThan(down.y - 10);
+  const up = await geometry();
+  // A small upward drag may move the content only by its scroll delta; it does not reopen a spacer.
+  expect(Math.abs(up.documentTop - down.documentTop)).toBeLessThan(1);
+  expect(Math.abs((up.viewportTop - down.viewportTop) + (up.y - down.y))).toBeLessThan(1);
+  expect(up.documentHeight).toBe(before.documentHeight);
+  await expect(trends).not.toBeInViewport();
+
+  await page.mouse.wheel(0, 6000);
+  const bottom = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  await expect.poll(async () => (await geometry()).y).toBe(bottom);
+  expect((await geometry()).documentHeight).toBe(before.documentHeight);
+
+  // A keyboard user can still reach the naturally scrolled-away statistics button.
+  await search.focus();
+  await search.press("Tab");
+  await expect(trends).toBeFocused();
+  await expect.poll(async () => (await trends.boundingBox())!.y).toBeGreaterThanOrEqual(headerHeight);
+
+  await page.mouse.wheel(0, -6000);
+  await expect.poll(async () => (await geometry()).y).toBe(0);
+  await expect(trends).toBeInViewport();
+  await trends.click();
+  await expect(page.getByRole("dialog", { name: "가격 동향" })).toBeVisible();
+  await page.getByRole("button", { name: "닫기" }).click();
+  await expect(trends).toBeFocused();
 });
 
+test("검색어를 빠르게 바꿔도 즉시 현재 검색 결과를 표시하고 가짜 로딩 상태가 없다", async ({ page }) => {
+  await page.goto("/mapo");
+  const search = page.getByRole("searchbox", { name: "품목 검색" });
+  const links = page.getByRole("search").getByRole("link");
+  const loadingStates = search.evaluate(async input => {
+    const states: string[] = [];
+    const observer = new MutationObserver(() => states.push(input.getAttribute("aria-busy") ?? "false"));
+    observer.observe(input, { attributes: true, attributeFilter: ["aria-busy"] });
+    await new Promise<void>(resolve => setTimeout(resolve, 850));
+    observer.disconnect();
+    return states;
+  });
+  await search.fill("고구마");
+  await expect(links.first()).toContainText("고구마");
+  await expect(search).not.toHaveAttribute("aria-busy", "true");
+  await search.fill("사과");
+  await expect(links.first()).toContainText("사과");
+  await expect(search).not.toHaveAttribute("aria-busy", "true");
+  await search.clear();
+  await expect(links).toHaveCount(0);
+  expect(await loadingStates).not.toContain("true");
+});
 test("Android 뒤로가기 이벤트는 가격 동향 모달만 닫고 종료를 예약하지 않는다", async ({ page }) => {
   await page.addInitScript(() => {
     const handlers: Array<(e: { canGoBack: boolean }) => void> = [];
