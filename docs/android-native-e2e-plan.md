@@ -5,6 +5,8 @@
 - 범위: Capacitor 안드로이드 앱(`apps/android`, 패키지 `io.github.chansoo1280.priceview`)의 **네이티브 기능만** 자동 테스트
 - 관련 문서: `docs/android-e2e-plan.md` 1장(네이티브 기능 정의), 1-7(수동 체크리스트), 2-5(앱 자동 테스트는 후속으로 미룸)
 
+> 2026-12-31: iOS 개발용 시뮬레이터 테스트가 추가되었다. 공통 웹과 각 플랫폼의 실제 네이티브 검증 차이·최종 합격 증거는 [스펙 009](specs/009-ios-development/specification.md)를 참조한다. 본 계획서의 Android 시나리오와 iOS 시나리오의 동일성을 뜻하지 않는다.
+
 ## 0. 목표와 범위
 
 `docs/android-e2e-plan.md` 1-7의 수동 체크리스트 중 **기기에서만 확인할 수 있는 것**을 자동화해, 앱 빌드나 `NativeBridge`, 오프라인 화면을 고칠 때 Pixel 9 에뮬레이터에서 명령 한 번으로 확인할 수 있게 함.

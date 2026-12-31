@@ -1,0 +1,46 @@
+# iOS 개발 지원 및 플랫폼별 자동 검증 Specification
+
+> 상태: **개발 구현 완료 / 시뮬레이터 CI 통과 / 배포 제외** · 2026-12-31 · develop `57ed57ec394223ba27933443e7ceb4dd80081b83`
+> 관련: [원격 웹 호환성](../003-remote-web-compatibility/specification.md) · [위치 정확도](../005-precise-location/specification.md) · [온보딩](../006-intro-onboarding/specification.md) · [Android 네이티브 E2E](../../android-native-e2e-plan.md) · [iOS 실행 안내](../../../apps/ios/README.md)
+
+## 1. 목표와 범위
+
+- iOS 개발용 Capacitor 9.2 SwiftUI/WKWebView 앱을 추가한다. 공용 Next.js 화면·API·가격 데이터·기존 Android 앱은 재사용한다. 신규 서버, DB, 구독 비용을 추가하지 않는다.
+- 현재 완료 기준은 iOS 시뮬레이터 빌드와 정의된 XCTest/XCUITest 전부 통과이다. iOS 17+ 타깃, Xcode 27+ 개발 환경. 실제 검증은 Xcode 27.1 / iOS 27.2 Simulator이다.
+- 앱스토어/정식 배포, TestFlight, 유료 개발자 계정, 실기기 서명은 현재 범위 밖이다. 원격 WebView 구성은 개발 전용이며 Release 컴파일을 차단한다. 운영 공용 웹 배포 정책은 스펙 003의 Android 범위를 유지한다.
+
+## 2. 기능 요구사항
+
+| ID | 공통/Android | iOS 개발 제공 방식 |
+|---|---|---|
+| FR-01 공용 화면 | 기존 Next.js 시작·홈·품목·설정·즐겨찾기와 API | 같은 브랜치의 Next 후보/데이터 연결. 네이티브 코드에서 가격 계산·DB 접근을 새로 만들지 않는다. |
+| FR-02 위치 | Android 정확/대략 권한 요청 | iOS Geolocation의 앱 사용 중 권한 요청; 정확도는 OS 결정. 동네 판별은 기기 내부, 좌표 저장·전송 금지. 거절/실패 시 직접 동네 선택을 유지한다. |
+| FR-03 앱 시작/저장 | 기존 localStorage, Android 마지막 경로 | 제한된 `pv.district`, `pv.favorites`, `pv.marketType`, `pv.lang` 및 검증된 마지막 경로를 UserDefaults에 보존하고 공용 저장소와 복원한다. 처음에는 소개, 기존 사용자는 저장 동네 홈. |
+| FR-04 탐색 | Android hardware back와 2회 종료 | iOS 시스템 방식 + 웹 화면 내 뒤로/설정 버튼. Android `backButton`/`exitApp` 호출하지 않는다. |
+| FR-05 버전/업데이트 | 현재/최신 버전, Google Play 업데이트 및 리뷰 | 앱 현재 버전만 표시. Google Play 관련 확인·리뷰 비노출. iOS 업데이트/스토어 연동은 미구현·범위 밖. |
+| FR-06 오프라인 | Android error path 및 수동·자동 복구 | HTTP 실패에 로컬 번들 오프라인 안내, 검증된 마지막 경로로 재시도. 실제 네트워크 단절에서의 자동복구는 별도 미검증이다. |
+| FR-07 경계 | 공식 웹, 네이티브 외부 동작 제한 | WKWebView에서 정확한 HTTPS 공식 origin 또는 개발 loopback HTTP만 신뢰. 외부 링크는 사용자에 의한 허용 scheme만; 신뢰되지 않는 script/iframe 이동, URL 경로·저장 키 위조 차단. |
+| FR-08 플랫폼 UI | Android 밝은 상태바/safe area/세로 방향 | iOS SwiftUI 컨테이너, safe area 및 밝은 스타일, 아이콘/스플래시와 한국어·영어·일본어 권한 설명. 실제 iOS 픽셀·회전·접근성 검증은 별도. |
+
+## 3. 플랫폼별 테스트 범위 및 현재 증거
+
+공용 웹 E2E는 양 플랫폼에서 재사용하는 웹 기능을 브라우저로 검증한다. 그렇다고 Android에서 검증한 기기 고유 시나리오가 iOS에서도 검증되었다는 의미는 아니다.
+
+| 범주 | Android 네이티브 E2E 실제 검사 | iOS 실제 시뮬레이터 검사 | iOS 남은 검증(현재 완료 기준 제외) |
+|---|---|---|---|
+| 공용 화면 | 별도의 공용 Playwright E2E; Android 후보 앱에도 동일 웹 연결 | 실제 Next 후보: 첫 소개 건너뛰기 → 홈 → 설정 → 앱 종료 및 재실행 시 홈 | 추가 iOS UI 기능을 전부 개별 검사한 것은 아님 |
+| 위치 | 네이티브 권한창 정확/대략, 허용·거부, 홈 위치 이동 및 위치서비스 비활성(실제 Android 에뮬레이터) | 메시지·로직 웹 검증, iOS Geolocation 구현 및 빌드 | CoreLocation 시스템 권한창, 허용/거부/정밀·대략 및 위치 변경 실제 사용자 경로 |
+| 상태바/safe area/회전 | 픽셀 색·아이콘·다크모드·헤더 좌표, 세로 고정 | 컨테이너 구현 및 앱 표시 | 실제 iOS 픽셀/노치/홈 인디케이터, 회전, VoiceOver·키보드 |
+| 탐색·종료 | 하드웨어 back, 두 번 종료·토스트, 설정 및 오프라인 뒤로 | 일반 앱 종료·재실행, Android 전용 리스너 분리(웹 호환 테스트) | iOS 화면 내 뒤로 버튼 독립 XCUITest; Android 하드웨어 종료 제스처는 적용하지 않음 |
+| 오프라인 | 비행기 모드, 수동·자동 재시도, 마지막 설정 경로 복귀 | fixture HTTP503 → 실제 오프라인 페이지 → 재시도 → 마지막 마포 경로 | 실제 네트워크 단절/재연결 시 자동복구·연결 상태 띠 |
+| 저장·신뢰 경계 | 기존 Android 마지막 경로 | XCTest 3개로 origin/path·로컬 오프라인 URL·허용 preference/scheme, fixture 사용자 동작으로 설정 저장 확인·금지 이동 차단 | 외부 링크 실제 Safari 전환, 저장소 삭제/OS별 복구 등 |
+| 버전/스토어 | Play 정책 흐름은 공용 웹 E2E로 검증, Play 실제 스토어 전환은 Android 네이티브 범위 아님 | 설정 현재 버전 `1.0`, Android 업데이트 버튼 없음 실제 확인 | iOS 스토어 업데이트/출시 자체가 범위 밖 |
+
+Android 실제 자동화는 `apps/android/e2e/README.md` 및 `checks/native.mjs`, `flows/back.yaml`, `offline.yaml`, `location.yaml`, `location-off.yaml`을 기준으로 한다(계획서 N-13/N-15 미구현, N-35 웹 E2E만). iOS 실제 시나리오는 `apps/ios/ios/App/AppTests/PriceViewPolicyTests.swift` 3개와 `AppUITests/PriceViewUITests.swift` 2개이다. fixture와 실제 서비스 웹을 구분한다. 브라우저 mock은 네이티브 합격 증거가 아니다.
+
+## 4. CI 및 출시 판정
+
+- `.github/workflows/ios-e2e.yml`: PR 및 develop 변경 경로, 공식 표준 `xcode-27` Mac runner. native-boundary(독립 fixture, XCTest + XCUITest), candidate-web(기존 E2E DB 읽기, 실제 Next 후보 XCUITest) 순차 실행. 후보 웹은 fork에서 비밀값 없이 실행하지 않는다. 시뮬레이터는 `CODE_SIGNING_ALLOWED=NO`, 개발자 유료 계정·정식 배포 없음.
+- 최종 [iOS CI 전체 PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368581): 검증 커밋 `02770c5c23d5be56a6078984219ccfbd4af98941`, native-boundary 18m24s, candidate-web 20m0s; XCTest 3/3, XCUITest 2/2. `testOnboardingHomeSettingsAndRelaunch` 120.309초, `TEST SUCCEEDED`. [Android CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368641), [Web CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368560), [Typecheck/unit CI PASS](https://github.com/chansoo1280/priceView/actions/runs/52905368706). 통합 후보 로컬 실제 DB 읽기 기반 Web E2E 104/104 PASS.
+- [PR #108](https://github.com/chansoo1280/priceView/pull/108) develop 병합 커밋 `57ed57ec394223ba27933443e7ceb4dd80081b83`; 최종 CI 검증 커밋과 파일 tree 동일(`git diff --exit-code`). deploy/master 변경 없음.
+- 실제 App Store 심사, 실제 iPhone 설치·서명, OS 버전별 테스트, 3절 남은 기기 시나리오는 현재 PASS에 포함되지 않는다. 필요 시 별도 사용자의 승인으로 범위를 확장한다. iOS 앱의 현 목표는 정의된 시뮬레이터 E2E 전체 통과로 충족했다.
