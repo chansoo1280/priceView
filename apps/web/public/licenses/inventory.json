@@ -12,7 +12,8 @@
     "name": "@capacitor/app",
     "version": "9.0.2",
     "owners": [
-      "@priceview/android"
+      "@priceview/android",
+      "@priceview/ios"
     ],
     "license": "MIT",
     "group": "android"
@@ -21,7 +22,8 @@
     "name": "@capacitor/core",
     "version": "9.2.0",
     "owners": [
-      "@priceview/android"
+      "@priceview/android",
+      "@priceview/ios"
     ],
     "license": "MIT",
     "group": "android"
@@ -30,10 +32,20 @@
     "name": "@capacitor/geolocation",
     "version": "9.0.1",
     "owners": [
-      "@priceview/android"
+      "@priceview/android",
+      "@priceview/ios"
     ],
     "license": "MIT",
     "group": "android"
+  },
+  {
+    "name": "@capacitor/ios",
+    "version": "9.2.0",
+    "owners": [
+      "@priceview/ios"
+    ],
+    "license": "MIT",
+    "group": "ios"
   },
   {
     "name": "@capacitor/synapse",

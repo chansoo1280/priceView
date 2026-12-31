@@ -10,6 +10,8 @@ import { CategoryBrowser } from "./CategoryBrowser";
 import { CpiLine } from "./CpiLine";
 import { MoversList } from "./MoversList";
 import { PriceSearchSection } from "./PriceSearchSection";
+import { HomeHeader } from "./HomeHeader";
+import { PriceTrendsDialog } from "./PriceTrendsDialog";
 
 type Params = { gu: string };
 type Props = { params: Promise<Params>; lang: Lang };
@@ -55,27 +57,31 @@ export async function HomePage({ params, lang }: Props) {
   return (
     <>
       <RememberDistrict gu={gu} />
-      <header className="relative flex flex-col gap-3 rounded-b-sheet bg-surface px-5 pt-[calc(18px+var(--sat))] pb-5 shadow-bar">
-        <div className="flex items-center justify-between">
-          <h1 className="text-22 font-extrabold text-ink-strong">{t.home.title}</h1>
-          <IconButton icon="/icons/setting.svg" label={t.common.settings} href={localePath(lang, "/settings")} />
-        </div>
-        <DistrictPicker current={gu} suffix="" saveAsHome />
-        <PriceSearchSection gu={gu} items={searchItems} />
-        <p className="text-13 text-muted">
-          {basisText(basis, lang)} · {t.home.sinceLast(WINDOW_WEEKS)}
-        </p>
-        <p className="text-17 font-semibold">
-          {t.home.upLabel} <span className="text-up">{t.home.count(home.up)}</span> · {t.home.downLabel}{" "}
-          <span className="text-down">{t.home.count(home.down)}</span>
-        </p>
-        <CpiLine cpi={cpi} lang={lang} />
-      </header>
+      <HomeHeader
+        title={t.home.title}
+        district={<DistrictPicker current={gu} suffix="" saveAsHome variant="home-header" />}
+        settings={<IconButton icon="/icons/setting.svg" label={t.common.settings} href={localePath(lang, "/settings")} />}
+        search={<PriceSearchSection gu={gu} items={searchItems} />}
+        stats={
+          <>
+            <p className="text-13 text-muted">
+              {basisText(basis, lang)} · {t.home.sinceLast(WINDOW_WEEKS)}
+            </p>
+            <p className="home-header-summary text-17 font-semibold">
+                {t.home.upLabel} <span className="text-up">{t.home.count(home.up)}</span> · {t.home.downLabel}{" "}
+                <span className="text-down">{t.home.count(home.down)}</span>
+            </p>
+            <div className="home-header-cpi">
+              <CpiLine cpi={cpi} lang={lang} />
+              <PriceTrendsDialog empty={!home.cheap.length && !home.pricey.length}>
+                <MoversList gu={gu} lang={lang} title={t.home.cheapNow} movers={movers(home.cheap)} />
+                <MoversList gu={gu} lang={lang} title={t.home.priceyNow} movers={movers(home.pricey)} />
+              </PriceTrendsDialog>
+            </div>
+          </>
+        }
+      />
       <main>
-        <div className="grid gap-4 px-5 pt-5 pb-1">
-          <MoversList gu={gu} lang={lang} title={t.home.cheapNow} movers={movers(home.cheap)} />
-          <MoversList gu={gu} lang={lang} title={t.home.priceyNow} movers={movers(home.pricey)} />
-        </div>
         <CategoryBrowser
           gu={gu}
           categories={categories.map((c) => ({

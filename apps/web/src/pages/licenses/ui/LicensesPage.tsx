@@ -9,6 +9,7 @@ const groups = [
   ["webRuntime", "web-runtime"],
   ["android", "android"],
   ["androidEmbedded", "android-embedded"],
+  ["ios", "ios"],
   ["serverBuild", "server-build"],
 ] as const;
 

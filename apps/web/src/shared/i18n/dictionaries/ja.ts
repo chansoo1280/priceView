@@ -11,6 +11,7 @@ export const ja: Dictionary = {
     intro: "アプリの紹介",
   },
   common: {
+    close: "閉じる",
     back: "戻る",
     backHome: "ホームへ",
     settings: "設定",
@@ -84,6 +85,8 @@ export const ja: Dictionary = {
     label: "言語 / Language",
   },
   home: {
+    trends: "価格動向",
+    trendsEmpty: "表示する価格動向がありません。",
     title: "マイエリアの物価",
     sinceLast: (weeks) => `前${weeks}週比`,
     upLabel: "値上がり",
@@ -133,7 +136,7 @@ export const ja: Dictionary = {
     updateCycle: "更新頻度",
     everyWednesday: "毎週水曜日",
     credits: "協力してくれた人たち",
-    creditRoles: { dev: "開発", design: "デザイン" },
+    creditRoles: { dev: "開発", design: "初期デザイン" },
     aiSection: "AIアシスタント",
     policies: "規約とポリシー",
     privacy: "プライバシーポリシー",
@@ -153,6 +156,7 @@ export const ja: Dictionary = {
     webRuntime: "ウェブライブラリ",
     android: "Androidライブラリ",
     androidEmbedded: "Android SDK 内蔵ライセンス原文",
+    ios: "iOSライブラリ",
     serverBuild: "サーバーと開発ツール",
     loading: "ライセンスを読み込み中です。",
     failed: "読み込めませんでした。再試行",

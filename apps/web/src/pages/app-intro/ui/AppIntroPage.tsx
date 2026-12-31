@@ -34,7 +34,10 @@ export function AppIntroPage() {
   return (
     <IntroCards
       onSkip={close}
-      topLeft={(rememberCard) => <LanguageSelect variant="compact" onBeforeSwitch={rememberCard} />}
+      topBarClassName="mt-3"
+      topLeft={(rememberCard) => (
+        <LanguageSelect variant="compact" onBeforeSwitch={rememberCard} className="[&>select]:border-0 [&>select]:bg-transparent [&>select]:text-ink-strong [&>select]:shadow-none [&>select:focus-visible]:outline-2 [&>select:focus-visible]:outline-active [&>img]:brightness-0 after:border-ink-strong!" />
+      )}
       lastAction={
         <button type="button" className={introPrimaryButton} onClick={() => choose(picked)}>
           {t.intro.start}

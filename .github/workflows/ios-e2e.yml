@@ -1,0 +1,123 @@
+name: iOS development build and E2E
+on:
+  pull_request:
+    branches: [develop, master]
+    paths:
+      - "apps/ios/**"
+      - "apps/web/src/**"
+      - "apps/web/public/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/ios-e2e.yml"
+  push:
+    branches: [develop]
+    paths:
+      - 'apps/ios/**'
+      - 'apps/web/**'
+      - 'packages/shared/**'
+      - 'packages/db/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/ios-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: ios-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-boundary:
+    # Official standard ARM64 Xcode 27 runner (free on public repositories).
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --package-import-method=copy --filter @priceview/ios...
+      - run: pnpm --filter @priceview/ios test
+      - name: Start native-only fixture
+        run: |
+          node apps/ios/scripts/fixture-server.mjs > "$RUNNER_TEMP/ios-fixture.log" 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3215/ && exit 0; sleep 1; done
+          exit 1
+      - name: Sync development shell
+        env:
+          PRICEVIEW_IOS_WEB_URL: http://127.0.0.1:3215
+        run: pnpm --filter @priceview/ios sync
+      - name: Select simulator
+        id: sim
+        run: node apps/ios/scripts/select-simulator.mjs
+      - name: XCTest and native-boundary XCUITest
+        working-directory: apps/ios/ios/App
+        run: |
+          xcodebuild -version
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
+            -only-testing:AppTests -only-testing:AppUITests/PriceViewUITests/testNativeBoundaryAndOfflineRetry \
+            -resultBundlePath "$RUNNER_TEMP/ios-native.xcresult" test
+      - name: Upload native result on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-native-failure
+          path: |
+            ${{ runner.temp }}/ios-fixture.log
+            ${{ runner.temp }}/ios-native.xcresult
+          retention-days: 7
+
+  candidate-web:
+    # Standard macOS runners can be scarce: avoid competing with our first native job.
+    needs: native-boundary
+    # PRs from forks get no DB secret; the native-boundary job above still runs.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    environment: API_KEY
+    runs-on: xcode-27
+    timeout-minutes: 35
+    env:
+      DATABASE_URL: ${{ secrets.E2E_DATABASE_URL || secrets.DATABASE_URL }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --package-import-method=copy --filter @priceview/ios... --filter @priceview/web...
+      - name: Build candidate web and start loopback
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::Read-only E2E database secret missing"; exit 1; }
+          pnpm --filter @priceview/web build
+          pnpm --filter @priceview/web start -H 127.0.0.1 -p 3215 > "$RUNNER_TEMP/ios-web.log" 2>&1 &
+          for i in {1..60}; do curl -fsS http://127.0.0.1:3215/ >/dev/null && exit 0; sleep 1; done
+          exit 1
+      - name: Sync candidate app
+        env:
+          PRICEVIEW_IOS_WEB_URL: http://127.0.0.1:3215
+        run: pnpm --filter @priceview/ios sync
+      - name: Select simulator
+        id: sim
+        run: node apps/ios/scripts/select-simulator.mjs
+      - name: Candidate web user journey on iOS
+        working-directory: apps/ios/ios/App
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
+            -only-testing:AppUITests/PriceViewUITests/testOnboardingHomeSettingsAndRelaunch \
+            -resultBundlePath "$RUNNER_TEMP/ios-candidate.xcresult" test
+      - name: Upload candidate result on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-candidate-failure
+          path: ${{ runner.temp }}/ios-candidate.xcresult
+          retention-days: 7

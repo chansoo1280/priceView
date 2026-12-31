@@ -35,7 +35,10 @@ test("카테고리 탭을 누르면 그 탭이 선택되고 품목군이 보인�
 
 test("즐겨찾기가 비어 있으면 안내 문구를 보여 준다", async ({ page }) => {
   await page.goto("/mapo");
-  await page.getByRole("tab", { name: "★ 즐겨찾기" }).click();
+  const favorite = page.getByRole("tab", { name: "즐겨찾기" });
+  await expect(favorite).toHaveText("");
+  await expect(favorite).toHaveAccessibleName("즐겨찾기");
+  await favorite.click();
   await expect(page.getByText("품목 화면에서 ☆를 누르면 여기에 모여요.")).toBeInViewport();
 });
 
@@ -83,4 +86,166 @@ test("설정 버튼으로 설정 화면에 간다", async ({ page }) => {
   await page.getByRole("link", { name: "설정" }).click();
   await expect(page).toHaveURL("/settings");
   await expect(page.getByRole("heading", { name: "설정" })).toBeVisible();
+});
+
+test("품목 검색은 이름에 직접 일치하는 결과가 먼저이고 방향키와 Enter로 이동한다", async ({ page }) => {
+  await page.goto("/mapo");
+  const search = page.getByRole("searchbox", { name: "품목 검색" });
+  await search.fill("고구마");
+  const first = page.getByRole("search").getByRole("link").first();
+  await expect(first).toContainText(/고구마/);
+  const href = await first.getAttribute("href");
+  await search.press("ArrowDown");
+  await expect(first).toBeFocused();
+  await first.press("ArrowUp");
+  await expect(search).toBeFocused();
+  await search.press("Enter");
+  await expect(page).toHaveURL(href!);
+});
+
+test("검색 Escape는 결과를 숨기고 키보드 포커스를 검색창으로 돌려준다", async ({ page }) => {
+  await page.goto("/mapo");
+  const search = page.getByRole("searchbox", { name: "품목 검색" });
+  await search.fill("고구마");
+  await search.press("ArrowDown");
+  const first = page.getByRole("search").getByRole("link").first();
+  await expect(first).toBeFocused();
+  await first.press("Escape");
+  await expect(search).toBeFocused();
+  await expect(page.getByRole("search").getByRole("link")).toHaveCount(0);
+});
+
+test("품목 분류 탭의 방향키 전환과 빈 즐겨찾기에는 긴 여백이 없다", async ({ page }) => {
+  await page.goto("/mapo");
+  const region = page.getByRole("region", { name: "품목 분류" });
+  const category = region.getByRole("tab", { name: "채소", exact: true });
+  const fruits = region.getByRole("tab", { name: "과일", exact: true });
+  await category.focus();
+  await category.press("ArrowRight");
+  await expect(fruits).toHaveAttribute("aria-selected", "true");
+  await expect(fruits).toBeFocused();
+  await expect(region.getByRole("tabpanel")).toHaveCount(1);
+  await expect(region.getByRole("tabpanel")).toHaveAccessibleName("과일");
+  await fruits.press("Home");
+  const favorites = region.getByRole("tab", { name: "즐겨찾기" });
+  await expect(favorites).toHaveAttribute("aria-selected", "true");
+  const empty = page.getByText("품목 화면에서 ☆를 누르면 여기에 모여요.");
+  await expect(empty).toBeInViewport();
+  const panel = region.getByRole("tabpanel");
+  const size = await panel.boundingBox();
+  expect(size?.height).toBeLessThan(240);
+  await expect.poll(() => panel.evaluate((el) => Math.max(0, document.documentElement.scrollHeight - Math.max(innerHeight, el.getBoundingClientRect().bottom + scrollY)))).toBeLessThan(24);
+});
+
+test("가격 동향 모달에서 닫기와 Escape 후 원래 버튼으로 돌아온다", async ({ page }) => {
+  await page.goto("/mapo");
+  const trigger = page.getByRole("button", { name: "가격 동향" });
+  const dialog = page.getByRole("dialog", { name: "가격 동향" });
+  await expect(page.getByRole("heading", { name: /지금 (싼|비싼) 품목/ })).toHaveCount(0);
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "지금 싼 품목 · 평소 대비" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "지금 비싼 품목 · 평소 대비" })).toBeVisible();
+  const close = dialog.getByRole("button", { name: "닫기" });
+  await expect(close).toBeFocused();
+  await close.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await close.click();
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
+test("스크롤하면 통계만 접히고 제목·동네·위치·설정·검색은 계속 표시된다", async ({ page }) => {
+  await page.goto("/mapo");
+  const header = page.getByRole("banner");
+  const search = page.getByRole("searchbox", { name: "품목 검색" });
+  const trends = page.getByRole("button", { name: "가격 동향" });
+  await expect(trends).toBeVisible();
+  const before = await header.boundingBox();
+  await page.mouse.wheel(0, 300);
+  await expect(trends).toHaveCount(0);
+  await expect(search).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "우리 동네 물가" })).toBeInViewport();
+  await expect(page.getByRole("combobox", { name: "동네 선택" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "내 위치로 동네 찾기" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "설정" })).toBeInViewport();
+  await expect.poll(async () => (await header.boundingBox())?.height ?? Infinity).toBeLessThan((before?.height ?? 0) - 50);
+  await page.mouse.wheel(0, -150);
+  await expect(trends).toBeVisible();
+  await expect.poll(async () => (await header.boundingBox())?.height ?? 0).toBeGreaterThan((before?.height ?? 0) - 1);
+});
+
+test("Android 뒤로가기 이벤트는 가격 동향 모달만 닫고 종료를 예약하지 않는다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const handlers: Array<(e: { canGoBack: boolean }) => void> = [];
+    const App = {
+      addListener: async (name: string, fn: (e: { canGoBack: boolean }) => void) => {
+        if (name === "backButton") handlers.push(fn);
+        return { remove: async () => { const i = handlers.indexOf(fn); if (i >= 0) handlers.splice(i, 1); } };
+      },
+      getInfo: async () => ({ version: "1.0.4", build: "5" }),
+      exitApp: async () => { sessionStorage.setItem("exited", "true"); },
+    };
+    Object.assign(window, {
+      Capacitor: { isNativePlatform: () => true, Plugins: { App } },
+      simulateNativeBack: () => handlers.forEach(fn => fn({ canGoBack: true })),
+    });
+  });
+  await page.route("**/api/app-policy/android", route => route.fulfill({ json: { schemaVersion: 1, minimumVersionCode: 1, latestVersionCode: 5, latestVersionName: "1.0.4", mode: "off" } }));
+  await page.goto("/mapo");
+  await page.getByRole("button", { name: "가격 동향" }).click();
+  const dialog = page.getByRole("dialog", { name: "가격 동향" });
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => (window as unknown as { simulateNativeBack: () => void }).simulateNativeBack());
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL("/mapo");
+  expect(await page.evaluate(() => sessionStorage.getItem("exited"))).toBeNull();
+  await expect(page.getByText(/한 번 더.*종료/)).toHaveCount(0);
+});
+
+test("카테고리 슬라이드 중 이전 품목이 잘리지 않고 도착 후 빈 패널 높이에 맞춘다", async ({ page }) => {
+  await page.goto("/mapo");
+  const region = page.getByRole("region", { name: "품목 분류" });
+  const vegetables = region.getByRole("tab", { name: "채소", exact: true });
+  const favorites = region.getByRole("tab", { name: "즐겨찾기", exact: true });
+  await expect(vegetables).toHaveAttribute("aria-selected", "true");
+
+  const capture = async (click: () => Promise<void>) => {
+    // Inspect the rendered panel geometry over the real user-visible slide, not internal state.
+    const samples = region.evaluate(async (element) => {
+      const track = element.querySelector('[role="tabpanel"]')?.parentElement;
+      if (!track) throw Error("category track missing");
+      const rows: { left: number; width: number; clipped: boolean; height: number; visibleHeight: number }[] = [];
+      const start = performance.now();
+      await new Promise<void>((resolve) => {
+        const frame = () => {
+          const width = track.clientWidth;
+          const left = track.scrollLeft;
+          const height = track.getBoundingClientRect().height;
+          const visible = Array.from(track.children).filter((_, i) =>
+            Math.min((i + 1) * width, left + width) - Math.max(i * width, left) > 1,
+          );
+          const visibleHeight = Math.max(...visible.map((panel) => (panel as HTMLElement).offsetHeight));
+          rows.push({ left, width, height, visibleHeight, clipped: visibleHeight > height + 1 });
+          if (performance.now() - start < 850) requestAnimationFrame(frame);
+          else resolve();
+        };
+        requestAnimationFrame(frame);
+      });
+      return rows;
+    });
+    await click();
+    const frames = await samples;
+    expect(frames.some((f) => f.left > 2 && f.left < f.width - 2)).toBe(true);
+    expect(frames.filter((f) => f.clipped)).toEqual([]);
+    const final = frames.at(-1)!;
+    expect(Math.abs(final.height - final.visibleHeight)).toBeLessThan(2);
+  };
+  await capture(() => favorites.click());
+  await expect(favorites).toHaveAttribute("aria-selected", "true");
+  await expect(region.getByRole("tabpanel")).toHaveAccessibleName("즐겨찾기");
+  await capture(() => vegetables.click());
+  await expect(vegetables).toHaveAttribute("aria-selected", "true");
 });

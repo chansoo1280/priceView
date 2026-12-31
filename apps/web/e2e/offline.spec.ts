@@ -30,7 +30,7 @@ test("사용 중 연결이 끊기면 안내 띠가 나오고, 연결되면 사�
   await context.setOffline(true);
   await expect(banner).toBeVisible();
   // The screen already shown stays usable.
-  await page.getByRole("tab", { name: "★ 즐겨찾기" }).click();
+  await page.getByRole("tab", { name: "즐겨찾기" }).click();
   await expect(page.getByRole("heading", { name: "우리 동네 물가" })).toBeVisible();
 
   await context.setOffline(false);

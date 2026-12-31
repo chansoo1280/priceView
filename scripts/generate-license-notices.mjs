@@ -38,7 +38,8 @@ export function runtimeInventory() {
 // These are native/server-side optional modules or actual build/test tools pulled in via peer edges.
 // Listing them does not claim their binaries are distributed to browser/Android users.
 export function classify({ name, owners }) {
-  if (owners.length === 1 && owners[0] === "@priceview/android") return "android";
+  if (owners.includes("@priceview/android") && owners.every(owner => owner === "@priceview/android" || owner === "@priceview/ios")) return "android";
+  if (owners.length === 1 && owners[0] === "@priceview/ios") return "ios";
   if (!owners.includes("@priceview/web") ||
     /^(?:@img\/|@next\/(?:swc-|safe-image-optimization)|@parcel\/watcher|@emnapi\/|@playwright\/|@types\/)/.test(name) ||
     /^(?:sharp|sass|playwright|playwright-core|drizzle-orm|server-only|client-only|@neondatabase\/serverless|@next\/env|caniuse-lite|baseline-browser-mapping|chokidar|readdirp|detect-libc|node-addon-api|undici-types|csstype|picomatch|picocolors|is-glob|is-extglob|postcss|source-map-js|nanoid)$/.test(name)) return "server-build";
@@ -93,7 +94,7 @@ async function generate() {
   const installed = installedPackages();
   const list = runtimeInventory();
   const entries = [];
-  const actual = { "web-runtime": new Map(), android: new Map() };
+  const actual = { "web-runtime": new Map(), android: new Map(), ios: new Map() };
   const registry = [];
   for (const entry of list) {
     const metadata = await packageMetadata(entry, installed);
@@ -110,7 +111,10 @@ async function generate() {
     if (!metadata.base) throw new Error("Install distribution dependency before generating notices: " + id);
     const files = noticeFiles(metadata.base);
     if (!files.length) throw new Error("Review missing distribution license text: " + id);
-    for (const file of files) appendText(actual[group], id + "/" + file.name, file.text);
+    for (const file of files) {
+      appendText(actual[group], id + "/" + file.name, file.text);
+      if (entry.owners.includes("@priceview/ios") && group !== "ios") appendText(actual.ios, id + "/" + file.name, file.text);
+    }
     // Next ships some bundled modules; their notices are not separate lockfile entries.
     if (entry.name === "next") {
       const compiled = join(metadata.base, "dist/compiled");
@@ -142,12 +146,14 @@ async function generate() {
     read(join(manual, "ionic-native-islands-MIT.txt")) + "\n\n" + apache;
   const android = "Android app — runtime component notices\nAdditional full embedded third-party license texts from resolved AAR/JAR archives are in android-embedded.txt (including Google Play SDK libraries).\n" + native + "\n\nResolved release runtime Maven graph (including metadata/BOM entries):\n" + nativeList + "\n\n" + nativeTexts +
     renderNotices(actual.android) + "\n\n" + own + "\n\n" + microsoft;
+  const ios = "iOS development app — native dependencies\nSwiftPM ion-ios-geolocation 3.0.0 (MIT), https://github.com/ionic-team/ion-ios-geolocation/tree/3.0.0\n" +
+    read(join(manual, "ionic-ios-geolocation-MIT.txt")) + "\n\n" + renderNotices(actual.ios) + "\n\n" + own + "\n\n" + microsoft;
   const web = "Web runtime and bundled framework notices\nSwagger UI 5.36.0 (Apache-2.0) is loaded from jsDelivr, not re-distributed as a repository asset.\n" + apache + renderNotices(actual["web-runtime"]);
   const serverBuild = "Server/build dependencies (including conditional OS/CPU packages and optional peers). These are not distributed as browser or Android application code.\n" +
     "Next.js uses sharp 0.35.6; prebuilt libvips packages have LGPL-3.0-or-later terms. Hosting alone is not a distribution of libvips; if shipping a server binary/container, comply with corresponding LGPL notices/source and relinking conditions.\n" +
     "https://github.com/lovell/sharp-libvips\nhttps://www.gnu.org/licenses/lgpl-3.0.html\n\n" +
     registry.join("\n") + "\n\n" + read(join(manual, "LGPL-3.0.txt")) + "\n\n" + read(join(manual, "GPL-3.0.txt")) + "\n";
-  for (const [name, content] of Object.entries({ "app-assets": assets, "web-runtime": web, android, "server-build": serverBuild })) {
+  for (const [name, content] of Object.entries({ "app-assets": assets, "web-runtime": web, android, ios, "server-build": serverBuild })) {
     writeFileSync(join(publicDir, name + ".txt"), content.trim() + "\n");
   }
   writeFileSync(join(publicDir, "inventory.json"), JSON.stringify(entries, null, 2) + "\n");

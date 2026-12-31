@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "ソウル物価";
+"NSLocationWhenInUseUsageDescription" = "現在地からソウルの区を探します。位置は端末内のみで処理し、保存やサーバーへの送信は行いません。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "現在地からソウルの区を探します。位置は端末内のみで処理し、保存やサーバーへの送信は行いません。";

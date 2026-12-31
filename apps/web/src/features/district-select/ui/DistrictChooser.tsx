@@ -44,7 +44,7 @@ export function DistrictChooser({ value, onChange, onLocate }: Props) {
         <span className="relative after:pointer-events-none after:absolute after:top-1/2 after:right-3.5 after:size-1.75 after:-translate-y-[70%] after:rotate-45 after:border-r-2 after:border-b-2 after:border-chevron after:content-['']">
           <select
             aria-label={t.district.pick}
-            className="h-10 appearance-none rounded-full border border-line bg-white pr-8.5 pl-4 text-16 text-ink shadow-control"
+            className="h-11 appearance-none rounded-full border border-line bg-white pr-8.5 pl-4 text-16 text-ink shadow-control"
             value={value}
             onChange={(e) => onChange(e.target.value)}
           >
