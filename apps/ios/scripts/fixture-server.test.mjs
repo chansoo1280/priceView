@@ -19,6 +19,8 @@ test("fixture causes real socket loss and restores its listener without an HTTP 
     const base = `http://127.0.0.1:${port}`;
     assert.equal((await fetch(base)).status, 200);
     assert.equal((await fetch(base + "/error")).status, 503);
+    assert.match(await (await fetch(base + "/items/42/districts?gu=jongno")).text(), /종로구 조회 비교/);
+    assert.match(await (await fetch(base + "/items/42/districts")).text(), /조회 구 정보 분실/);
     await assert.rejects(fetch(base + "/transport"));
     await assert.rejects(fetch(base + "/mapo"));
     // Port 0 would select a new random port on recovery; fixture must reopen same actual port.

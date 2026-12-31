@@ -67,6 +67,33 @@ final class PriceViewUITests: XCTestCase {
         XCTAssertFalse(web.buttons["다시 시도"].exists)
     }
 
+    // Real TCP connection loss, app process termination and relaunch, then automatic
+    // recovery. The fixture returns a different visible result when the gu context is lost.
+    func testNativeOfflineRelaunchRetainsDistrictComparisonContext() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        let web = app.webViews.firstMatch
+        let comparison = web.links["조회 구 비교 열기"]
+        XCTAssertTrue(comparison.waitForExistence(timeout: 60))
+        visible(comparison, in: web)
+        comparison.tap()
+        let expected = web.staticTexts["종로구 조회 비교"]
+        XCTAssertTrue(expected.waitForExistence(timeout: 30), app.debugDescription)
+        let outage = web.links["앱 재시작 연결 끊김 시험"]
+        XCTAssertTrue(outage.waitForExistence(timeout: 10))
+        visible(outage, in: web)
+        outage.tap()
+        let retry = web.buttons["다시 시도"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 25), app.debugDescription)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(retry.waitForExistence(timeout: 25), "Relaunch during the actual TCP outage must still land on the bundled offline page. " + app.debugDescription)
+        XCTAssertTrue(expected.waitForExistence(timeout: 100), app.debugDescription)
+        XCTAssertFalse(web.staticTexts["조회 구 정보 분실"].exists)
+        XCTAssertFalse(retry.exists)
+    }
+
     func testNativeUserLinkOpensSafariAndReturns() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
@@ -74,11 +101,244 @@ final class PriceViewUITests: XCTestCase {
         let web = app.webViews.firstMatch
         let link = web.links["외부 브라우저 열기"]
         XCTAssertTrue(link.waitForExistence(timeout: 60))
+        visible(link, in: web)
         link.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30))
         app.activate()
         XCTAssertTrue(web.staticTexts["네이티브 연결 시험"].waitForExistence(timeout: 30))
+    }
+
+
+    // The reset UI exists only in the loopback simulator harness. A successful
+    // reset is observed before the actual Next app loads; this avoids mistaking
+    // retained WKWebView storage for native UserDefaults restoration.
+    private func resetWebStorageAndLaunch(_ app: XCUIApplication, mode: String) -> XCUIElement {
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchEnvironment = ["PRICEVIEW_UI_TEST_RESET": mode]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["웹 저장소 삭제 완료"].waitForExistence(timeout: 30), app.debugDescription)
+        app.buttons["계속"].tap()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 40))
+        return web
+    }
+
+    private func showLastIntroCard(_ web: XCUIElement) {
+        XCTAssertTrue(web.staticTexts["서울 생필품 물가를 한눈에"].waitForExistence(timeout: 60))
+        web.buttons["다음"].tap()
+        XCTAssertTrue(web.staticTexts["지금 살 때인지 알려 드려요"].waitForExistence(timeout: 15))
+        web.buttons["다음"].tap()
+        XCTAssertTrue(web.staticTexts["우리 동네부터 볼까요?"].waitForExistence(timeout: 15))
+    }
+
+    private func labelledControl(_ web: XCUIElement, _ label: String) -> XCUIElement {
+        web.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value != nil", label)).firstMatch
+    }
+
+    // WKWebView HTML selects use a genuine iOS picker or option menu depending on runtime.
+    // Match the visible option name, never an internal option value.
+    private func chooseOption(_ app: XCUIApplication, _ control: XCUIElement, _ option: String) {
+        XCTAssertTrue(control.waitForExistence(timeout: 25), app.debugDescription)
+        control.tap()
+        let wheel = app.pickerWheels.firstMatch
+        let visibleOption = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", option)).firstMatch
+        // The initial menu may not show Mapo in the first viewport of 26 districts.
+        // Scroll the real picker/menu instead of choosing a hidden option via the DOM.
+        if !wheel.waitForExistence(timeout: 2) {
+            for _ in 0..<8 where !visibleOption.isHittable { app.swipeUp() }
+        }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            wheel.exists || (visibleOption.exists && visibleOption.isHittable)
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed, app.debugDescription)
+        if wheel.exists {
+            wheel.adjust(toPickerWheelValue: option)
+            let done = app.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "완료"])).firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 10), app.debugDescription)
+            done.tap()
+        } else {
+            visibleOption.tap()
+        }
+    }
+
+    private func expectValue(_ control: XCUIElement, contains value: String, app: XCUIApplication) {
+        let predicate = NSPredicate { _, _ in control.exists && (control.value as? String)?.contains(value) == true }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 35), .completed, app.debugDescription)
+    }
+
+    private func visible(_ element: XCUIElement, in web: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 30), web.debugDescription)
+        for _ in 0..<6 where !element.isHittable { web.swipeUp() }
+        XCTAssertTrue(element.isHittable, web.debugDescription)
+    }
+
+    private func tab(_ web: XCUIElement, _ title: String) -> XCUIElement {
+        // ARIA tabs can appear as buttons or a named tab in the WebKit AX tree.
+        let button = web.buttons[title]
+        if button.exists { return button }
+        return web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    func testY1FirstRunLocationDeniedOutsideSeoulAndAllowed() {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .location)
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 35.1796, longitude: 129.0756)) // Busan, synthetic coordinate
+        defer { XCUIDevice.shared.location = nil }
+        let intro = resetWebStorageAndLaunch(app, mode: "all")
+        showLastIntroCard(intro)
+        intro.buttons["내 위치로 찾기"].tap()
+        tapPermission(["Don't Allow", "Don’t Allow", "허용 안 함", "허용하지 않음"])
+        XCTAssertTrue(intro.staticTexts["위치 권한이 없어요. 동네를 직접 골라 주세요."].waitForExistence(timeout: 30))
+        XCTAssertTrue(labelledControl(intro, "직접 고르기").exists)
+        // A repeated denied request should retain the manual choice (no fabricated permission response).
+        intro.buttons["내 위치로 찾기"].tap()
+        XCTAssertTrue(intro.staticTexts["위치 권한이 없어요. 동네를 직접 골라 주세요."].waitForExistence(timeout: 30))
+        XCTAssertTrue(intro.buttons["시작"].isHittable)
+        app.terminate()
+        app.resetAuthorizationStatus(for: .location)
+        let allowed = resetWebStorageAndLaunch(app, mode: "all")
+        showLastIntroCard(allowed)
+        allowed.buttons["내 위치로 찾기"].tap()
+        tapPermission(["Allow While Using App", "Allow While Using the App", "앱을 사용하는 동안 허용", "앱 사용 중 허용"])
+        XCTAssertTrue(allowed.staticTexts["서울 안에서만 자동으로 고를 수 있어요."].waitForExistence(timeout: 40), app.debugDescription)
+        XCTAssertTrue(allowed.buttons["시작"].isHittable)
+        // Change the real simulator location, not the page's geolocation API. A new request
+        // completes the first-run flow into Mapo without another simulated permission.
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 37.5663, longitude: 126.9019))
+        allowed.buttons["내 위치로 찾기"].tap()
+        XCTAssertTrue(allowed.staticTexts["우리 동네 물가"].waitForExistence(timeout: 40))
+        expectValue(labelledControl(allowed, "동네 선택"), contains: "마포구", app: app)
+    }
+
+    func testY2ActualTouchSearchMarketChartAndComparison() {
+        let app = XCUIApplication()
+        let web = launchHome(app)
+        let district = labelledControl(web, "동네 선택")
+        XCTAssertTrue(district.waitForExistence(timeout: 20))
+        if (district.value as? String)?.contains("마포구") != true { chooseOption(app, district, "마포구") }
+        expectValue(district, contains: "마포구", app: app)
+        let header = web.otherElements["banner"].staticTexts["우리 동네 물가"].firstMatch
+        let searchField = web.searchFields["품목 검색"]
+        let search = searchField.exists ? searchField : web.textFields["품목 검색"]
+        XCTAssertTrue(header.waitForExistence(timeout: 30))
+        let beforeY = header.frame.minY
+        let trend = web.buttons["가격 동향"]
+        XCTAssertTrue(trend.isHittable)
+        let firstVegetable = web.links["배추"]
+        XCTAssertTrue(firstVegetable.waitForExistence(timeout: 30))
+        let beforeTile = firstVegetable.frame.minY
+        web.swipeUp()
+        let scrolled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            firstVegetable.frame.minY < beforeTile - 30
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [scrolled], timeout: 15), .completed, app.debugDescription)
+        XCTAssertEqual(header.frame.minY, beforeY, accuracy: 5)
+        XCTAssertTrue(search.isHittable)
+        // Physical gestures on the WKWebView content, with both long and short panels.
+        web.swipeDown()
+        visible(firstVegetable, in: web)
+        firstVegetable.swipeLeft()
+        let apple = web.links["사과"]
+        XCTAssertTrue(apple.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(apple.isHittable, app.debugDescription)
+        apple.swipeRight()
+        XCTAssertTrue(firstVegetable.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(firstVegetable.isHittable, app.debugDescription)
+        // Native XCTest input; no JS filling, DOM evaluation, or simulated page search.
+        XCTAssertTrue(search.isHittable)
+        search.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        search.typeText("고구마")
+        let match = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "고구마 100g")).firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 20), app.debugDescription)
+        match.tap()
+        XCTAssertTrue(web.staticTexts["감자·고구마"].waitForExistence(timeout: 40))
+        let supermarket = tab(web, "대형마트")
+        XCTAssertTrue(supermarket.waitForExistence(timeout: 20))
+        supermarket.tap()
+        let chart = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "고구마 100g")).firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 25))
+        // The synthetic fixture has a distinct supermarket price (2,222원).
+        let price = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "2,222")).firstMatch
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            supermarket.isSelected || chart.label.contains("2,222") || price.exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 20), .completed, app.debugDescription)
+        chart.tap()
+        let note = web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "최근 12개월 월평균")).firstMatch
+        visible(note, in: web)
+        let compare = web.links["구별 가격 보기 ›"].firstMatch
+        visible(compare, in: web)
+        compare.tap()
+        let comparisonHeader = web.otherElements["banner"].staticTexts["고구마 100g"].firstMatch
+        XCTAssertTrue(comparisonHeader.waitForExistence(timeout: 40), app.debugDescription)
+        XCTAssertTrue(web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "서울 전체")).firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "마포구")).firstMatch.waitForExistence(timeout: 30))
+        visible(web.buttons["뒤로"], in: web)
+        web.buttons["뒤로"].tap()
+        XCTAssertTrue(web.staticTexts["감자·고구마"].waitForExistence(timeout: 35))
+        web.links["홈으로"].tap()
+        XCTAssertTrue(header.waitForExistence(timeout: 30))
+    }
+
+    func testY3PreferencesRelaunchAndActualWebStorageLoss() {
+        let app = XCUIApplication()
+        let web = resetWebStorageAndLaunch(app, mode: "all")
+        showLastIntroCard(web)
+        chooseOption(app, labelledControl(web, "직접 고르기"), "마포구")
+        web.buttons["시작"].tap()
+        XCTAssertTrue(web.staticTexts["우리 동네 물가"].waitForExistence(timeout: 40))
+        expectValue(labelledControl(web, "동네 선택"), contains: "마포구", app: app)
+        let potato = web.links["감자·고구마"]
+        visible(potato, in: web)
+        potato.tap()
+        let favorite = web.buttons["즐겨찾기에 추가"]
+        XCTAssertTrue(favorite.waitForExistence(timeout: 30))
+        favorite.tap()
+        XCTAssertTrue(web.buttons["즐겨찾기에서 빼기"].waitForExistence(timeout: 15))
+        tab(web, "대형마트").tap()
+        web.links["홈으로"].tap()
+        XCTAssertTrue(web.links["설정"].waitForExistence(timeout: 30))
+        web.links["설정"].tap()
+        chooseOption(app, labelledControl(web, "언어 / Language"), "English")
+        XCTAssertTrue(web.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 30))
+        web.buttons["Back"].tap()
+        XCTAssertTrue(web.staticTexts["Prices in My Area"].waitForExistence(timeout: 30))
+        app.terminate()
+        app.launchEnvironment = [:]
+        app.launch()
+        let english = app.webViews.firstMatch
+        XCTAssertTrue(english.staticTexts["Prices in My Area"].waitForExistence(timeout: 50))
+        expectValue(labelledControl(english, "Choose a district"), contains: "Mapo-gu", app: app)
+        // Verify the genuine storage deletion, then recover from native UserDefaults.
+        app.terminate()
+        let recovered = resetWebStorageAndLaunch(app, mode: "web-storage")
+        XCTAssertTrue(recovered.staticTexts["Prices in My Area"].waitForExistence(timeout: 60), app.debugDescription)
+        expectValue(labelledControl(recovered, "Choose a district"), contains: "Mapo-gu", app: app)
+        let favorites = tab(recovered, "Favorites")
+        visible(favorites, in: recovered)
+        favorites.tap()
+        let saved = recovered.links["Potato, Sweet potato"]
+        visible(saved, in: recovered)
+        saved.tap()
+        XCTAssertTrue(recovered.buttons["Remove from favorites"].waitForExistence(timeout: 30))
+        let chart = recovered.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sweet potato, 100g")).firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 20))
+        let market = tab(recovered, "Supermarkets")
+        let price = recovered.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "2,222")).firstMatch
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            market.isSelected || chart.label.contains("2,222") || price.exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 20), .completed, app.debugDescription)
+        // Restore Korean for pre-existing Korean location and safe-area tests.
+        recovered.links["Home"].tap()
+        recovered.links["Settings"].tap()
+        chooseOption(app, labelledControl(recovered, "언어 / Language"), "한국어")
+        XCTAssertTrue(recovered.staticTexts["설정"].firstMatch.waitForExistence(timeout: 30))
+        recovered.buttons["뒤로"].tap()
+        XCTAssertTrue(recovered.staticTexts["우리 동네 물가"].waitForExistence(timeout: 30))
+        app.launchEnvironment = [:]
     }
 
     private func launchHome(_ app: XCUIApplication) -> XCUIElement {

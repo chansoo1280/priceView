@@ -10,6 +10,20 @@ final class PriceViewPolicyTests: XCTestCase {
             XCTAssertNil(PriceViewPolicy.pagePath(URL(string: value), origin: origin), value)
         }
     }
+    func testDistrictComparisonKeepsOnlySafeGuContext() {
+        func path(_ value: String) -> String? {
+            PriceViewPolicy.pagePath(URL(string: "https://price-view.vercel.app" + value), origin: origin)
+        }
+        XCTAssertEqual(path("/items/42/districts?gu=jongno"), "/items/42/districts?gu=jongno")
+        XCTAssertEqual(path("/en/items/42/districts?gu=mapo#chart"), "/en/items/42/districts?gu=mapo")
+        XCTAssertEqual(path("/ja/items/42/districts?gu=seoul"), "/ja/items/42/districts?gu=seoul")
+        XCTAssertEqual(path("/items/42/districts?gu=mapo&gu=jongno"), "/items/42/districts")
+        XCTAssertEqual(path("/items/42/districts?gu=mapo&redirect=https://evil.example"), "/items/42/districts")
+        XCTAssertEqual(path("/items/42/districts?gu=https%3A%2F%2Fevil.example"), "/items/42/districts")
+        XCTAssertEqual(path("/items/42/districts?gu=%2F%2Fevil.example"), "/items/42/districts")
+        XCTAssertEqual(path("/settings?gu=mapo"), "/settings")
+        XCTAssertNil(path("/api/items/42/districts?gu=mapo"))
+    }
     func testOfflineOriginAndPathAreExact() {
         let offline = URL(string: "capacitor://localhost/offline.html")!
         XCTAssertTrue(PriceViewPolicy.offline(offline, expected: offline))

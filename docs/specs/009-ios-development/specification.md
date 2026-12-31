@@ -66,3 +66,16 @@ iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발
 - Candidate: 실제 DB 읽기 기반 Next 웹에서 온보딩/홈/설정 버전/재실행, 실제 iOS 위치 권한 거부 후 허용·마포구 위치 판별, 실제 iOS Settings 정밀 위치 스위치 off 및 앱 사용자 결과, 글로벌 위치 서비스 off 및 수동 동네 선택 안내(설정 복원), 실제 시스템 화면 안전 영역/밝은·다크 appearance 상태바 픽셀과 어두운 아이콘, 개인정보처리방침 화면 내 뒤로 및 일반 iPhone landscape WebView.
 - 동일 head [Web E2E PASS](https://github.com/chansoo1280/priceView/actions/runs/52942907196), [Android E2E PASS](https://github.com/chansoo1280/priceView/actions/runs/52942910685), [Typecheck/unit PASS](https://github.com/chansoo1280/priceView/actions/runs/52934444303). 경로 필터상 Web/Android 자동 실행 대상이 아니었으므로 동일 SHA에 수동 검증했다. Vercel PR preview 및 migration notice도 합격.
 - 미검증 범위: Duo 특수 회전 실패는 위에 명시; 실제 iPhone 서명·설치, 물리 Wi-Fi/셀룰러 단절, VoiceOver/키보드 등 전체 접근성·기종별 검사, App Store 출시와 리뷰/업데이트. Android 하드웨어 두 번 종료와 Google Play 정책은 iOS에 적용하지 않는다. 가격 앱 공통 웹 흐름은 별도 Web E2E이다.
+
+## 6. 2027-01-01 추가 사용자 여정 검증 (구현 및 CI 검증 진행 중)
+
+기존 PR #110의 실제 합격 기록(12/12)과 12월 31일 PR #113의 통합 검증은 역사적 증거로 보존한다. 이번 추가 여정은 동일한 합격으로 간주하지 않으며, 정확한 head의 최종 시뮬레이터 결과가 필요하다.
+
+- 실제 WKWebView 후보는 더 이상 E2E_DATABASE_URL 또는 운영 DATABASE_URL을 전달받지 않는다. 새 loopback 전용 PostgreSQL 클러스터에 기존 9개 마이그레이션과 고정 합성 가격 25개 구/14개 품목을 넣고, SQL을 읽기 전용으로 실행한다. 테스트 한정 PostgreSQL adapter를 **일회성 CI checkout**에만 적용한다. 제품의 DB client, pnpm lockfile, 운영/웹/Android 워크플로는 그대로이며, 앱/실제 Next 화면·Drizzle SQL 컴파일·라우팅·사용자 동작은 변경하거나 모방하지 않는다. 합성 데이터는 실가격 정보가 아니다.
+- 실제 district comparison 경로의 의미 있는 단일 gu 값만 안전하게 저장한다. /items/숫자/districts 및 언어 접두어의 비교 경로에 한정하며, 중복/기타 query·fragment·외부 URL은 지속하지 않는다. 실제 TCP listener 단절 → 앱 종료/재실행 → 연결 자동 복구 시 기존 조회 구 문맥을 잃지 않는 XCUITest와 XCTest를 추가한다.
+- WKWebView 실제 저장소 삭제는 DEBUG 시뮬레이터의 127.0.0.1:3215 전용 테스트 harness로만 실행한다. Native UserDefaults는 유지한 상태에서 실제 WebKit 데이터 삭제 완료와 빈 레코드 확인 후 앱을 띄워 언어·동네·즐겨찾기·시장 유형의 복원을 확인한다. 이 harness는 공개 사이트/실기기/배포 기능이 아니며, mock 저장 API로 성공을 대체하지 않는다.
+- 실제 사용 경로: 최초 소개 3장 → 시스템 위치 권한 거부/수동 선택 안내 → 허용/서울 외 위치 안내 → 서울 내 좌표 제공 후 마포구 이동. 홈 세로 스크롤에서 고정 헤더 유지, 채소·과일 패널 스와이프, 실제 키보드의 한글 입력, 품목에서 대형마트·월별 차트·구별 비교·뒤로 이동. 화면의 접근성 이름과 실제 시스템 컨트롤을 사용한다.
+- 이전 테스트의 적용 범위 및 테스트 합격 조건은 유지한다. 계획 기준은 XCTest 5개 + 네이티브 XCUITest 4개 + 후보 실제 웹 XCUITest 8개, 총 17개이며 최종 CI 실행 전에는 합격 수로 표시하지 않는다.
+- 남은 별도 범위: 실제 기기/서명/배포, 물리 Wi-Fi 전환, VoiceOver 및 모든 IME 구현·최소 지원 OS/특수 Duo 회전, 직접 편집과 비동기 복원 경합의 OS 단위 재현. 시뮬레이터 일반 키보드 입력이 한글 조합형 IME 전체를 검증한다는 뜻은 아니다.
+
+- 2027-01-01 로컬 격리 검증: PostgreSQL 9개 migration 모두 성공, 25개 구/14개 품목/66,612 주간·16,380 월간 가상 가격 레코드 생성. CI 전용 adapter overlay를 적용한 실제 Next 빌드 170/170 정적 페이지 생성 성공, 동일 합성 데이터의 Chromium 사용자 흐름(소개·동네·검색·대형마트·차트·25구 비교·즐겨찾기·언어) 통과. 로컬 pnpm typecheck/test/licenses:check/FSD lint 통과. 이는 iOS Simulator 합격을 대신하지 않는다.
