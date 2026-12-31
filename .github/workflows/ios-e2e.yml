@@ -8,6 +8,15 @@ on:
       - "apps/web/public/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/ios-e2e.yml"
+  push:
+    branches: [develop]
+    paths:
+      - 'apps/ios/**'
+      - 'apps/web/**'
+      - 'packages/shared/**'
+      - 'packages/db/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/ios-e2e.yml'
   workflow_dispatch:
 
 permissions:
