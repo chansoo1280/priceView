@@ -135,25 +135,35 @@ final class PriceViewUITests: XCTestCase {
     private func openLocationSettings(_ settings: XCUIApplication) -> XCUIElement {
         settings.launch()
         let master = settings.switches.matching(NSPredicate(format: "label IN %@", ["Location Services", "위치 서비스"])).firstMatch
-        let privacy = settings.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Privacy & Security", "Privacy and Security", "개인정보 보호 및 보안"])).firstMatch
-        let location = settings.cells.matching(NSPredicate(format: "label IN %@", ["Location Services", "위치 서비스"])).firstMatch
-        // Settings may resume the previous panel. Navigate back via visible navigation labels.
+        // iOS 27 renders this row as a Button with a changing suffix, e.g.
+        // "Location Services, 1 while using". Match the visible prefix, not a cell or identifier.
+        let location = settings.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Location Services", "위치 서비스")).firstMatch
+        let privacy = settings.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", "Privacy & Security", "Privacy and Security", "개인정보 보호 및 보안")).firstMatch
+        let privacyPanel = settings.navigationBars.matching(NSPredicate(format: "identifier IN %@", ["Privacy & Security", "Privacy and Security", "개인정보 보호 및 보안"])).firstMatch
         for _ in 0..<4 {
             if master.exists { return master }
-            if location.exists { location.tap(); XCTAssertTrue(master.waitForExistence(timeout: 25)); return master }
-            if privacy.exists { privacy.tap(); location.tap(); XCTAssertTrue(master.waitForExistence(timeout: 25)); return master }
+            if privacyPanel.exists {
+                for _ in 0..<12 where !location.isHittable { settings.swipeDown() }
+                XCTAssertTrue(location.isHittable, settings.debugDescription)
+                location.tap()
+                XCTAssertTrue(master.waitForExistence(timeout: 25), settings.debugDescription)
+                return master
+            }
+            if location.isHittable { location.tap(); XCTAssertTrue(master.waitForExistence(timeout: 25)); return master }
+            if privacy.isHittable { privacy.tap(); continue }
             let back = settings.navigationBars.buttons.firstMatch
             if back.exists && back.isHittable { back.tap() } else { break }
         }
         for _ in 0..<12 where !privacy.isHittable { settings.swipeUp() }
         XCTAssertTrue(privacy.isHittable, settings.debugDescription)
         privacy.tap()
-        XCTAssertTrue(location.waitForExistence(timeout: 25), settings.debugDescription)
+        XCTAssertTrue(privacyPanel.waitForExistence(timeout: 25), settings.debugDescription)
+        for _ in 0..<12 where !location.isHittable { settings.swipeDown() }
+        XCTAssertTrue(location.isHittable, settings.debugDescription)
         location.tap()
         XCTAssertTrue(master.waitForExistence(timeout: 25), settings.debugDescription)
         return master
     }
-
     private func switchControl(_ row: XCUIElement) -> XCUIElement {
         // iOS Settings exposes an outer labeled row and a real inner switch at the right.
         // The CI accessibility tree proved that tapping the row center does not toggle it.
@@ -285,7 +295,14 @@ final class PriceViewUITests: XCTestCase {
         device.orientation = .landscapeLeft
         XCTAssertTrue(home.waitForExistence(timeout: 30))
         XCTAssertTrue(web.links["설정"].isHittable)
-        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        // UIDevice rotation changes before UIKit commits the interface transition. Wait for the
+        // web view itself to be landscape rather than sampling the root app frame immediately.
+        let rotated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            web.exists && web.frame.width > web.frame.height
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 25), .completed, app.debugDescription)
+        XCTAssertTrue(home.exists)
+        XCTAssertTrue(web.links["설정"].isHittable)
     }
 
     private func settingsPageVisible(_ web: XCUIElement) -> Bool {
