@@ -117,13 +117,13 @@ final class PriceViewNavigation: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         guard (error as NSError).code != NSURLErrorCancelled else { return }
-        PriceViewState.transportFailure = true
+        if PriceViewPolicy.isTransportFailure(error) { PriceViewState.transportFailure = true }
         originalNavigation?.webView?(webView, didFail: navigation, withError: error)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         guard (error as NSError).code != NSURLErrorCancelled else { return }
-        PriceViewState.transportFailure = true
+        if PriceViewPolicy.isTransportFailure(error) { PriceViewState.transportFailure = true }
         originalNavigation?.webView?(webView, didFailProvisionalNavigation: navigation, withError: error)
     }
 }

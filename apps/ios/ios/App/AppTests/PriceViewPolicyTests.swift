@@ -26,4 +26,12 @@ final class PriceViewPolicyTests: XCTestCase {
         XCTAssertFalse(PriceViewPolicy.allowExternal(URL(string: "https://a@evil.com")!))
         XCTAssertTrue(PriceViewPolicy.allowExternal(URL(string: "https://github.com")!))
     }
+    func testOnlyNetworkTransportFailuresEnableAutomaticRecovery() {
+        XCTAssertTrue(PriceViewPolicy.isTransportFailure(URLError(.cannotConnectToHost)))
+        XCTAssertTrue(PriceViewPolicy.isTransportFailure(URLError(.networkConnectionLost)))
+        XCTAssertTrue(PriceViewPolicy.isTransportFailure(URLError(.notConnectedToInternet)))
+        XCTAssertFalse(PriceViewPolicy.isTransportFailure(URLError(.cancelled)))
+        XCTAssertFalse(PriceViewPolicy.isTransportFailure(URLError(.badServerResponse)))
+        XCTAssertFalse(PriceViewPolicy.isTransportFailure(NSError(domain: "WebKitErrorDomain", code: 102)))
+    }
 }
