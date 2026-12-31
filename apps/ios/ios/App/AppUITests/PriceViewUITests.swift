@@ -177,8 +177,9 @@ final class PriceViewUITests: XCTestCase {
         // App / Don't Allow. Use the genuine per-app Settings precision control if present.
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         _ = openLocationSettings(settings)
-        let row = settings.cells.matching(NSPredicate(format: "label IN %@", ["Seoul Prices", "알고싶은 서울물가", "알고싶은 물가"])).firstMatch
+        let row = settings.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", "Seoul Prices", "알고싶은 서울물가", "알고싶은 물가")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 25), settings.debugDescription)
+        XCTAssertTrue((row.value as? String)?.contains("While Using") == true || (row.value as? String)?.contains("사용") == true, settings.debugDescription)
         row.tap()
         // Ensure app is actually permitted even if the preceding exact path failed.
         let whileUsing = settings.cells.matching(NSPredicate(format: "label IN %@", ["While Using the App", "While Using App", "앱을 사용하는 동안", "앱 사용 중"])).firstMatch
