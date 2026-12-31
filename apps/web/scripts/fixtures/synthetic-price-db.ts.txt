@@ -1,0 +1,45 @@
+import "server-only";
+import { sql, type SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+import { ITEM_GROUPS } from "@priceview/db/seed";
+import { DISTRICTS } from "@priceview/shared/districts";
+// Deliberately local synthetic data adapter for measurement only. No DB client is imported.
+const dialect = new PgDialect();
+const list = ITEM_GROUPS.flatMap((g, i) => g.patterns.slice(0, 3).map((p,j) => {
+  const name = p.replace(/[%(_]/g, "") + " (" + (j+1)*100 + "g)";
+  return {id:i*10+j+1,name,slug:g.slug,group_name:g.name,category:g.category,icon:g.icon,name_en:g.nameEn+" "+(j+1),name_ja:g.nameJa+" "+(j+1)};
+}));
+const districts = DISTRICTS.slice(1).map((d,i)=>({id:i+1,name:d.name}));
+const week="2026-12-14";
+const monthNames = Array.from({length:12},(_,i)=>"2026-"+String(i+1).padStart(2,"0")+"-01");
+function result(query:SQL):unknown[] {
+  const {sql:s,params} = dialect.sqlToQuery(query);
+  const p=(index:string)=>Number(params[Number(index)-1]);
+  if (s.includes("count(*)::int as n")) return [{week,n:700},{week:"2026-12-07",n:700},{week:"2026-11-30",n:700},{week:"2026-11-23",n:700}];
+  if (s.includes("select i.id, i.name, g.slug")) return list;
+  if (s.includes("select id, name from districts")) return districts;
+  if (s.includes("select id, name from market_types")) return [{id:1,name:"전통시장"},{id:2,name:"대형마트"}];
+  if (s.includes("from cpi_monthly")) return [{month:"2026-11-01",index:105},{month:"2025-11-01",index:102}];
+  if (s.includes("from items where name_")) return list.map(r=>({id:r.id,name:s.includes("name_ja")?r.name_ja:r.name_en}));
+  if (s.includes("from item_groups where name_")) return ITEM_GROUPS.map(g=>({slug:g.slug,name:s.includes("name_ja")?g.nameJa:g.nameEn}));
+  const single=s.match(/item_id = \$(\d+)/);
+  const multi=s.match(/item_id in \(([^)]*)\)/);
+  const ids=single ? [p(single[1]!)] : multi ? [...multi[1]!.matchAll(/\$(\d+)/g)].map(m=>p(m[1]!)) : list.map(r=>r.id);
+  const dm=s.match(/district_id = \$(\d+)/);
+  const d=dm?p(dm[1]!):null;
+  const isMonthly=s.includes("month::text as month, avg_price");
+  const isAllDistricts=!!single;
+  const ds=isAllDistricts?[null,...districts.map(r=>r.id)]:isMonthly&&d!==null?[d,null]:[d];
+  const types=s.includes("and market_type_id is null")?[null]:[null,1,2];
+  if(isMonthly) return ids.flatMap(item_id=>ds.flatMap(district_id=>types.flatMap(market_type_id=>monthNames.map((month,i)=>({item_id,district_id,market_type_id,month,avg_price:String(1000+item_id+i*30)})))));
+  if(s.includes("with w as")) return ids.flatMap(item_id=>ds.flatMap(district_id=>types.map(market_type_id=>({item_id,district_id,market_type_id,cur:String(1000+item_id*5),cur_n:"60",prev:String(1000+item_id*4),prev_n:"60",yoy:"1100",usual:String(item_id%2?2000:1000),usual_n:"12"}))));
+  throw new Error("Unmatched synthetic query: "+s);
+}
+export async function rows<T>(query:SQL):Promise<T[]> {
+ const data=result(query);
+ if(process.env.PV_BENCH_LOG==="1") console.log("[BENCH_QUERY] "+dialect.sqlToQuery(query).sql.trim().split("\n")[0]+" rows="+data.length);
+ return data as T[];
+}
+export function days(n:number):SQL{return sql.raw(String(Math.trunc(n)));}
+export function districtFilter(districtId:number|null):SQL{return districtId===null?sql`district_id is null`:sql`district_id = ${districtId}`;}
+export function idList(ids:number[]):SQL{return sql.join(ids.map(id=>sql`${id}`),sql`, `);}

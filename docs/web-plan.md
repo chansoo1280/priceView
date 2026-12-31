@@ -132,6 +132,7 @@ renewal-plan 3-11 메모("흔들림이 크면 월 기준으로 바꿈")를 실�
 - 메모: 이후 화면이 늘어 계산이 무거워지면 그때 집계 테이블(`agg_recent_prices`)로 수집기에서 미리 계산
 
 ### 2-3. 정적 생성과 on-demand revalidate
+- 다수의 품목군·검색·가격 동향·구별 가격·지역별 목록 상세 링크는 자동 prefetch를 하지 않는다(2027-01-01 [비용 실측](reviews/2027-01-01-prefetch-and-ssg-review.md)). 실제 클릭 시 기존 ISR 경로만 조회하고 홈/설정 등 낮은 fan-out 링크는 그대로 둔다. 페이지 제목 생성은 카탈로그만 조회하며 구별 통계를 본문과 중복 조회하지 않는다.
 - Next.js 16 App Router 기본 캐시 모델 사용 (`cacheComponents`는 켜지 않음. 이 앱은 페이지 단위 정적 생성으로 충분)
 - 각 동적 페이지: `export const revalidate = false` (시간 기반 재생성 없음), `export const dynamicParams = true`, `generateStaticParams`로 빌드 때 만들 목록만 반환 (1-1 표)
 - 갱신: Route Handler `POST /api/revalidate`

@@ -3,7 +3,7 @@ import { cache } from "react";
 import { sql } from "drizzle-orm";
 import { CATEGORIES, districtByName, marketKeyByName, SEOUL, type MarketKey } from "@priceview/shared/districts";
 import { WINDOW_DAYS } from "../config/rules";
-import type { CatalogGroup, Category } from "../model/types";
+import type { CatalogGroup, CatalogItem, Category } from "../model/types";
 import { getBasis } from "./basis";
 import { days, rows } from "@/shared/api";
 
@@ -87,4 +87,14 @@ export const getCatalog = cache(async (): Promise<{ groups: CatalogGroup[]; cate
 export async function getGroup(slug: string): Promise<CatalogGroup | undefined> {
   const { groups } = await getCatalog();
   return groups.find((g) => g.slug === slug);
+}
+
+/** Catalog identity only; metadata does not need the full district price query. */
+export async function getCatalogItem(itemId: number): Promise<CatalogItem | undefined> {
+  const { groups } = await getCatalog();
+  for (const group of groups) {
+    const item = group.items.find((i) => i.id === itemId);
+    if (item) return item;
+  }
+  return undefined;
 }

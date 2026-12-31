@@ -69,7 +69,7 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
           </p>
         </div>
       )}
-      <Link href={districtsHref} className="block px-5 pt-1 pb-3.5 text-right text-14 text-muted">
+      <Link href={districtsHref} prefetch={false} className="block px-5 pt-1 pb-3.5 text-right text-14 text-muted">
         {t.group.byDistrict}
       </Link>
     </Card>

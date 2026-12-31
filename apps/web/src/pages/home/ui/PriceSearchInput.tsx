@@ -71,6 +71,7 @@ export function PriceSearchInput({ gu, query, onQueryChange, filteredItems: hits
               <li key={i.id}>
                 <Link
                   href={path(`/${gu}/${i.groupSlug}`)}
+                  prefetch={false}
                   className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-15 text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                 >
                   <span className="min-w-0 wrap-anywhere">{i.name}</span>
