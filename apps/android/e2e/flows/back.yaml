@@ -14,7 +14,9 @@ name: 뒤로 버튼
     direction: DOWN
     timeout: 10000
 - tapOn: "개인정보처리방침"
-- assertVisible: "1. 수집하는 정보"
+# Confirm the actual public policy identity near the top before exercising system back.
+- assertVisible: "알고싶은 서울물가"
+- assertVisible: "chansoo Kim"
 - back
 # PR #101 moved privacy into the settings tiles; the old policies heading is no longer
 # a visible marker of this screen. Confirm both its title and the settings-only section.
