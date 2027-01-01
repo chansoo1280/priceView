@@ -304,26 +304,44 @@ final class PriceViewUITests: XCTestCase {
         web.buttons["시작"].tap()
         XCTAssertTrue(web.staticTexts["우리 동네 물가"].waitForExistence(timeout: 40))
         expectValue(labelledControl(web, "동네 선택"), contains: "마포구", app: app)
-        let potato = web.links["감자·고구마"]
-        visible(potato, in: web)
-        potato.tap()
-        let favorite = web.buttons["즐겨찾기에 추가"]
-        XCTAssertTrue(favorite.waitForExistence(timeout: 30))
+        // Enter via the real search result (verified in Y2), not a short/offscreen
+        // category-tile AX frame. Confirm navigation before looking for the toggle.
+        let searchField = web.searchFields["품목 검색"]
+        let search = searchField.exists ? searchField : web.textFields["품목 검색"]
+        XCTAssertTrue(search.waitForExistence(timeout: 20), app.debugDescription)
+        search.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        search.typeText("고구마")
+        let result = web.links.matching(NSPredicate(format: "label BEGINSWITH %@", "고구마 100g")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 20), app.debugDescription)
+        result.tap()
+        let groupHeader = web.otherElements["banner"].staticTexts["감자·고구마"].firstMatch
+        XCTAssertTrue(groupHeader.waitForExistence(timeout: 40), app.debugDescription)
+        // A pressed HTML button may be exposed by WebKit as a toggle/Other.
+        let favorite = tab(web, "즐겨찾기에 추가")
+        visible(favorite, in: web)
         favorite.tap()
-        XCTAssertTrue(web.buttons["즐겨찾기에서 빼기"].waitForExistence(timeout: 15))
-        tab(web, "대형마트").tap()
+        XCTAssertTrue(tab(web, "즐겨찾기에서 빼기").waitForExistence(timeout: 15), app.debugDescription)
+        let marketChoice = tab(web, "대형마트")
+        visible(marketChoice, in: web)
+        marketChoice.tap()
+        let chosenMarket = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            marketChoice.isSelected || web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "2,222")).firstMatch.exists ||
+                web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "고구마 100g", "2,222")).firstMatch.exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [chosenMarket], timeout: 20), .completed, app.debugDescription)
         web.links["홈으로"].tap()
         XCTAssertTrue(web.links["설정"].waitForExistence(timeout: 30))
         web.links["설정"].tap()
         chooseOption(app, labelledControl(web, "언어 / Language"), "English")
-        XCTAssertTrue(web.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(web.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 30), app.debugDescription)
         web.buttons["Back"].tap()
         XCTAssertTrue(web.staticTexts["Prices in My Area"].waitForExistence(timeout: 30))
         app.terminate()
         app.launchEnvironment = [:]
         app.launch()
         let english = app.webViews.firstMatch
-        XCTAssertTrue(english.staticTexts["Prices in My Area"].waitForExistence(timeout: 50))
+        XCTAssertTrue(english.staticTexts["Prices in My Area"].waitForExistence(timeout: 50), app.debugDescription)
         expectValue(labelledControl(english, "Choose a district"), contains: "Mapo-gu", app: app)
         // Verify the genuine storage deletion, then recover from native UserDefaults.
         app.terminate()
@@ -336,9 +354,9 @@ final class PriceViewUITests: XCTestCase {
         let saved = recovered.links["Potato, Sweet potato"]
         visible(saved, in: recovered)
         saved.tap()
-        XCTAssertTrue(recovered.buttons["Remove from favorites"].waitForExistence(timeout: 30))
+        XCTAssertTrue(tab(recovered, "Remove from favorites").waitForExistence(timeout: 30), app.debugDescription)
         let chart = recovered.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sweet potato, 100g")).firstMatch
-        XCTAssertTrue(chart.waitForExistence(timeout: 20))
+        XCTAssertTrue(chart.waitForExistence(timeout: 20), app.debugDescription)
         let market = tab(recovered, "Supermarkets")
         let price = recovered.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "2,222")).firstMatch
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
