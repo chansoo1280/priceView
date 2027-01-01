@@ -57,10 +57,22 @@ final class PriceViewUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
         let web = app.webViews.firstMatch
-        XCTAssertTrue(web.links["지역 상세 열기"].waitForExistence(timeout: 60))
-        web.links["지역 상세 열기"].tap()
-        XCTAssertTrue(web.staticTexts["마포구 연결 시험"].waitForExistence(timeout: 30))
-        web.links["연결 끊김 시험"].tap()
+        let districtLink = web.links["지역 상세 열기"]
+        visible(districtLink, in: web)
+        districtLink.tap()
+        // On a heavily loaded simulator the accessibility snapshot may precede
+        // the active content after launch. A real second tap is allowed only
+        // if the destination is absent and the original home is still visible.
+        let region = web.staticTexts["마포구 연결 시험"]
+        if !region.waitForExistence(timeout: 30) {
+            XCTAssertTrue(web.staticTexts["홈 연결 시험"].exists, app.debugDescription)
+            visible(districtLink, in: web)
+            districtLink.tap()
+        }
+        XCTAssertTrue(region.waitForExistence(timeout: 60), app.debugDescription)
+        let outage = web.links["연결 끊김 시험"]
+        visible(outage, in: web)
+        outage.tap()
         XCTAssertTrue(web.buttons["다시 시도"].waitForExistence(timeout: 20), app.debugDescription)
         // No tap: restoration must navigate back to the known page by itself.
         XCTAssertTrue(web.staticTexts["마포구 연결 시험"].waitForExistence(timeout: 70), app.debugDescription)

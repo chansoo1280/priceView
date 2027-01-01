@@ -75,10 +75,7 @@ jobs:
           retention-days: 7
 
   candidate-web:
-    # Standard macOS runners can be scarce: avoid competing with our first native job.
-    needs: native-boundary
-    # Uses only synthetic local data. There are no database secrets or deployment environments.
-    if: ${{ !cancelled() && needs.native-boundary.result == 'success' }}
+    # Independent synthetic data and simulator; always report this user journey independently.
     runs-on: xcode-27
     timeout-minutes: 65
     env:
