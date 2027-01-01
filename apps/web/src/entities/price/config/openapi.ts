@@ -7,7 +7,7 @@
 import { CATEGORIES, DISTRICTS, MARKET_TYPES } from "@priceview/shared/districts";
 import { CHART_MONTHS, FLAT_PCT, MOVER_COUNT, MOVER_MIN_SAMPLES, USUAL_MIN_MONTHS, USUAL_MONTHS, WINDOW_WEEKS } from "./rules";
 
-export const OPENAPI_SITE_URL = "https://price-view.vercel.app";
+export const OPENAPI_SITE_URL = "https://price-view-test.vercel.app";
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const nullable = (type: "integer" | "number" | "string") => ({ type: [type, "null"] });
@@ -228,20 +228,6 @@ export function openApiDocument() {
           responses: {
             "200": { description: "전년 동월 대비 % 또는 null", content: json({ anyOf: [ref("CpiChange"), { type: "null" }] }, { month: "2026-11-01", pct: 2.5 }) },
             ...readErrors,
-          },
-        },
-      },
-      "/api/revalidate": {
-        post: {
-          operationId: "revalidate",
-          tags: ["관리"],
-          summary: "캐시 무효화 (주간 수집 후 운영용)",
-          description: "주간 수집이 끝나면 호출해 사이트와 API 캐시를 비워요. 비밀 토큰이 필요하며 AI 비서는 쓰지 않아요.",
-          security: [{ bearerAuth: [] }],
-          responses: {
-            "200": { description: "무효화 완료", content: json(ref("RevalidateResult"), { revalidated: true, at: "2026-12-16T08:53:00.000Z" }) },
-            "401": { description: "토큰 불일치", content: json(ref("Error"), { error: "unauthorized" }) },
-            "500": { description: "서버에 토큰이 설정되지 않음", content: json(ref("Error"), { error: "REVALIDATE_SECRET is not set" }) },
           },
         },
       },

@@ -31,7 +31,6 @@ test("documents every endpoint of the spec inventory with an operationId", () =>
     "/api/groups/{gu}/{groupSlug}",
     "/api/home/{gu}",
     "/api/items/{itemId}/districts",
-    "/api/revalidate",
   ]);
   for (const item of Object.values(doc.paths)) {
     for (const op of Object.values(item)) assert.ok((op as { operationId?: string }).operationId);
@@ -57,7 +56,8 @@ test("every response example matches its schema", () => {
       }
     }
   }
-  assert.ok(n >= 10);
+  // Six public reads and three parameterized 404 examples; management is deliberately absent.
+  assert.equal(n, 9);
 });
 
 test("what model/compute produces fits the schemas", () => {
