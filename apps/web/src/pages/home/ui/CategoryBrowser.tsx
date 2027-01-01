@@ -329,7 +329,7 @@ const Panel = memo(function Panel({ gu, panel, active, tabBaseId }: { gu: string
         )}
         {panel.groups.map((g) => (
           <li key={g.slug}>
-            <Link href={path(`/${gu}/${g.slug}`)} className="flex h-full min-h-35 flex-col items-center justify-center gap-2.5 rounded-card bg-tile px-2.5 py-5 text-center shadow-raised-strong">
+            <Link href={path(`/${gu}/${g.slug}`)} prefetch={false} className="flex h-full min-h-35 flex-col items-center justify-center gap-2.5 rounded-card bg-tile px-2.5 py-5 text-center shadow-raised-strong">
               <GroupIcon icon={g.icon} />
               <span className="text-18 font-semibold">{g.name}</span>
             </Link>

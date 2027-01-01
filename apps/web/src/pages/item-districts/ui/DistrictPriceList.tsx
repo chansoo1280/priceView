@@ -15,7 +15,7 @@ function Summary({ row, market, href, active }: { row: DistrictRow; market: Mark
   const { t, lang } = useI18n();
   const stat = row.stats[market];
   return (
-    <Link href={href} className={cx("min-w-0 rounded-popover border border-line px-3 py-2.5 text-ink-strong focus-visible:outline-2 focus-visible:outline-offset-2",
+    <Link href={href} prefetch={false} className={cx("min-w-0 rounded-popover border border-line px-3 py-2.5 text-ink-strong focus-visible:outline-2 focus-visible:outline-offset-2",
       active ? "bg-surface" : "bg-white")}>
       <span className="flex items-center gap-1.5 text-14 font-semibold [overflow-wrap:anywhere]">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0">
@@ -81,7 +81,7 @@ export function DistrictPriceList({ rows, groupSlug, basis, viewedDistrict }: Pr
                   <tr key={row.slug} className={cx("relative h-11 border-b border-divider focus-within:outline-2 focus-within:-outline-offset-2 hover:bg-surface",
                     selected && "bg-surface")}>
                     <th scope="row" className="py-1.5 pr-1 text-left font-semibold leading-tight [overflow-wrap:anywhere]">
-                      <Link href={href(row)} aria-current={selected ? "true" : undefined} className="after:absolute after:inset-0 after:z-10 focus-visible:outline-none">
+                      <Link href={href(row)} prefetch={false} aria-current={selected ? "true" : undefined} className="after:absolute after:inset-0 after:z-10 focus-visible:outline-none">
                         {row.name}{(row.slug === home || selected) && <small className="mt-0.5 block text-11 font-medium text-ink">{row.slug === home ? t.common.myDistrict : t.itemDistricts.viewing}</small>}
                       </Link>
                     </th>

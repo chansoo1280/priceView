@@ -14,12 +14,21 @@ enum PriceViewPolicy {
 
     static func pagePath(_ url: URL?, origin: URL) -> String? {
         guard let url, sameOrigin(url, origin),
-              let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath else { return nil }
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        let raw = components.percentEncodedPath
         let path = raw.isEmpty ? "/" : raw
-        // Paths of actual PriceView pages are ASCII slugs, never URLs, queries, or encoded slashes.
+        // Paths of actual PriceView pages are ASCII slugs, never URLs or encoded slashes.
         guard path.count <= 512, path.range(of: #"^/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]*$"#, options: .regularExpression) != nil,
               !path.hasPrefix("/api/"), path != "/api", !path.hasPrefix("/offline"),
               !path.hasPrefix("/_next"), !path.hasPrefix("/_capacitor") else { return nil }
+        // Only the real district comparison route has a meaning-bearing query. Do not
+        // persist arbitrary query parameters, duplicates, fragments, or external URLs.
+        if path.range(of: #"^/(?:en/|ja/)?items/[0-9]+/districts$"#, options: .regularExpression) != nil,
+           let query = components.queryItems, query.count == 1,
+           let item = query.first, item.name == "gu", let value = item.value,
+           value.count <= 40, value.range(of: #"^[a-z0-9]+(?:-[a-z0-9]+)*$"#, options: .regularExpression) != nil {
+            return path + "?gu=" + value
+        }
         return path
     }
 

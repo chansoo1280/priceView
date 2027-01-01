@@ -74,3 +74,206 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           echo "$files" | while read -r f; do echo "::warning file=$f::새 DB 마이그레이션: master 병합 시 운영 DB에 자동 적용됩니다"; done
+
+  # Run both real source revisions on one runner with the same synthetic fixture.
+  # Part of this workflow so auto-merge-develop waits for the visual result.
+  visual-regression:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.gallery.outputs.changed }}
+      noise: ${{ steps.gallery.outputs.noise }}
+      complete: ${{ steps.gallery.outputs.complete }}
+      compared: ${{ steps.gallery.outputs.compared }}
+      states: ${{ steps.gallery.outputs.states }}
+      artifact_id: ${{ steps.gallery_upload.outputs.artifact-id }}
+      compare_result: ${{ steps.compare.outcome }}
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/synthetic
+      PV_VISUAL_VARIANTS: "1"
+      TZ: Asia/Seoul
+    steps:
+      - name: Prepare visual artifact directory
+        run: echo "VISUAL_ARTIFACTS=$RUNNER_TEMP/priceview-visual" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.base.repo.full_name }}
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: candidate/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            baseline/pnpm-lock.yaml
+            candidate/pnpm-lock.yaml
+      - name: Verify gallery generator
+        run: node --test candidate/apps/web/scripts/visual-gallery.test.mjs
+      - name: Install both lockfiles
+        run: |
+          set -euo pipefail
+          (cd baseline && pnpm install --frozen-lockfile --filter @priceview/web...)
+          (cd candidate && pnpm install --frozen-lockfile --filter @priceview/web...)
+      - name: Install one Chromium and system fonts
+        working-directory: candidate/apps/web
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Isolate fixture and build both versions
+        run: |
+          set -euo pipefail
+          mkdir -p "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/pv-fixture/fixtures"
+          cp candidate/apps/web/scripts/prepare-visual-fixture.mjs "$RUNNER_TEMP/pv-fixture/"
+          cp candidate/apps/web/scripts/fixtures/synthetic-price-db.ts.txt "$RUNNER_TEMP/pv-fixture/fixtures/"
+          {
+            echo "base=$(git -C baseline rev-parse HEAD)"
+            echo "head=$(git -C candidate rev-parse HEAD)"
+            echo "fixture:"
+            sha256sum "$RUNNER_TEMP/pv-fixture/fixtures/synthetic-price-db.ts.txt"
+          } > "$VISUAL_ARTIFACTS/revisions.txt"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/baseline"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/candidate"
+          (cd baseline && pnpm --filter @priceview/web build) | tee "$VISUAL_ARTIFACTS/base-build.log"
+          (cd candidate && pnpm --filter @priceview/web build) | tee "$VISUAL_ARTIFACTS/head-build.log"
+      - name: Compare base and head visual journeys
+        id: compare
+        run: |
+          set -euo pipefail
+          (cd baseline && pnpm --filter @priceview/web start -H 127.0.0.1 -p 3231) > "$VISUAL_ARTIFACTS/base-server.log" 2>&1 &
+          base_pid=$!
+          (cd candidate && pnpm --filter @priceview/web start -H 127.0.0.1 -p 3232) > "$VISUAL_ARTIFACTS/head-server.log" 2>&1 &
+          head_pid=$!
+          trap 'kill "$base_pid" "$head_pid" 2>/dev/null || true' EXIT
+          for port in 3231 3232; do
+            ready=false
+            for i in {1..60}; do
+              if curl -fsS "http://127.0.0.1:$port/mapo" >/dev/null; then ready=true; break; fi
+              sleep 1
+            done
+            if [ "$ready" != true ]; then echo "::error::Visual fixture server not ready: $port"; exit 1; fi
+          done
+          cd candidate/apps/web
+          node scripts/visual-route-inventory.mjs .
+          VISUAL_PHASE=base VISUAL_BASE_URL=http://127.0.0.1:3231 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=all
+          # Missing expected images or any differing pixels fail. No head snapshot updates.
+          result=0
+          VISUAL_PHASE=head VISUAL_BASE_URL=http://127.0.0.1:3232 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=none || result=$?
+          node scripts/visual-manifest.mjs "$VISUAL_ARTIFACTS" || result=1
+          exit "$result"
+      - name: Retain expected, actual, diff and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-visual-base-head
+          path: ${{ runner.temp }}/priceview-visual
+          retention-days: 14
+
+      - name: Build changed-only visual gallery
+        id: gallery
+        if: always()
+        env:
+          VISUAL_COMPARE_OUTCOME: ${{ steps.compare.outcome }}
+          VISUAL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          VISUAL_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node candidate/apps/web/scripts/visual-gallery.mjs "$VISUAL_ARTIFACTS"
+      - name: Upload changed visual gallery
+        id: gallery_upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-changed-screens
+          path: ${{ runner.temp }}/priceview-visual/changed-gallery
+          retention-days: 14
+          if-no-files-found: error
+      - name: Write visual review summary
+        if: always()
+        env:
+          CHANGED: ${{ steps.gallery.outputs.changed }}
+          NOISE: ${{ steps.gallery.outputs.noise }}
+          COMPARED: ${{ steps.gallery.outputs.compared }}
+          RESULT: ${{ steps.compare.outcome }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          ARTIFACT: ${{ steps.gallery_upload.outputs.artifact-url }}
+        run: |
+          {
+            printf '## Visual review\n\n- Base: `%s`\n- Head: `%s`\n' "$BASE" "$HEAD"
+            printf -- '- Result: %s; compared: %s; confirmed changed: %s; unconfirmed hash differences: %s\n' "$RESULT" "$COMPARED" "$CHANGED" "$NOISE"
+            if [ -n "$ARTIFACT" ]; then printf '\n[Download changed-only before/after/diff gallery](%s) (sign-in required; unzip and open index.html).\n' "$ARTIFACT"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Only same-repository PRs receive a comment. This job never checks out code
+  # or downloads/executes artifacts. All candidate-derived values are validated.
+  visual-review-comment:
+    if: always() && !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: visual-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Publish or update visual review
+        uses: actions/github-script@v8
+        env:
+          CHANGED: ${{ needs.visual-regression.outputs.changed }}
+          NOISE: ${{ needs.visual-regression.outputs.noise }}
+          COMPARED: ${{ needs.visual-regression.outputs.compared }}
+          COMPLETE: ${{ needs.visual-regression.outputs.complete }}
+          STATES: ${{ needs.visual-regression.outputs.states }}
+          ARTIFACT_ID: ${{ needs.visual-regression.outputs.artifact_id }}
+          RESULT: ${{ needs.visual-regression.outputs.compare_result }}
+          JOB_RESULT: ${{ needs.visual-regression.result }}
+        with:
+          script: |
+            const marker = '<!-- priceview-visual-review -->';
+            const pr = context.payload.pull_request;
+            if (!pr || pr.head.repo.full_name !== context.repo.owner + '/' + context.repo.repo) return;
+            const sha = s => /^[a-f0-9]{40}$/.test(s);
+            if (!sha(pr.base.sha) || !sha(pr.head.sha) || !Number.isSafeInteger(pr.number)) return;
+            const numeric = s => /^\d{1,3}$/.test(s || '') ? Number(s) : null;
+            const changed = numeric(process.env.CHANGED);
+            const noise = numeric(process.env.NOISE);
+            const compared = numeric(process.env.COMPARED);
+            const complete = process.env.COMPLETE === 'true';
+            const status = ['success','failure','cancelled','skipped'].includes(process.env.RESULT) ? process.env.RESULT : 'unknown';
+            let states = [];
+            try {
+              const json = JSON.parse(process.env.STATES || '[]');
+              if (Array.isArray(json) && json.length <= 25 && json.every(s => typeof s === 'string' && /^(mobile-320|mobile-390|desktop-1280)\/[a-z0-9][a-z0-9-]{0,100}\.png$/.test(s))) states = [...new Set(json)];
+            } catch {}
+            const id = process.env.ARTIFACT_ID || '';
+            const repo = context.repo.owner + '/' + context.repo.repo;
+            const safeLink = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repo) && /^\d{1,20}$/.test(id) && Number.isSafeInteger(context.runId);
+            const link = safeLink ? 'https://github.com/' + repo + '/actions/runs/' + context.runId + '/artifacts/' + id : null;
+            const passed = status === 'success' && complete && changed === 0 && process.env.JOB_RESULT === 'success';
+            const title = passed ? '✅ Visual review: no changed screens' : changed > 0 ? '❌ Visual review: changed screens detected' : '⚠️ Visual review incomplete or failed';
+            const body = [
+              marker, '### ' + title,
+              'Base: `' + pr.base.sha.slice(0,12) + '` → Head: `' + pr.head.sha.slice(0,12) + '`',
+              'Compared: **' + (compared ?? 'unknown') + '** · Confirmed changed: **' + (changed ?? 'unknown') + '** · Unconfirmed capture hash differences: **' + (noise ?? 'unknown') + '**',
+              ...(states.length ? ['', ...states.map(s => '- `' + s + '`'), ...(changed > states.length ? ['- … see gallery for all changes'] : [])] : []),
+              ...(link ? ['', '[Download changed screens: before / after / diff](' + link + ') (sign-in required; unzip and open index.html)'] : []),
+              '', 'No screenshots are automatically accepted or rebaselined.'
+            ].join('\n');
+            try {
+              const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: pr.number, per_page: 100 });
+              const previous = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+              if (previous) await github.rest.issues.updateComment({ ...context.repo, comment_id: previous.id, body });
+              else await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body });
+            } catch (error) {
+              if ([401,403,404].includes(error.status)) core.warning('PR comment permission unavailable; use the job summary/artifact.');
+              else throw error;
+            }

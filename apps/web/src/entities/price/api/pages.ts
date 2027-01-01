@@ -7,7 +7,7 @@ import { DISTRICTS, SEOUL } from "@priceview/shared/districts";
 import { CHART_MONTHS } from "../config/rules";
 import type { DistrictRow, GroupDetail, HomeData, ItemByDistricts, ItemDetail } from "../model/types";
 import { getBasis } from "./basis";
-import { getCatalog, getGroup, getLookups, resolveDistrict } from "./catalog";
+import { getCatalog, getCatalogItem, getGroup, getLookups, resolveDistrict } from "./catalog";
 import { districtFilter, idList, rows } from "@/shared/api";
 import { recentStats } from "./stats";
 
@@ -73,8 +73,7 @@ export async function getGroupDetail(gu: string, slug: string): Promise<GroupDet
 
 /** One item in 서울 전체 and all 25 districts. */
 export async function getItemByDistricts(itemId: number): Promise<ItemByDistricts | undefined> {
-  const { groups } = await getCatalog();
-  const item = groups.flatMap((g) => g.items).find((i) => i.id === itemId);
+  const item = await getCatalogItem(itemId);
   if (!item) return undefined;
   const [{ marketKey, districtSlug }, stats] = await Promise.all([getLookups(), recentStats(sql`item_id = ${itemId}`)]);
   const result: DistrictRow[] = DISTRICTS.map((d) => {
