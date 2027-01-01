@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 const variants = [
   { prefix: "", lang: "ko", settings: "설정", policy: "개인정보처리방침", location: "위치 정보", retention: "보관 및 삭제", contact: "개인정보 문의" },
-  { prefix: "/en", lang: "en", settings: "Settings", policy: "Privacy Policy", location: "Location information", retention: "Retention, deletion", contact: "Privacy contact" },
+  { prefix: "/en", lang: "en", settings: "Settings", policy: "Privacy Policy", policyLink: "Privacy policy", location: "Location information", retention: "Retention, deletion", contact: "Privacy contact" },
   { prefix: "/ja", lang: "ja", settings: "設定", policy: "プライバシーポリシー", location: "位置情報", retention: "保存・削除", contact: "個人情報のお問い合わせ" },
 ] as const;
 
@@ -10,7 +10,7 @@ for (const v of variants) {
   test(`${v.lang}: Google Play identity and privacy disclosures are accessible through Settings`, async ({ page }) => {
     await page.goto(v.prefix + "/mapo");
     await page.getByRole("link", { name: v.settings, exact: true }).click();
-    await page.getByRole("link", { name: v.policy, exact: true }).click();
+    await page.getByRole("link", { name: "policyLink" in v ? v.policyLink : v.policy, exact: true }).click();
     await expect(page).toHaveURL(v.prefix + "/privacy");
     await expect(page.getByRole("heading", { level: 1, name: v.policy })).toBeVisible();
     const main = page.getByRole("main");
