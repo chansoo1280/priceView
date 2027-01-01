@@ -20,13 +20,13 @@ export interface FinishRunResult {
   error?: string;
 }
 
-export async function finishRun(db: PoolDb, runId: number, result: FinishRunResult) {
+export async function finishRun(db: PoolDb, runId: number, result: FinishRunResult, deferSuccess = false) {
   await db
     .update(importRuns)
     .set({
       ...result,
-      status: result.error ? "failed" : "succeeded",
-      finishedAt: new Date(),
+      status: result.error ? "failed" : deferSuccess ? "running" : "succeeded",
+      finishedAt: deferSuccess && !result.error ? null : new Date(),
     })
     .where(eq(importRuns.id, runId));
 }
@@ -47,11 +47,13 @@ export async function finishCollection(
 ) {
   if (runIds.length === 0) return;
   const [head] = runIds;
+  // Persist telemetry first: do not mark a collection successful if recording its
+  // validation result failed. API batches stay running until this final update.
+  await db.update(importRuns).set({ stageTelemetry: telemetry }).where(eq(importRuns.id, head!));
   await db
     .update(importRuns)
-    .set({ status, ...(error ? { error } : {}) })
+    .set({ status, finishedAt: new Date(), ...(error ? { error } : {}) })
     .where(and(inArray(importRuns.id, runIds), ne(importRuns.status, "failed")));
-  await db.update(importRuns).set({ stageTelemetry: telemetry }).where(eq(importRuns.id, head!));
 }
 
 export async function saveRejected(db: PoolDb, runId: number, rejected: { reason: string; raw: RawRow }[]) {

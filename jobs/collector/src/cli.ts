@@ -20,7 +20,7 @@
  * before aggregation (the run fails and the site is not revalidated); every other check only
  * warns and the runs end as completed_with_warnings.
  *
- * Add --dry-run to any data command: fetch/read, clean and print a report, write nothing.
+ * Add --dry-run to weekly, backfill-api, import-csv or cpi: fetch/read, clean and print a report, write nothing. aggregate, prune and validate reject this option before connecting; report and untranslated are read-only.
  * `weekly` also refreshes the Seoul consumer price index from KOSIS (home screen line); that
  * step only warns when it fails or KOSIS_API_KEY is unset, so it never fails the collection.
  *
@@ -167,6 +167,7 @@ async function runApi(kind: "api_weekly" | "api_backfill", months: string[], kee
     const runIds: number[] = [];
     /** Rows stored per batch, keyed by the batch's district (for validation). */
     const batches: { district: string; read: number; stored: number; rejected: number }[] = [];
+    let failureRecorded = false;
     try {
       for await (const { ym, district, rows } of fetchMonths(apiKey, months, districts)) {
         const batch = cleanBatch(`api ${ym} ${district}`, rows, keepFrom ? (r) => r.surveyDate >= keepFrom : undefined);
@@ -180,62 +181,71 @@ async function runApi(kind: "api_weekly" | "api_backfill", months: string[], kee
       if (reports.every((r) => r.rowsRead === 0)) {
         throw new Error(`Seoul API returned no rows for ${months.join(", ")}`);
       }
+      if (!db || !resolver) return;
+      const storedAt = Date.now();
+
+      // Phase 2 (post-store): only blocking checks stop aggregation, pruning and revalidate.
+      const current = summarize(
+        batches.map((b) => ({
+          id: 0,
+          day: "",
+          district: b.district,
+          rows_read: b.read,
+          rows_upserted: b.stored,
+          rows_rejected: b.rejected,
+          resolve: null,
+        })),
+        districts,
+      );
+      current.resolve = {
+        marketNew: resolver.created.market_new,
+        itemNew: resolver.created.item_new,
+        byNumber: resolver.created.market_by_number + resolver.created.item_by_number,
+      };
+      // Backfills cover different months each time, so only weekly runs have comparable history.
+      const history = kind === "api_weekly" ? await loadHistory(db, kind, runIds[0]!) : [];
+      const phase2 = evaluatePhase2({ current, history, latestSurvey: await latestSurveyDate(db), today: kstToday() });
+      printPhase2(phase2);
+
+      const telemetry = (phase3: Phase3Result | null, aggregatedAt?: number) => ({
+        collection: { kind, months, districts: districts.length, batches: runIds.length },
+        durations_ms: {
+          fetch_clean_store: storedAt - startedAt,
+          ...(aggregatedAt ? { aggregate_prune: aggregatedAt - storedAt } : {}),
+        },
+        api_fetch: getApiFetchTelemetry(),
+        resolve: current.resolve,
+        totals: { rows_read: current.rowsRead, rows_stored: current.rowsStored, rows_rejected: current.rowsRejected },
+        district_rows: current.districtRows,
+        validate: { pre_store: phase1Totals(reports), post_store: phase2, post_aggregate: phase3 },
+      });
+
+      if (!phase2.passed) {
+        const checks = [...new Set(phase2.blocking.map((f) => f.check))].join(", ");
+        const error = `collection blocked by validation: ${checks}`;
+        await finishCollection(db, runIds, "failed", telemetry(null), error);
+        failureRecorded = true;
+        throw new Error(`${error} (raw prices kept; aggregates, pruning and revalidate skipped)`);
+      }
+
+      const phase3 = await finish(db, reports);
+      const status: CollectionStatus =
+        phase2.warnings.length > 0 || (phase3 && !phase3.passed) ? "completed_with_warnings" : "succeeded";
+      await finishCollection(db, runIds, status, telemetry(phase3, Date.now()));
+      console.log(`collection ${status} (runs ${runIds[0]}..${runIds.at(-1)})`);
     } catch (err) {
-      // Keep a broken collection out of the history later collections are compared with.
-      if (db) await finishCollection(db, runIds, "failed", { error: String(err) }, String(err));
+      if (db && !failureRecorded) {
+        // Keep failures after storage (history/validation/aggregation/finalization)
+        // out of the history used to validate later collections.
+        try {
+          await finishCollection(db, runIds, "failed", { error: String(err) }, String(err));
+        } catch (recordError) {
+          // The database may itself be unavailable; do not hide the original failure.
+          console.error("could not record collection failure:", recordError);
+        }
+      }
       throw err;
     }
-    if (!db || !resolver) return;
-    const storedAt = Date.now();
-
-    // Phase 2 (post-store): only blocking checks stop aggregation, pruning and revalidate.
-    const current = summarize(
-      batches.map((b) => ({
-        id: 0,
-        day: "",
-        district: b.district,
-        rows_read: b.read,
-        rows_upserted: b.stored,
-        rows_rejected: b.rejected,
-        resolve: null,
-      })),
-      districts,
-    );
-    current.resolve = {
-      marketNew: resolver.created.market_new,
-      itemNew: resolver.created.item_new,
-      byNumber: resolver.created.market_by_number + resolver.created.item_by_number,
-    };
-    // Backfills cover different months each time, so only weekly runs have comparable history.
-    const history = kind === "api_weekly" ? await loadHistory(db, kind, runIds[0]!) : [];
-    const phase2 = evaluatePhase2({ current, history, latestSurvey: await latestSurveyDate(db), today: kstToday() });
-    printPhase2(phase2);
-
-    const telemetry = (phase3: Phase3Result | null, aggregatedAt?: number) => ({
-      collection: { kind, months, districts: districts.length, batches: runIds.length },
-      durations_ms: {
-        fetch_clean_store: storedAt - startedAt,
-        ...(aggregatedAt ? { aggregate_prune: aggregatedAt - storedAt } : {}),
-      },
-      api_fetch: getApiFetchTelemetry(),
-      resolve: current.resolve,
-      totals: { rows_read: current.rowsRead, rows_stored: current.rowsStored, rows_rejected: current.rowsRejected },
-      district_rows: current.districtRows,
-      validate: { pre_store: phase1Totals(reports), post_store: phase2, post_aggregate: phase3 },
-    });
-
-    if (!phase2.passed) {
-      const checks = [...new Set(phase2.blocking.map((f) => f.check))].join(", ");
-      const error = `collection blocked by validation: ${checks}`;
-      await finishCollection(db, runIds, "failed", telemetry(null), error);
-      throw new Error(`${error} (raw prices kept; aggregates, pruning and revalidate skipped)`);
-    }
-
-    const phase3 = await finish(db, reports);
-    const status: CollectionStatus =
-      phase2.warnings.length > 0 || (phase3 && !phase3.passed) ? "completed_with_warnings" : "succeeded";
-    await finishCollection(db, runIds, status, telemetry(phase3, Date.now()));
-    console.log(`collection ${status} (runs ${runIds[0]}..${runIds.at(-1)})`);
   });
 }
 
@@ -330,6 +340,9 @@ async function runValidate() {
 }
 
 async function main() {
+  if (dryRun && !["weekly", "backfill-api", "import-csv", "cpi", "report", "untranslated"].includes(command ?? "")) {
+    throw new Error(`${command ?? "command"} has no dry-run`);
+  }
   switch (command) {
     case "weekly": {
       // Re-collect the last N weeks (default 4) so late or corrected rows are picked up.
@@ -367,7 +380,6 @@ async function main() {
     }
     case "aggregate": {
       if (!values.from || !values.to) throw new Error("aggregate needs --from YYYY-MM --to YYYY-MM");
-      if (dryRun) throw new Error("aggregate has no dry-run");
       const { db, close } = createPoolDb(env("DATABASE_URL"));
       try {
         await finish(db, [], [values.from, values.to]);
