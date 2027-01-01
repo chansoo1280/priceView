@@ -1,8 +1,7 @@
 name: Web E2E
 
-# docs/android-e2e-plan.md 2-4: build the web app against the real Neon DB and run the
-# Playwright tests (apps/web/e2e) on a phone-sized Chromium. Tests never check price
-# numbers, only screens, navigation and what is saved on the device.
+# Build the candidate web app with deterministic synthetic data and run Playwright
+# on phone-sized Chromium. A manually supplied deployed base_url is read-only smoke.
 on:
   pull_request:
     branches: [develop, master]
@@ -30,20 +29,19 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Pull requests from forks get no secrets; skip them instead of failing.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    # DATABASE_URL lives in the "API_KEY" environment (same as the weekly collection).
-    # E2E_DATABASE_URL, if added there, is used instead: a read-only role for tests.
-    environment: API_KEY
     defaults:
       run:
         working-directory: apps/web
     env:
       CI: "true"
       NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/synthetic
+      PV_VISUAL_VARIANTS: "1"
       PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v6
 
@@ -75,23 +73,22 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
+      - name: Prepare isolated synthetic fixture
+        if: ${{ !inputs.base_url }}
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pv-web-e2e/fixtures"
+          cp apps/web/scripts/prepare-visual-fixture.mjs "$RUNNER_TEMP/pv-web-e2e/"
+          cp apps/web/scripts/fixtures/synthetic-price-db.ts.txt "$RUNNER_TEMP/pv-web-e2e/fixtures/"
+          node "$RUNNER_TEMP/pv-web-e2e/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE"
+
       - name: Build
         if: ${{ !inputs.base_url }}
-        env:
-          DATABASE_URL: ${{ secrets.E2E_DATABASE_URL || secrets.DATABASE_URL }}
-          READ_ONLY_ROLE: ${{ secrets.E2E_DATABASE_URL != '' }}
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::DATABASE_URL secret is missing (add it to the API_KEY environment)"; exit 1
-          fi
-          # Which secret is in use, never its value.
-          if [ "$READ_ONLY_ROLE" = "true" ]; then echo "DB: E2E_DATABASE_URL (read-only role)"
-          else echo "::notice::DB: DATABASE_URL (owner role). Add E2E_DATABASE_URL for a read-only role (apps/web/e2e/README.md)"; fi
-          pnpm build
+        run: pnpm build
 
       - name: E2E tests
         env:
-          DATABASE_URL: ${{ secrets.E2E_DATABASE_URL || secrets.DATABASE_URL }}
           E2E_NO_BUILD: "1"
         run: pnpm exec playwright test --reporter=list
 

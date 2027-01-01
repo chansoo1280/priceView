@@ -39,25 +39,10 @@ pnpm --filter @priceview/web e2e
 워크플로가 바뀐 경우와 수동 실행 때 돕니다. 실패하면 리포트와 trace를 `playwright-report` 아티팩트로 올립니다
 (14일 보관). 수동 실행에서 `base_url`을 넣으면 빌드 없이 그 주소에 테스트합니다.
 
-DB 접속값은 GitHub 환경 `API_KEY`에서 읽습니다. `E2E_DATABASE_URL`이 있으면 그것을, 없으면 `DATABASE_URL`을 씁니다.
+자동 PR/수동 기본 실행은 운영 DB 및 Neon 권한과 무관하게 합성 데이터로 격리합니다. CI 전용 checkout의 웹 DB adapter와 날짜 기본값을 두 파일만 덮어씁니다. 실제 DB client는 호출하지 않고 미지원 SQL shape은 실패합니다. API_KEY 환경이나 DB secret을 읽지 않으며 DATABASE_URL도 loopback의 연결 불가능한 포트만 사용합니다. 화면·탐색·저장·API 응답 스키마의 검증은 유지됩니다. 실제 DB의 SQL 동작·마이그레이션은 이 합성 adapter 테스트의 검증 범위가 아닙니다. iOS의 별도 PostgreSQL 합성 fixture와 기존 운영 smoke 검증 범위를 구분합니다.
 
-## 읽기 전용 DB 역할 만들기 (권장)
+- 자동 PR 검사에는 실제 운영/외부 DB를 사용하지 않습니다.
+- 로컬에서도 합성 데이터 실행을 권장합니다: 별도의 clean detached worktree에서 `prepare-visual-fixture.mjs`를 실행하고 NEXT_TELEMETRY_DISABLED=1, PV_VISUAL_VARIANTS=1, DATABASE_URL=postgresql://unused:unused@127.0.0.1:1/synthetic를 명시합니다. 해당 worktree를 빌드해 E2E_NO_BUILD=1로 검사합니다. 사용자 원본 checkout에 합성 adapter를 덮지 않습니다.
+- 명시적으로 배포 URL로 수동 smoke를 실행하는 옵션은 별도 목적이며 운영 시스템 접근 권한을 확인한 뒤 사용합니다. CI가 배포된 서비스의 환경변수를 읽지는 않습니다.
 
-테스트와 빌드는 DB를 읽기만 합니다. 수집 작업이 쓰는 소유자 계정 대신 읽기 전용 역할을 쓰면 실수로도 데이터가 바뀌지 않습니다.
-
-1. Neon 콘솔 → 프로젝트 → **Roles** → **New role**, 이름 `priceview_readonly`. 표시되는 비밀번호를 복사
-2. Neon 콘솔 **SQL Editor**에서 (데이터베이스 이름이 `neondb`가 아니면 바꿔서) 실행
-
-   ```sql
-   grant connect on database neondb to priceview_readonly;
-   grant usage on schema public to priceview_readonly;
-   grant select on all tables in schema public to priceview_readonly;
-   -- 나중에 마이그레이션으로 생기는 테이블도 읽을 수 있게 (테이블 소유자 역할로 실행)
-   alter default privileges in schema public grant select on tables to priceview_readonly;
-   -- 읽기 전용 트랜잭션을 기본으로
-   alter role priceview_readonly set default_transaction_read_only = on;
-   ```
-3. **Connect** 화면에서 역할을 `priceview_readonly`로 바꾸고 pooled 연결 문자열을 복사
-4. GitHub 저장소 → Settings → Environments → `API_KEY` → **Add environment secret**, 이름 `E2E_DATABASE_URL`, 값은 3의 문자열
-
-웹 사이트(Vercel)의 `DATABASE_URL`도 같은 읽기 전용 값으로 바꿀 수 있습니다 (웹은 읽기만 함). 수집 작업(`collect-weekly.yml`)은 쓰기가 필요하므로 기존 `DATABASE_URL`을 그대로 둡니다.
+2027-01-01: 합성 production build에서 전체 웹 사용자 흐름 및 API contract 106/106 PASS (45초). 운영 서비스 연결하지 않음.
