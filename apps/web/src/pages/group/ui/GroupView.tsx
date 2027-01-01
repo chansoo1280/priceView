@@ -25,6 +25,7 @@ export function GroupView({ gu, items, partialMonth, picker, basis }: Props) {
         {sorted.map((item) => (
           <PriceCard
             key={item.id}
+            itemId={item.id}
             name={item.name}
             stat={item.stats[market]}
             months={item.months[market]}

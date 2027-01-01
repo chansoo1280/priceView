@@ -16,7 +16,7 @@ export function MoversList({ gu, lang, title, movers }: { gu: string; lang: Lang
           return (
             <li key={m.itemId}>
               <Link
-                href={localePath(lang, `/${gu}/${m.groupSlug}`)}
+                href={localePath(lang, `/${gu}/${m.groupSlug}#item-${m.itemId}`)}
                 prefetch={false}
                 className={`grid min-h-11 items-center gap-2.5 py-1.75 text-15 max-[359px]:gap-1.5 ${lang === "ko" ? "grid-cols-[minmax(0,1fr)_auto_76px]" : "grid-cols-[minmax(0,1fr)_auto_auto]"}`}
               >

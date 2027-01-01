@@ -1,4 +1,4 @@
-import { expect, groupTiles, openFirstGroup, saveDistrict, test } from "./fixtures";
+import { expect, openFirstGroup, saveDistrict, test } from "./fixtures";
 
 // docs/feature-proposals.md 3-1 ~ 3-5: item search, vs-usual / vs-last-year lines,
 // 12-month chart with tap-to-read and the Seoul line, 지금 싼/비싼 품목 in home trends dialog.
@@ -10,17 +10,18 @@ test.beforeEach(async ({ page }) => {
   await saveDistrict(page, "mapo");
 });
 
-test("품목 검색으로 찾은 품목을 누르면 그 품목군 화면으로 간다", async ({ page }) => {
+test("붉은고추를 검색하고 선택하면 해당 품목 카드가 화면에 나타난다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
   await page.goto("/mapo");
-  // Search by the name of a group that is on the page, so renamed groups don't break this.
-  const groupName = (await groupTiles(page).first().innerText()).trim().split("·")[0]!;
-
   const search = page.getByRole("searchbox", { name: "품목 검색" });
-  await search.fill(groupName);
-  const hit = page.getByRole("search").getByRole("link").first();
+  await search.fill("붉은고추");
+  const hit = page.getByRole("search").getByRole("link", { name: /붉은고추/ }).first();
   await expect(hit).toBeVisible();
+  const itemName = await hit.locator("span").first().innerText();
   await hit.click();
-  await expect(page).toHaveURL(/\/mapo\/[^/]+$/);
+  const item = page.getByRole("article").filter({ has: page.getByRole("heading", { name: itemName, exact: true, level: 2 }) });
+  await expect(item).toBeInViewport({ ratio: 0.8 });
+  await expect(page).toHaveURL(/\/mapo\/[^/]+#item-\d+$/);
 });
 
 test("검색 결과가 없으면 안내 문구가 보인다", async ({ page }) => {
@@ -40,8 +41,10 @@ test("가격 동향을 열면 지금 싼/비싼 품목이 나오고, 누르면 �
 
   const row = modal.getByRole("link").first();
   await expect(row).toContainText(/\d+% (저렴|비쌈)/);
+  const itemName = await row.locator("span").first().innerText();
   await row.click();
-  await expect(page).toHaveURL(/\/mapo\/[^/]+$/);
+  await expect(page).toHaveURL(/\/mapo\/[^/]+#item-\d+$/);
+  await expect(page.getByRole("heading", { name: itemName, exact: true, level: 2 })).toBeInViewport();
   // The item picked on home has a usual price, so its group shows the line.
   await expect(page.getByRole("article").getByText(USUAL).first()).toBeVisible();
 });
