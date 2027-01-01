@@ -88,8 +88,10 @@ final class PriceViewUITests: XCTestCase {
         XCTAssertTrue(retry.waitForExistence(timeout: 25), app.debugDescription)
         app.terminate()
         app.launch()
-        XCTAssertTrue(retry.waitForExistence(timeout: 25), "Relaunch during the actual TCP outage must still land on the bundled offline page. " + app.debugDescription)
-        XCTAssertTrue(expected.waitForExistence(timeout: 100), app.debugDescription)
+        // Slow shared Mac launch can itself consume >75s; the fixture keeps its actual
+        // listener down for 180s. Do not accept an online fresh home in place of offline.
+        XCTAssertTrue(retry.waitForExistence(timeout: 40), "Relaunch during the actual TCP outage must still land on the bundled offline page. " + app.debugDescription)
+        XCTAssertTrue(expected.waitForExistence(timeout: 230), app.debugDescription)
         XCTAssertFalse(web.staticTexts["조회 구 정보 분실"].exists)
         XCTAssertFalse(retry.exists)
     }

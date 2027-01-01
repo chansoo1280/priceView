@@ -83,3 +83,5 @@ iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발
 - [첫 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53052848662) (`e79b87f`): 실제 네이티브 XCTest 5/5, XCUITest 4/4, skip 0. 구별 비교 실제 TCP 단절 → 앱 종료/재실행 → 조회 구 유지 자동복구 78.227초 PASS. Mac 합성 DB/Next 빌드 통과. 기존 후보 iOS 실제 XCUITest 5/5 통과, 새 후보 3건은 실제 화면 마포구를 표시한 상태에서 같은 AX 이름의 StaticText를 잘못 선택해 공통 실패. AX Other인 실제 select와 선택값으로 검사하도록 교정 후 재실행하며, 새 후보 여정은 전체 통과 전까지 완료 기준에 포함하지 않는다.
 
 - [두 번째 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53057894072) (`dceb321`): 네이티브 9/9, 후보 7/8, 총 16/17 통과(skip 0). 신규 최초 위치 권한/서울 외 안내/마포 진입 73.241초와 실제 세로 스크롤/가로 스와이프/한글 키보드/대형마트/차트/구별 비교 70.964초 통과. 저장소 복원 여정은 홈 링크 클릭 뒤 즐겨찾기 접근성 요소를 찾지 못해 실패(복원 단계에 아직 도달하지 않음). 실제 검색 결과 경로 및 그룹 헤더 확인을 추가하고 WebKit toggle accessibility 역할을 포함해 재검증한다.
+
+- [세 번째 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53062393606) (`07d7a8d`): XCTest 5/5, 네이티브 XCUITest 3/4, 후보 job은 의존성으로 미실행. 공유 Mac에서 앱 재시작 준비만 약 75초 걸리며 45초 실제 listener 단절이 재실행 확인 전에 종료되어 홈 진입을 관찰했다. 이전 2회 같은 복구 검사는 통과했으나 느린 runner에서 유효한 단절 검사가 되도록 실제 단절 기간 180초 및 복구 관찰 한도를 늘린다. 앱 동작/검사 조건을 완화하지 않는다.

@@ -30,7 +30,7 @@ const server = http.createServer((req,res) => {
     // and all existing connections, then restart automatically on the same loopback port.
     res.socket.destroy();
     server.closeAllConnections();
-    server.close(() => setTimeout(() => server.listen(retryPort, "127.0.0.1"), req.url === "/transport-relaunch" ? Math.max(45000, outageMs) : outageMs));
+    server.close(() => setTimeout(() => server.listen(retryPort, "127.0.0.1"), req.url === "/transport-relaunch" ? Math.max(180000, outageMs) : outageMs));
     return;
   }
   if (req.url === "/error") { res.writeHead(503); return res.end("Unavailable"); }
