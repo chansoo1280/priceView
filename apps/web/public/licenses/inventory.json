@@ -1,7 +1,7 @@
 [
   {
     "name": "@capacitor/android",
-    "version": "9.2.0",
+    "version": "9.2.1",
     "owners": [
       "@priceview/android"
     ],
@@ -10,7 +10,7 @@
   },
   {
     "name": "@capacitor/app",
-    "version": "9.0.2",
+    "version": "9.0.3",
     "owners": [
       "@priceview/android",
       "@priceview/ios"
@@ -20,7 +20,7 @@
   },
   {
     "name": "@capacitor/core",
-    "version": "9.2.0",
+    "version": "9.2.1",
     "owners": [
       "@priceview/android",
       "@priceview/ios"
@@ -40,7 +40,7 @@
   },
   {
     "name": "@capacitor/ios",
-    "version": "9.2.0",
+    "version": "9.2.1",
     "owners": [
       "@priceview/ios"
     ],
@@ -320,7 +320,7 @@
   },
   {
     "name": "@next/env",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -437,7 +437,7 @@
   },
   {
     "name": "@next/swc-darwin-arm64",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -446,7 +446,7 @@
   },
   {
     "name": "@next/swc-darwin-x64",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -455,7 +455,7 @@
   },
   {
     "name": "@next/swc-linux-arm64-gnu",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -464,7 +464,7 @@
   },
   {
     "name": "@next/swc-linux-arm64-musl",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -473,7 +473,7 @@
   },
   {
     "name": "@next/swc-linux-x64-gnu",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -482,7 +482,7 @@
   },
   {
     "name": "@next/swc-linux-x64-musl",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -491,7 +491,7 @@
   },
   {
     "name": "@next/swc-win32-arm64-msvc",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -500,7 +500,7 @@
   },
   {
     "name": "@next/swc-win32-x64-msvc",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -626,7 +626,7 @@
   },
   {
     "name": "@playwright/test",
-    "version": "1.65.1",
+    "version": "1.66.1",
     "owners": [
       "@priceview/web"
     ],
@@ -761,7 +761,7 @@
   },
   {
     "name": "@types/react",
-    "version": "19.3.3",
+    "version": "19.3.4",
     "owners": [
       "@priceview/web"
     ],
@@ -779,7 +779,7 @@
   },
   {
     "name": "baseline-browser-mapping",
-    "version": "2.11.41",
+    "version": "2.11.46",
     "owners": [
       "@priceview/web"
     ],
@@ -788,7 +788,7 @@
   },
   {
     "name": "caniuse-lite",
-    "version": "1.0.30001829",
+    "version": "1.0.30001835",
     "owners": [
       "@priceview/web"
     ],
@@ -1042,7 +1042,7 @@
   },
   {
     "name": "next",
-    "version": "16.5.0",
+    "version": "16.5.3",
     "owners": [
       "@priceview/web"
     ],
@@ -1078,7 +1078,7 @@
   },
   {
     "name": "playwright-core",
-    "version": "1.65.1",
+    "version": "1.66.1",
     "owners": [
       "@priceview/web"
     ],
@@ -1087,7 +1087,7 @@
   },
   {
     "name": "playwright",
-    "version": "1.65.1",
+    "version": "1.66.1",
     "owners": [
       "@priceview/web"
     ],
