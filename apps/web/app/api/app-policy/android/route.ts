@@ -1,24 +1,9 @@
-import { sql } from "drizzle-orm";
-import { rows } from "@/shared/api";
-import { validPolicy } from "@/shared/lib/app-policy";
-
+/** Public testing must not read or enforce the production app-update policy. */
 export const dynamic = "force-dynamic";
-
-export async function GET() {
-  const headers = {
+export function GET() {
+  return Response.json({schemaVersion: 1, minimumVersionCode: 7, latestVersionCode: 7, latestVersionName: "1.0.6", mode: "off"}, {headers: {
     "Cache-Control": "no-store",
     "X-Web-Revision": process.env.VERCEL_GIT_COMMIT_SHA ?? "local",
     "X-Deployment": process.env.VERCEL_DEPLOYMENT_ID ?? "local",
-  };
-  try {
-    const [policy] = await rows(sql`
-      SELECT 1 AS "schemaVersion", minimum_version_code AS "minimumVersionCode",
-        latest_version_code AS "latestVersionCode", latest_version_name AS "latestVersionName", mode
-      FROM android_policies ORDER BY id DESC LIMIT 1
-    `);
-    if (validPolicy(policy)) return Response.json(policy, { headers });
-  } catch {
-    console.error("Android policy unavailable");
-  }
-  return Response.json({ error: "policy unavailable" }, { status: 503, headers });
+  }});
 }

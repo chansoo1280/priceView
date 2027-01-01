@@ -11,7 +11,13 @@ export function prepareWebAssets(output = join(root, "www")) {
   const webUrl = config.match(/WEB_URL = "([^"]+)"/)?.[1];
   if (!webUrl) throw new Error("WEB_URL not found in capacitor.config.ts");
   // E2E builds may point at a local web build.
-  const url = process.env.PRICEVIEW_WEB_URL?.replace(/\/+$/, "") || webUrl;
+  const channel = process.env.PRICEVIEW_RELEASE_CHANNEL ?? "stable";
+  const override = process.env.PRICEVIEW_WEB_URL?.replace(/\/+$/, "");
+  if (channel !== "stable" && channel !== "open-testing") throw new Error("Unknown release channel");
+  if (channel === "open-testing" && override) throw new Error("Open testing must use the fixed test web origin");
+  const testUrl = config.match(/\bOPEN_TEST_WEB_URL = "([^"]+)"/)?.[1];
+  if (!testUrl) throw new Error("OPEN_TEST_WEB_URL not found in capacitor.config.ts");
+  const url = channel === "open-testing" ? testUrl : override || webUrl;
   const webPublic = join(root, "../web/public");
   const src = readFileSync(join(webPublic, "offline.html"), "utf8");
   const androidNotices = ["android.txt", "android-embedded.txt"].map(file => readFileSync(join(webPublic, "licenses", file), "utf8")).join("\n\n");

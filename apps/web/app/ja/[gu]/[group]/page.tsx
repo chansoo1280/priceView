@@ -3,7 +3,8 @@ import { getCatalog } from "@/entities/price/index.server";
 import { groupMetadata, GroupPage } from "@/pages/group";
 
 // Static, regenerated only by /api/revalidate after each weekly collection (web-plan 2-3).
-export const revalidate = false;
+// Public testing uses bounded ISR without collector credentials.
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 /** Build only Seoul-wide group pages; district pages are made on first visit. */

@@ -92,3 +92,26 @@ test("Google SDK AAR 내 내장 제3자 고지 전문이 공개 및 오프라인
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+
+test("fixed Android release origins: stable unchanged, public testing isolated, overrides refused", () => {
+  const temp = mkdtempSync(join(tmpdir(), "priceview-channel-test-"));
+  const oldChannel = process.env.PRICEVIEW_RELEASE_CHANNEL, oldOverride = process.env.PRICEVIEW_WEB_URL;
+  const set = (key, value) => value === undefined ? delete process.env[key] : process.env[key] = value;
+  try {
+    delete process.env.PRICEVIEW_WEB_URL;
+    delete process.env.PRICEVIEW_RELEASE_CHANNEL;
+    prepareWebAssets(temp);
+    assert.match(readFileSync(join(temp, "offline.html"), "utf8"), /var HOME = "https:\/\/price-view\.vercel\.app";/);
+    process.env.PRICEVIEW_RELEASE_CHANNEL = "open-testing";
+    prepareWebAssets(temp);
+    assert.match(readFileSync(join(temp, "offline.html"), "utf8"), /var HOME = "https:\/\/price-view-test\.vercel\.app";/);
+    process.env.PRICEVIEW_WEB_URL = "https://example.com";
+    assert.throws(() => prepareWebAssets(temp), /fixed test web origin/);
+    process.env.PRICEVIEW_RELEASE_CHANNEL = "invalid";
+    assert.throws(() => prepareWebAssets(temp), /Unknown release channel/);
+  } finally {
+    set("PRICEVIEW_RELEASE_CHANNEL", oldChannel); set("PRICEVIEW_WEB_URL", oldOverride);
+    rmSync(temp, {recursive:true,force:true});
+  }
+});

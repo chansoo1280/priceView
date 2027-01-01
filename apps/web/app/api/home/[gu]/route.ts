@@ -2,7 +2,8 @@
 import { DISTRICTS } from "@priceview/shared/districts";
 import { homeResponse } from "@/entities/price/index.server";
 
-export const revalidate = false;
+// Public testing uses bounded ISR without collector credentials.
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 /** All 26 summaries are built ahead, like the home pages. */

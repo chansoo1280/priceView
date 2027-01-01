@@ -77,11 +77,15 @@ tasks.register("printReleaseLicenseArtifacts") {
 }
 
 // A release must load the deployed site, never an E2E override (docs/android-native-e2e-plan.md 2):
-// fail if the synced config's server.url is not WEB_URL from capacitor.config.ts.
+// fail if the synced origin differs from the selected fixed release channel.
 tasks.configureEach { task ->
     if (task.name == "preReleaseBuild") {
         task.doFirst {
-            def webUrl = (file("../../capacitor.config.ts").text =~ /WEB_URL = "([^"]+)"/)[0][1]
+            def channel = System.getenv("PRICEVIEW_RELEASE_CHANNEL") ?: "stable"
+            if (!(channel in ["stable", "open-testing"])) throw new GradleException("Unknown release channel")
+            if (System.getenv("PRICEVIEW_WEB_URL")) throw new GradleException("Release cannot use PRICEVIEW_WEB_URL")
+            def source = file("../../capacitor.config.ts").text
+            def webUrl = channel == "open-testing" ? (source =~ /\bOPEN_TEST_WEB_URL = "([^"]+)"/)[0][1] : (source =~ /\bWEB_URL = "([^"]+)"/)[0][1]
             def synced = file("src/main/assets/capacitor.config.json")
             def url = synced.exists() ? new groovy.json.JsonSlurper().parse(synced)?.server?.url : null
             def noticeDir = file("../../../web/public/licenses")
@@ -122,6 +126,7 @@ tasks.configureEach { task ->
             if (!offlineNotice.isFile() || !offlineNotice.text.contains("data-android-notices") || !offlineNotice.text.contains("Permission is hereby granted")) {
                 throw new GradleException("Bundled offline page lacks license notices. Run pnpm sync.")
             }
+            if (!offlineNotice.text.contains('var HOME = "' + webUrl + '";')) throw new GradleException("Offline page origin does not match release channel. Run pnpm sync.")
             if (url != webUrl) {
                 throw new GradleException("Release needs server.url ${webUrl}, synced config has ${url}. Run `pnpm sync` without PRICEVIEW_WEB_URL.")
             }

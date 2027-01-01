@@ -1,6 +1,7 @@
 import { itemDistrictsMetadata, ItemDistrictsPage } from "@/pages/item-districts";
 
-export const revalidate = false;
+// Public testing uses bounded ISR without collector credentials.
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 /** Made on first visit, then cached until the next revalidate. */

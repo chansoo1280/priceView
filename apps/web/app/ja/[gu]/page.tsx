@@ -1,7 +1,8 @@
 import { DISTRICTS } from "@priceview/shared/districts";
 import { homeMetadata, HomePage } from "@/pages/home";
 
-export const revalidate = false;
+// Public testing uses bounded ISR without collector credentials.
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 /** All 26 homes (25 districts + 서울 전체) are built ahead. */
