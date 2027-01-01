@@ -125,6 +125,38 @@ test("가로 스와이프 후에는 다음 품목 카테고리가 선택된다",
     await cdp.detach();
   }
 });
+test("선택 탭과 실제 스냅 위치는 일치하고 화면 크기를 바꿔도 유지된다", async ({ page }) => {
+  await page.goto("/mapo");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  const region = page.getByRole("region", { name: "품목 분류" });
+  const fruit = region.getByRole("tab", { name: "과일" });
+  const frames = region.evaluate(async el => {
+    const track = el.querySelector('[role="tabpanel"]')!.parentElement!;
+    const samples: { left: number; width: number; selected: string | null }[] = [];
+    const start = performance.now();
+    await new Promise<void>(resolve => {
+      const sample = () => {
+        samples.push({
+          left: track.scrollLeft, width: track.clientWidth,
+          selected: el.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? null,
+        });
+        if (performance.now() - start < 850) requestAnimationFrame(sample);
+        else resolve();
+      };
+      requestAnimationFrame(sample);
+    });
+    return samples;
+  });
+  await fruit.click();
+  const samples = await frames;
+  expect(samples.some(frame => frame.left > frame.width + 2 && frame.left < frame.width * 2 - 2)).toBe(true);
+  expect(samples.filter(frame => frame.selected === "과일" && Math.abs(frame.left - frame.width * 2) > 2)).toEqual([]);
+  await expectActiveCategory(page, "품목 분류", "과일");
+  for (const width of [320, 390, 480]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expectActiveCategory(page, "품목 분류", "과일");
+  }
+});
 test("서울 전체 홈도 열린다", async ({ page }) => {
   await page.goto("/seoul");
   await expect(page.getByRole("combobox", { name: "동네 선택" })).toHaveValue("seoul");

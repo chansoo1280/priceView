@@ -31,8 +31,11 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   const track = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const tabBaseId = useId();
-  const activeIndex = useRef(categories.length ? 1 : 0);
-  const target = useRef<number | null>(null);
+  // React is a reflection of the last actually aligned native panel, not its destination.
+  const alignedIndex = useRef(categories.length ? 1 : 0);
+  const initialized = useRef(false);
+  // This destination reserves vertical height only while an explicit scroll command moves.
+  const heightDestination = useRef<number | null>(null);
   const moving = useRef(false);
   const dragging = useRef(false);
   const touchOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -41,10 +44,10 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   const frame = useRef(0);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const select = (index: number) => {
+  const reflectAlignedPanel = (index: number) => {
     const key = panels[index]?.key;
     if (key) {
-      activeIndex.current = index;
+      alignedIndex.current = index;
       setActive(key);
     }
   };
@@ -81,9 +84,9 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
 
   const finish = (el: HTMLDivElement, index: number, animate: boolean) => {
     clearTimeout(settleTimer.current);
-    target.current = null;
+    heightDestination.current = null;
     moving.current = false;
-    select(index);
+    reflectAlignedPanel(index);
     const height = panelSize(el, index);
     heldHeight.current = height;
     // Only shrink after horizontal alignment; expanding is immediate so content never clips.
@@ -93,35 +96,45 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     el.style.height = `${height}px`;
   };
 
-  // Commit non-animated alignment without allowing CSS scroll snap to retain a stale
-  // snap point during initial hydration, resize, or a reduced-motion tab selection.
-  const alignInstant = (el: HTMLDivElement, index: number) => {
+  const actualAlignedIndex = (el: HTMLDivElement) => {
+    const width = el.clientWidth;
+    if (!width) return null;
+    const left = el.scrollLeft;
+    const index = Math.max(0, Math.min(panels.length - 1, Math.round(left / width)));
+    return Math.abs(left - index * width) <= 2 ? index : null;
+  };
+
+  // Native CSS snap owns the horizontal position. Mount is the only bootstrap command;
+  // the initial category is the first actual category (after the favorites panel).
+  const bootstrap = (el: HTMLDivElement) => {
     const snap = el.style.scrollSnapType;
     el.style.scrollSnapType = "none";
-    el.scrollTo({ left: index * el.clientWidth, behavior: "instant" });
-    // Read the committed scroll position before restoring normal touch/trackpad snapping.
+    el.scrollTo({ left: alignedIndex.current * el.clientWidth, behavior: "instant" });
     void el.scrollLeft;
     el.style.scrollSnapType = snap;
   };
 
-  const settle = (allowInterruptedTarget = false) => {
+  const settle = (allowInterruptedCommand = false, animate = true) => {
     const el = track.current;
     if (!el || dragging.current) return;
-    const width = el.clientWidth;
-    if (!width) return;
-    const left = el.scrollLeft;
-    const index = Math.max(0, Math.min(panels.length - 1, Math.round(left / width)));
-    if (Math.abs(left - index * width) > 2) {
-      // Scrollend alone may be stale; repair a stopped partial position after inactivity.
-      if (!allowInterruptedTarget || !moving.current) return;
-      const destination = target.current ?? index;
-      alignInstant(el, destination);
-      finish(el, destination, true);
-      return;
+    let index = actualAlignedIndex(el);
+    if (index === null) {
+      // Chromium can stop between snap points after touch release despite x mandatory.
+      // Only after scroll inactivity, request the nearest snap derived from the actual
+      // offset (not React state or the previous command). Selection still reads the
+      // resulting native position; no competing controller or saved destination.
+      if (!allowInterruptedCommand || !el.clientWidth) return;
+      const nearest = Math.max(0, Math.min(panels.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
+      el.scrollTo({ left: nearest * el.clientWidth, behavior: "instant" });
+      index = actualAlignedIndex(el);
+      if (index === null) return;
     }
-    // A scrollend from a superseded animation cannot finish the newest tap.
-    if (target.current !== null && index !== target.current && !allowInterruptedTarget) return;
-    if (moving.current) finish(el, index, true);
+    // Ignore a stale scrollend while a newer command is traveling. The inactivity
+    // fallback may reflect an interrupted command's actual aligned position.
+    if (heightDestination.current !== null && index !== heightDestination.current && !allowInterruptedCommand) return;
+    if (moving.current || index !== alignedIndex.current || panelSize(el, index) !== heldHeight.current) {
+      finish(el, index, animate);
+    }
   };
 
   const deferSettle = () => {
@@ -133,21 +146,15 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     const el = track.current;
     const index = panels.findIndex((p) => p.key === key);
     if (!el || index < 0) return;
-    select(index);
-    target.current = index;
     clearTimeout(settleTimer.current);
     const behavior = scrollBehavior();
-    if (behavior === "auto") {
-      alignInstant(el, index);
-      finish(el, index, false);
-      return;
-    }
+    heightDestination.current = index;
+    // Reserve the passing panels before moving; this never determines selection.
     preserveHeight(el, index);
-    if (Math.abs(el.scrollLeft - index * el.clientWidth) <= 2) {
-      finish(el, index, true);
-      return;
-    }
-    el.scrollTo({ left: index * el.clientWidth, behavior });
+    // Click issues only a native position command. The aligned scroll observation
+    // below or scrollend publishes the visible panel to React.
+    el.scrollTo({ left: index * el.clientWidth, behavior: behavior === "auto" ? "instant" : behavior });
+    settle(false, behavior !== "auto");
     deferSettle();
   };
 
@@ -157,30 +164,21 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
       const el = track.current;
-      if (!el) return;
-      const width = el.clientWidth;
-      if (!width) return;
-      const left = el.scrollLeft;
-      const position = left / width;
-      const index = Math.round(position);
-      const aligned = Math.abs(left - index * width) <= 2;
-      // User horizontal motion reserves height before native scrolling. A late browser
-      // scroll event without such motion must not select a different category.
-      if (!moving.current && target.current === null) {
-        if (!aligned || index !== activeIndex.current) {
-          alignInstant(el, activeIndex.current);
-        }
-        return;
-      }
-      preserveHeight(el, target.current ?? undefined, position);
-      if (target.current === null) select(index);
+      if (!el || !el.clientWidth) return;
+      // Read the native scroll position to size the visible route. Never write it
+      // inside a scroll event, and don't select an intermediate passing panel.
+      if (actualAlignedIndex(el) === alignedIndex.current && !moving.current) return;
+      preserveHeight(el, heightDestination.current ?? undefined, el.scrollLeft / el.clientWidth);
     });
   };
   const onScrollEnd = () => {
-    settle();
+    // A real native scrollend with no pending command is already a completed gesture.
+    // Repair a stopped partial snap immediately; otherwise the timer guards against
+    // stale scrollend from a superseded explicit tab command.
+    settle(heightDestination.current === null);
   };
   const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
-    target.current = null;
+    heightDestination.current = null;
     dragging.current = true;
     const touch = event.touches[0];
     touchOrigin.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
@@ -213,7 +211,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     if (!delta || !el) return;
     const width = el.clientWidth;
     if (!width) return;
-    target.current = null;
+    heightDestination.current = null;
     const unit = event.deltaMode === 2 ? width : event.deltaMode === 1 ? 40 : 1;
     const position = el.scrollLeft / width;
     const projected = position + delta * unit / width;
@@ -225,25 +223,21 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   useLayoutEffect(() => {
     const el = track.current;
     if (!el) return;
-    let width = el.clientWidth;
-    const align = () => {
-      const index = Math.max(0, Math.min(panels.length - 1, target.current ?? activeIndex.current));
-      alignInstant(el, index);
-      finish(el, index, false);
-    };
-    // Initial paint aligns the first real panel rather than stretching to the tallest.
     refreshPanelSizes(el);
-    align();
+    if (!initialized.current) {
+      initialized.current = true;
+      bootstrap(el);
+    }
+    settle(true, false);
     const measure = () => {
       refreshPanelSizes(el);
-      if (el.clientWidth !== width) {
-        width = el.clientWidth;
-        align();
-      } else if (moving.current) {
-        preserveHeight(el, target.current ?? undefined);
+      // Browser scroll-snap preserves the snapped element during width changes.
+      // Refresh vertical geometry from the observed position, not a saved target.
+      if (actualAlignedIndex(el) === null || moving.current) {
+        preserveHeight(el, heightDestination.current ?? undefined);
+        deferSettle();
       } else {
-        const height = panelSize(el, activeIndex.current);
-        if (height !== heldHeight.current) finish(el, activeIndex.current, false);
+        settle(true, false);
       }
     };
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : undefined;
