@@ -389,7 +389,7 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
---- @capacitor/android@9.2.0/LICENSE, @capacitor/core@9.2.0/LICENSE ---
+--- @capacitor/android@9.2.1/LICENSE, @capacitor/core@9.2.1/LICENSE ---
 MIT License
 
 Copyright (c) 2017-present Drifty Co.
@@ -413,7 +413,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
---- @capacitor/app@9.0.2/LICENSE ---
+--- @capacitor/app@9.0.3/LICENSE ---
 Copyright 2020-present Ionic
 https://ionic.io
 
