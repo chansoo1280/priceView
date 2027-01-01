@@ -93,6 +93,17 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     el.style.height = `${height}px`;
   };
 
+  // Commit non-animated alignment without allowing CSS scroll snap to retain a stale
+  // snap point during initial hydration, resize, or a reduced-motion tab selection.
+  const alignInstant = (el: HTMLDivElement, index: number) => {
+    const snap = el.style.scrollSnapType;
+    el.style.scrollSnapType = "none";
+    el.scrollTo({ left: index * el.clientWidth, behavior: "instant" });
+    // Read the committed scroll position before restoring normal touch/trackpad snapping.
+    void el.scrollLeft;
+    el.style.scrollSnapType = snap;
+  };
+
   const settle = (allowInterruptedTarget = false) => {
     const el = track.current;
     if (!el || dragging.current) return;
@@ -100,7 +111,14 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     if (!width) return;
     const left = el.scrollLeft;
     const index = Math.max(0, Math.min(panels.length - 1, Math.round(left / width)));
-    if (Math.abs(left - index * width) > 2) return;
+    if (Math.abs(left - index * width) > 2) {
+      // Scrollend alone may be stale; repair a stopped partial position after inactivity.
+      if (!allowInterruptedTarget || !moving.current) return;
+      const destination = target.current ?? index;
+      alignInstant(el, destination);
+      finish(el, destination, true);
+      return;
+    }
     // A scrollend from a superseded animation cannot finish the newest tap.
     if (target.current !== null && index !== target.current && !allowInterruptedTarget) return;
     if (moving.current) finish(el, index, true);
@@ -120,7 +138,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     clearTimeout(settleTimer.current);
     const behavior = scrollBehavior();
     if (behavior === "auto") {
-      el.scrollTo({ left: index * el.clientWidth, behavior: "auto" });
+      alignInstant(el, index);
       finish(el, index, false);
       return;
     }
@@ -146,8 +164,14 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
       const position = left / width;
       const index = Math.round(position);
       const aligned = Math.abs(left - index * width) <= 2;
-      // Ignore the scroll event caused by initial alignment, resize or reduced-motion taps.
-      if (aligned && !moving.current && index === activeIndex.current) return;
+      // User horizontal motion reserves height before native scrolling. A late browser
+      // scroll event without such motion must not select a different category.
+      if (!moving.current && target.current === null) {
+        if (!aligned || index !== activeIndex.current) {
+          alignInstant(el, activeIndex.current);
+        }
+        return;
+      }
       preserveHeight(el, target.current ?? undefined, position);
       if (target.current === null) select(index);
     });
@@ -204,7 +228,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     let width = el.clientWidth;
     const align = () => {
       const index = Math.max(0, Math.min(panels.length - 1, target.current ?? activeIndex.current));
-      el.scrollTo({ left: index * el.clientWidth, behavior: "auto" });
+      alignInstant(el, index);
       finish(el, index, false);
     };
     // Initial paint aligns the first real panel rather than stretching to the tallest.
