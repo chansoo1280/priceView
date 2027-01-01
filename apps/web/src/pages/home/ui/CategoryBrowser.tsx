@@ -33,7 +33,11 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   const tabBaseId = useId();
   // React is a reflection of the last actually aligned native panel, not its destination.
   const alignedIndex = useRef(categories.length ? 1 : 0);
+  // SSR shows only the already-selected panel. Reveal the full track before issuing
+  // the initial native scroll command, then enable snap after its layout commits.
+  const [bootPhase, setBootPhase] = useState<"server" | "aligning" | "ready">("server");
   const initialized = useRef(false);
+  const bootstrapFrame = useRef(0);
   // This destination reserves vertical height only while an explicit scroll command moves.
   const heightDestination = useRef<number | null>(null);
   const moving = useRef(false);
@@ -104,16 +108,12 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     return Math.abs(left - index * width) <= 2 ? index : null;
   };
 
-  // Native CSS snap owns the horizontal position. Mount is the only bootstrap command;
-  // the initial category is the first actual category (after the favorites panel).
-  const bootstrap = (el: HTMLDivElement) => {
-    const snap = el.style.scrollSnapType;
-    el.style.scrollSnapType = "none";
-    el.scrollTo({ left: alignedIndex.current * el.clientWidth, behavior: "instant" });
-    void el.scrollLeft;
-    el.style.scrollSnapType = snap;
+  const completeBootstrap = () => {
+    cancelAnimationFrame(bootstrapFrame.current);
+    bootstrapFrame.current = 0;
+    initialized.current = true;
+    setBootPhase("ready");
   };
-
   const settle = (allowInterruptedCommand = false, animate = true) => {
     const el = track.current;
     if (!el || dragging.current) return;
@@ -146,6 +146,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     const el = track.current;
     const index = panels.findIndex((p) => p.key === key);
     if (!el || index < 0) return;
+    if (!initialized.current) completeBootstrap();
     clearTimeout(settleTimer.current);
     const behavior = scrollBehavior();
     heightDestination.current = index;
@@ -159,6 +160,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   };
 
   const onScroll = () => {
+    if (!initialized.current) return;
     deferSettle();
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
@@ -172,12 +174,14 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     });
   };
   const onScrollEnd = () => {
+    if (!initialized.current) return;
     // A real native scrollend with no pending command is already a completed gesture.
     // Repair a stopped partial snap immediately; otherwise the timer guards against
     // stale scrollend from a superseded explicit tab command.
     settle(heightDestination.current === null);
   };
   const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (!initialized.current) completeBootstrap();
     heightDestination.current = null;
     dragging.current = true;
     const touch = event.touches[0];
@@ -209,6 +213,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
     const delta = event.deltaX || (event.shiftKey ? event.deltaY : 0);
     const el = track.current;
     if (!delta || !el) return;
+    if (!initialized.current) completeBootstrap();
     const width = el.clientWidth;
     if (!width) return;
     heightDestination.current = null;
@@ -221,14 +226,38 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
   };
 
   useLayoutEffect(() => {
+    if (bootPhase === "server") {
+      setBootPhase("aligning");
+      return;
+    }
+    if (bootPhase !== "aligning") return;
     const el = track.current;
     if (!el) return;
     refreshPanelSizes(el);
-    if (!initialized.current) {
-      initialized.current = true;
-      bootstrap(el);
-    }
-    settle(true, false);
+    const initialIndex = categories.length ? 1 : 0;
+    // The SSR track has never had snapping enabled, so the browser cannot preserve
+    // an old favorites snap point. Reveal all panels and align before the next paint.
+    el.scrollTo({ left: initialIndex * el.clientWidth, behavior: "instant" });
+    if (actualAlignedIndex(el) === initialIndex) finish(el, initialIndex, false);
+    bootstrapFrame.current = requestAnimationFrame(() => {
+      // A single initial command after layout, while snapping is still disabled.
+      // Normal interaction never restores a React-selected position.
+      if (actualAlignedIndex(el) !== initialIndex) {
+        el.scrollTo({ left: initialIndex * el.clientWidth, behavior: "instant" });
+      }
+      const index = actualAlignedIndex(el);
+      if (index !== null) finish(el, index, false);
+      completeBootstrap();
+    });
+    return () => cancelAnimationFrame(bootstrapFrame.current);
+  }, [bootPhase]);
+
+  useLayoutEffect(() => {
+    if (bootPhase !== "ready") return;
+    const el = track.current;
+    if (!el) return;
+    refreshPanelSizes(el);
+    settle(false, false);
     const measure = () => {
       refreshPanelSizes(el);
       // Browser scroll-snap preserves the snapped element during width changes.
@@ -250,7 +279,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [panels]);
+  }, [panels, bootPhase]);
 
   // Center only the tab strip; never move the page vertically.
   useEffect(() => {
@@ -311,7 +340,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
         ))}
       </div>
       <div
-        className="flex items-start scrollbar-none snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain"
+        className={cx("flex items-start scrollbar-none overflow-x-auto overflow-y-hidden overscroll-x-contain [overflow-anchor:none]", bootPhase === "ready" ? "snap-x snap-mandatory" : "snap-none")}
         ref={track}
         onScroll={onScroll}
         onScrollEnd={onScrollEnd}
@@ -322,7 +351,7 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
         onWheel={onWheel}
       >
         {panels.map((p) => (
-          <Panel key={p.key} gu={gu} panel={p} active={p.key === active} tabBaseId={tabBaseId} />
+          <Panel key={p.key} gu={gu} panel={p} active={p.key === active} bootstrapOnly={bootPhase === "server"} tabBaseId={tabBaseId} />
         ))}
       </div>
     </section>
@@ -330,14 +359,14 @@ export function CategoryBrowser({ gu, categories }: { gu: string; categories: Br
 }
 
 /** One swipe page; the list's name is kept for assistive tech and existing navigation. */
-const Panel = memo(function Panel({ gu, panel, active, tabBaseId }: { gu: string; panel: BrowserCategory; active: boolean; tabBaseId: string }) {
+const Panel = memo(function Panel({ gu, panel, active, bootstrapOnly, tabBaseId }: { gu: string; panel: BrowserCategory; active: boolean; bootstrapOnly: boolean; tabBaseId: string }) {
   const { t, path } = useI18n();
   return (
     <div
       id={`${tabBaseId}-panel-${panel.key}`}
       role="tabpanel"
       aria-labelledby={`${tabBaseId}-tab-${panel.key}`}
-      inert={!active} aria-hidden={!active}
+      hidden={bootstrapOnly && !active} inert={!active} aria-hidden={!active}
       tabIndex={active && panel.groups.length === 0 ? 0 : undefined}
       className="shrink-0 basis-full snap-start"
     >

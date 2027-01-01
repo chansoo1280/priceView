@@ -157,6 +157,30 @@ test("선택 탭과 실제 스냅 위치는 일치하고 화면 크기를 바꿔
     await expectActiveCategory(page, "품목 분류", "과일");
   }
 });
+test("초기 JS 로딩 전후에도 채소가 실제 첫 화면에 표시된다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let resumeScripts!: () => void;
+  const hydrationGate = new Promise<void>(resolve => { resumeScripts = resolve; });
+  await page.route("**/_next/static/chunks/**", async route => {
+    if (route.request().resourceType() === "script") await hydrationGate;
+    await route.continue();
+  });
+  const region = page.getByRole("region", { name: "품목 분류" });
+  try {
+    // Real server-rendered first state, while the app's own script chunks are pending.
+    await page.goto("/mapo", { waitUntil: "commit" });
+    await expect(region.getByRole("tab", { name: "채소", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(region.getByRole("tabpanel", { name: "채소" }).getByRole("link").first()).toBeInViewport();
+  } finally {
+    resumeScripts();
+  }
+  await page.waitForLoadState("load");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  await expect.poll(() => region.getByRole("tabpanel", { name: "채소" }).evaluate(panel => {
+    const track = panel.parentElement!;
+    return { aligned: Math.abs(track.scrollLeft - track.clientWidth) <= 2 };
+  })).toMatchObject({ aligned: true });
+});
 test("서울 전체 홈도 열린다", async ({ page }) => {
   await page.goto("/seoul");
   await expect(page.getByRole("combobox", { name: "동네 선택" })).toHaveValue("seoul");
