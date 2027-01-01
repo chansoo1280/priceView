@@ -85,3 +85,5 @@ iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발
 - [두 번째 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53057894072) (`dceb321`): 네이티브 9/9, 후보 7/8, 총 16/17 통과(skip 0). 신규 최초 위치 권한/서울 외 안내/마포 진입 73.241초와 실제 세로 스크롤/가로 스와이프/한글 키보드/대형마트/차트/구별 비교 70.964초 통과. 저장소 복원 여정은 홈 링크 클릭 뒤 즐겨찾기 접근성 요소를 찾지 못해 실패(복원 단계에 아직 도달하지 않음). 실제 검색 결과 경로 및 그룹 헤더 확인을 추가하고 WebKit toggle accessibility 역할을 포함해 재검증한다.
 
 - [세 번째 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53062393606) (`07d7a8d`): XCTest 5/5, 네이티브 XCUITest 3/4, 후보 job은 의존성으로 미실행. 공유 Mac에서 앱 재시작 준비만 약 75초 걸리며 45초 실제 listener 단절이 재실행 확인 전에 종료되어 홈 진입을 관찰했다. 이전 2회 같은 복구 검사는 통과했으나 느린 runner에서 유효한 단절 검사가 되도록 실제 단절 기간 180초 및 복구 관찰 한도를 늘린다. 앱 동작/검사 조건을 완화하지 않는다.
+
+- [네 번째 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53065701500) (`a613d1b`): XCTest 5/5, 네이티브 XCUITest 2/4, 후보 미실행. 장기 단절에서 재실행 직후 실제 오프라인 페이지를 확인했으나 listener 복구 시점 후에도 계속 오프라인이었다. iOS 오프라인 초기 bridge 조회가 1.5초 timeout 또는 미주입에서 경로/자동 재연결 상태를 한 번만 읽고 영구 소실하는 경합을 발견, 초기 단기 대기/수동 재시도 가능 상태는 유지하면서 늦은 bridge 상태를 재조회한다. transport 아닌 HTTP 오류는 bridge 상태 확인 후 자동 probe 없이 종료한다. 하위 JS 단위 회귀 테스트와 실제 Simulator 재검증을 구분한다.

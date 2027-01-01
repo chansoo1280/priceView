@@ -29,27 +29,39 @@ export function prepareWebAssets(output = join(root, "www"), url = origin()) {
     // allowed on the local offline page only, and the network-independent fallback is "/".
     .replace("(function () {", "(async function () {")
     .replace('type="button" id="retry"', 'type="button" id="retry" disabled')
+    .replace('function retry() {', 'async function retry() {')
+    .replace('location.replace(target());', 'if (!saved) await readNativeState(); location.replace(target());')
     .replace('btn.addEventListener("click", retry);', 'btn.disabled = false; btn.addEventListener("click", retry);')
     .replace('window.addEventListener("online", retry);', `window.addEventListener("online", retry);
       // A real endpoint outage may not change navigator.onLine. Probe only the native trusted last page.
-      if (saved && saved.autoReconnect && plugin) {
-        var probe = async function() {
-          if (!busy) {
-            try { var result = await plugin.probeConnection(); if (result.reachable) { retry(); return; } } catch(e) {}
-          }
-          setTimeout(probe, 4000);
-        };
+      // A slow WebKit/Capacitor bridge must not permanently lose the native last
+      // path or autoReconnect flag. Re-acquire state on subsequent checks.
+      var probe = async function() {
+        if (!saved) await readNativeState();
+        if (saved && !saved.autoReconnect) return;
+        if (!busy && saved && plugin) {
+          try { var result = await plugin.probeConnection(); if (result.reachable) { retry(); return; } } catch(e) {}
+        }
         setTimeout(probe, 4000);
-      }`)
+      };
+      setTimeout(probe, 4000);`)
     .replace('var RETRY_KEY = "pv.retrying";', `var RETRY_KEY = "pv.retrying";
-      try {
-        var plugin = window.Capacitor && window.Capacitor.Plugins.PriceViewState;
-        var saved = plugin && await Promise.race([
-          plugin.getOfflineState(),
-          new Promise(function(resolve){setTimeout(function(){resolve(null)},1500)})
-        ]);
-        window.PriceViewApp = { lastPath: function(){return saved && saved.path || "/"} };
-      } catch(e) {}
+      var plugin, saved;
+      // Bound each bridge wait so the manual offline UI remains available.
+      // Read the plugin again if it was not injected/ready on the first call.
+      async function readNativeState() {
+        try {
+          plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PriceViewState;
+          if (!plugin) return;
+          var result = await Promise.race([
+            plugin.getOfflineState(),
+            new Promise(function(resolve){setTimeout(function(){resolve(null)},1500)})
+          ]);
+          if (result) saved = result;
+        } catch(e) {}
+      }
+      await readNativeState();
+      window.PriceViewApp = { lastPath: function(){return saved && saved.path || "/"} };
       `);
   mkdirSync(join(output, "licenses"), { recursive: true });
   writeFileSync(join(output, "offline.html"), page);
