@@ -1,4 +1,4 @@
-import { expect, groupTiles, saveDistrict, stored, test } from "./fixtures";
+import { expect, expectActiveCategory, groupTiles, saveDistrict, stored, test } from "./fixtures";
 
 // Scenario 4: home `/[gu]`.
 
@@ -75,6 +75,56 @@ test("동네 선택을 바꾸면 그 동네 홈으로 가고 우리 동네로 �
   expect(await stored(page, "pv.district")).toBe("songpa");
 });
 
+test("첫 진입과 동네 변경 후에는 첫 실제 카테고리인 채소와 품목군이 일치한다", async ({ page }) => {
+  await page.goto("/mapo");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  await page.getByRole("combobox", { name: "동네 선택" }).selectOption({ label: "서울 전체" });
+  await expect(page).toHaveURL("/seoul");
+  await expectActiveCategory(page, "품목 분류", "채소");
+});
+test.describe("동작 줄이기: 지역 이동 전후 첫 카테고리와 실제 패널 정렬", () => {
+  test.use({ reducedMotion: "reduce", deviceScaleFactor: 1 });
+  for (const profile of [
+    { prefix: "", region: "품목 분류", category: "채소", district: "동네 선택", seoul: "서울 전체" },
+    { prefix: "/en", region: "Categories", category: "Vegetables", district: "Choose a district", seoul: "All of Seoul" },
+    { prefix: "/ja", region: "カテゴリー", category: "野菜", district: "区を選ぶ", seoul: "ソウル全体" },
+  ]) {
+    for (const width of [320, 390, 1280]) {
+      test.describe(`${profile.prefix || "/ko"} · ${width}px`, () => {
+        test.use({ viewport: { width, height: width === 320 ? 568 : 844 }, isMobile: width !== 1280, hasTouch: width !== 1280 });
+        test("첫 카테고리 정렬 유지", async ({ page }) => {
+          await page.goto(profile.prefix + "/mapo");
+          await expectActiveCategory(page, profile.region, profile.category);
+          await page.getByRole("combobox", { name: profile.district }).selectOption({ label: profile.seoul });
+          await expect(page).toHaveURL(profile.prefix + "/seoul");
+          await expectActiveCategory(page, profile.region, profile.category);
+        });
+      });
+    }
+  }
+});
+test("가로 스와이프 후에는 다음 품목 카테고리가 선택된다", async ({ page }) => {
+  await page.goto("/mapo");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  const panel = page.getByRole("tabpanel", { name: "채소" });
+  const box = (await panel.boundingBox())!;
+  const y = Math.round(Math.min(box.y + 90, (page.viewportSize()?.height ?? 844) - 25));
+  const startX = Math.round(box.x + box.width * 0.86);
+  const endX = Math.round(box.x + box.width * 0.12);
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y }] });
+    for (let step = 1; step <= 8; step++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove", touchPoints: [{ x: Math.round(startX + (endX - startX) * step / 8), y }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expectActiveCategory(page, "품목 분류", "과일");
+  } finally {
+    await cdp.detach();
+  }
+});
 test("서울 전체 홈도 열린다", async ({ page }) => {
   await page.goto("/seoul");
   await expect(page.getByRole("combobox", { name: "동네 선택" })).toHaveValue("seoul");
