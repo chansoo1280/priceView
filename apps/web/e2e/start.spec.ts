@@ -170,3 +170,19 @@ test.describe("위치 버튼 로딩 상태", () => {
     await expect(page).toHaveURL("/mapo");
   });
 });
+
+// Privacy policy: raw location stays on the device, while the selected district is sent in the page URL.
+test("location lookup transmits only the selected district, not raw coordinates", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  const latitude = 37.5638191, longitude = 126.9084123;
+  await context.setGeolocation({ latitude, longitude });
+  const requests: string[] = [];
+  page.on("request", request => requests.push(request.url() + " " + (request.postData() ?? "")));
+  await page.goto("/");
+  await toDistrictCard(page);
+  await page.getByRole("button", { name: "내 위치로 찾기" }).click();
+  await expect(page).toHaveURL("/mapo");
+  expect(requests.some(r => r.includes("/geo/seoul-districts.json"))).toBe(true);
+  expect(requests.some(r => new URL(r.split(" ")[0]!).pathname === "/mapo")).toBe(true);
+  expect(requests.every(r => !r.includes(String(latitude)) && !r.includes(String(longitude)))).toBe(true);
+});
