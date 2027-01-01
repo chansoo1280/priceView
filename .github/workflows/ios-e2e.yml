@@ -61,6 +61,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
             -only-testing:AppTests -only-testing:AppUITests/PriceViewUITests/testNativeBoundaryAndOfflineRetry \
             -only-testing:AppUITests/PriceViewUITests/testNativeTransportOutageRecoversWithoutTap \
+            -only-testing:AppUITests/PriceViewUITests/testNativeOfflineRelaunchRetainsDistrictComparisonContext \
             -only-testing:AppUITests/PriceViewUITests/testNativeUserLinkOpensSafariAndReturns \
             -resultBundlePath "$RUNNER_TEMP/ios-native.xcresult" test
       - name: Upload native result on failure
@@ -74,15 +75,10 @@ jobs:
           retention-days: 7
 
   candidate-web:
-    # Standard macOS runners can be scarce: avoid competing with our first native job.
-    needs: native-boundary
-    # PRs from forks get no DB secret; the native-boundary job above still runs.
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    environment: API_KEY
+    # Independent synthetic data and simulator; always report this user journey independently.
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 65
     env:
-      DATABASE_URL: ${{ secrets.E2E_DATABASE_URL || secrets.DATABASE_URL }}
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
@@ -92,9 +88,15 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --package-import-method=copy --filter @priceview/ios... --filter @priceview/web...
+      - name: Create isolated synthetic PostgreSQL data
+        run: bash apps/ios/scripts/start-candidate-db.sh
+      - name: Install candidate-only DB adapter
+        run: |
+          npm ci --prefix apps/ios/scripts/fixture-db --ignore-scripts --no-audit --no-fund
+          node apps/ios/scripts/prepare-candidate-adapter.mjs
       - name: Build candidate web and start loopback
         run: |
-          test -n "$DATABASE_URL" || { echo "::error::Read-only E2E database secret missing"; exit 1; }
+          test "$PRICEVIEW_IOS_FIXTURE_DB" = "1" && test "$DATABASE_URL" = "postgresql://priceview_fixture@127.0.0.1:55436/priceview_ios_fixture" || { echo "::error::Isolated fixture database missing"; exit 1; }
           pnpm --filter @priceview/web build
           pnpm --filter @priceview/web start -H 127.0.0.1 -p 3215 > "$RUNNER_TEMP/ios-web.log" 2>&1 &
           for i in {1..60}; do curl -fsS http://127.0.0.1:3215/ >/dev/null && exit 0; sleep 1; done
@@ -115,6 +117,9 @@ jobs:
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
             -only-testing:AppUITests/PriceViewUITests/testOnboardingHomeSettingsAndRelaunch \
+            -only-testing:AppUITests/PriceViewUITests/testY1FirstRunLocationDeniedOutsideSeoulAndAllowed \
+            -only-testing:AppUITests/PriceViewUITests/testY2ActualTouchSearchMarketChartAndComparison \
+            -only-testing:AppUITests/PriceViewUITests/testY3PreferencesRelaunchAndActualWebStorageLoss \
             -only-testing:AppUITests/PriceViewUITests/testZLocationDeniedAndAllowedOnActualCandidate \
             -only-testing:AppUITests/PriceViewUITests/testZLocationReducedAccuracyPermission \
             -only-testing:AppUITests/PriceViewUITests/testZLocationServicesDisabledProvidesManualChoice \
