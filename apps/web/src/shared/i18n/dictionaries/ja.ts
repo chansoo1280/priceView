@@ -145,6 +145,8 @@ export const ja: Dictionary = {
     question: "質問する",
     bug: "不具合を報告",
     contactNote: "GitHubのIssueで受け付けています。投稿は誰でも見られるので、個人情報は書かないでください。",
+    sponsor: "開発を支援",
+    sponsorNote: "個人アカウントからの任意の支援です。アプリの機能や特典とは関係ありません。",
     currentVersion: "アプリのバージョン",
     latestVersion: "最新バージョン",
     unknown: "不明",

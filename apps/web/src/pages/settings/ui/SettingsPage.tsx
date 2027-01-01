@@ -4,6 +4,7 @@ import { BackButton } from "@/shared/ui/back-button";
 import { AiAssistantItem } from "./AiAssistantItem";
 import { VersionItems } from "./VersionItems";
 import { CreditsItem } from "./CreditsItem";
+import { SponsorItem } from "./SponsorItem";
 import { Breakable } from "./Breakable";
 import { DataSources } from "./DataSources";
 import { SettingsIcon } from "./SettingsIcon";
@@ -70,6 +71,7 @@ export function SettingsPage({ lang }: { lang: Lang }) {
           </ul>
           <p className="mx-1.5 mt-2 text-13 text-muted">{t.contactNote}</p>
         </section>
+        <SponsorItem />
       </main>
     </>
   );

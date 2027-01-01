@@ -145,6 +145,8 @@ export const en: Dictionary = {
     question: "Ask a question",
     bug: "Report a bug",
     contactNote: "We take these as GitHub issues. Anyone can read them, so please don't include personal information.",
+    sponsor: "Support development",
+    sponsorNote: "Voluntary personal-account sponsorship. No app features or benefits are provided.",
     currentVersion: "App version",
     latestVersion: "Latest version",
     unknown: "Unknown",

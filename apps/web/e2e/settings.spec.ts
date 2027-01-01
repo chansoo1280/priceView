@@ -208,3 +208,44 @@ for (const width of [320, 390, 1280]) {
     await page.keyboard.press("Escape");
   });
 }
+
+const SPONSOR_URL = "https://github.com/sponsors/chansoo1280";
+for (const [path,label,heading] of [["/mapo","개발 후원","설정"],["/en/mapo","Support development","Settings"],["/ja/mapo","開発を支援","設定"]] as const) {
+  test(`후원 링크 ${path}: 설정을 통해 접근하고 별도 탭으로만 정확한 주소를 연다`, async ({ page, context }) => {
+    // Prevent real payment-page requests; assert the exact first navigation and headers.
+    let firstRequest: {url:string;referer?:string} | undefined;
+    await context.route("https://github.com/sponsors/**", async route => {
+      firstRequest = {url:route.request().url(), referer:route.request().headers()["referer"]};
+      await route.fulfill({status:200,contentType:"text/html",body:"<title>GitHub Sponsors destination fixture</title>"});
+    });
+    await page.goto(path);
+    await page.getByRole("link",{name:heading,exact:true}).click();
+    await expect(page.getByRole("heading",{name:heading,level:1})).toBeVisible();
+    const link=page.getByRole("link",{name:new RegExp(label)});
+    await expect(link).toHaveCount(1); await expect(link).toHaveAttribute("href",SPONSOR_URL);
+    await expect(link).toHaveAttribute("target","_blank");
+    await expect(link).toHaveAttribute("rel",/noopener noreferrer/);
+    await expect(link).toHaveAttribute("aria-describedby","sponsor-note");
+    for(const width of [320,390,1280]) {
+      await page.setViewportSize({width,height:844});
+      await expect(link).toBeVisible();
+      const rect=await link.boundingBox();expect(rect?.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }
+    await link.focus(); await expect(link).toBeFocused();
+    const [popup]=await Promise.all([context.waitForEvent("page"),link.press("Enter")]);
+    await popup.waitForLoadState(); await expect(popup).toHaveURL(SPONSOR_URL);
+    expect(firstRequest).toEqual({url:SPONSOR_URL,referer:undefined});
+    expect(await popup.evaluate(()=>window.opener)).toBeNull();
+    await expect(page.getByRole("heading",{name:heading,level:1})).toBeVisible();
+    await popup.close();
+  });
+}
+
+test("Android는 후원 링크를 네이티브 외부 URL 처리 경로로 보낸다", async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window,{Capacitor:{isNativePlatform:()=>true,getPlatform:()=>"android",Plugins:{}}}));
+  await page.goto("/mapo"); await page.getByRole("link",{name:"설정",exact:true}).click();
+  const link=page.getByRole("link",{name:/개발 후원/});
+  await expect(link).toHaveAttribute("href",SPONSOR_URL); await expect(link).toHaveAttribute("target","_self");
+  await expect(link).toHaveAttribute("rel","noopener noreferrer");
+});

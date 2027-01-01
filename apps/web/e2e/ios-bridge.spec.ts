@@ -31,6 +31,8 @@ test("iOS 앱에서 동네를 찾고 설정에는 현재 버전만 표시한다"
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("native:pv.district"))).toBe("mapo");
   await page.getByRole("link",{name:"설정"}).click();
   await expect(page.getByText("현재 앱 버전")).toBeVisible();
+  await expect(page.getByRole("link", {name:/개발 후원/})).toHaveCount(0);
+  await expect(page.locator('a[href="https://github.com/sponsors/chansoo1280"]')).toHaveCount(0);
   await expect(page.getByText("1.0",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"업데이트 확인"})).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
