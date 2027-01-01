@@ -151,6 +151,8 @@ export const ko = {
     question: "문의하기",
     bug: "버그 제보",
     contactNote: "GitHub 이슈로 접수합니다. 글은 누구나 볼 수 있으므로 개인정보는 기재하지 마십시오.",
+    sponsor: "개발 후원",
+    sponsorNote: "개인 계정의 자발적 후원이며, 앱 기능이나 혜택과 무관합니다.",
     currentVersion: "현재 앱 버전",
     latestVersion: "최신 앱 버전",
     unknown: "확인 불가",

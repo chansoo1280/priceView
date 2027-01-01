@@ -1,0 +1,64 @@
+{
+  "baseline": {
+    "w": 390,
+    "h": 1058,
+    "sections": [
+      {
+        "title": "사용자 가이드",
+        "top": 146,
+        "height": 196
+      },
+      {
+        "title": " 데이터 출처 및 정보",
+        "top": 366,
+        "height": 357.734375
+      },
+      {
+        "title": "약관 및 정책",
+        "top": 747.734375,
+        "height": 81.59375
+      },
+      {
+        "title": "문의",
+        "top": 853.328125,
+        "height": 180.96875
+      }
+    ],
+    "footer": 1034.296875
+  },
+  "candidate": {
+    "w": 390,
+    "h": 1181,
+    "sections": [
+      {
+        "title": "사용자 가이드",
+        "top": 146,
+        "height": 196
+      },
+      {
+        "title": " 데이터 출처 및 정보",
+        "top": 366,
+        "height": 357.734375
+      },
+      {
+        "title": "약관 및 정책",
+        "top": 747.734375,
+        "height": 81.59375
+      },
+      {
+        "title": "문의",
+        "top": 853.328125,
+        "height": 180.96875
+      },
+      {
+        "title": "개발 후원",
+        "top": 1058.296875,
+        "height": 98.375
+      }
+    ],
+    "footer": 1156.671875
+  },
+  "priorRegionPixels": 402090,
+  "changedPixels": 0,
+  "priorRegionChangedRatio": 0
+}

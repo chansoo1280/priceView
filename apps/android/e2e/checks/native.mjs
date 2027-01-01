@@ -3,7 +3,7 @@
 // portrait lock (N-40). Reads the page through the WebView's DevTools socket (debug builds).
 //
 //   node e2e/checks/native.mjs [filter]       e.g. `node e2e/checks/native.mjs N-0`
-import { dismissErrorDialogs, isForeground, launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight } from "../lib/adb.mjs";
+import { dismissErrorDialogs, isForeground, launch, PKG, screencap, setAirplane, shell, sleep, statusBarHeight, waitFor } from "../lib/adb.mjs";
 import { connectWebView } from "../lib/cdp.mjs";
 import { assert, run, test } from "../lib/harness.mjs";
 import { decodePng } from "../lib/png.mjs";
@@ -300,6 +300,38 @@ test("N-40 기기를 가로로 돌려도 세로로 유지된다", async () => {
   }
 });
 
+// Real touch input is needed here: the native navigation policy intentionally rejects
+// untrusted JS navigation without a user gesture. No payment or login is attempted.
+test("N-26 개발 후원은 정확한 HTTPS 주소를 앱 외부에서 열고 복귀 시 설정을 유지한다", async () => {
+  const wv = await openScreen("/mapo", { heading: "우리 동네 물가" });
+  const tapLink = async (label) => {
+    const data = await wv.evaluate(`(() => {
+      const link = [...document.querySelectorAll('a')].find(el => (el.getAttribute('aria-label') || el.textContent.trim()).startsWith(${JSON.stringify(label)}));
+      if (!link) return null;
+      link.scrollIntoView({block:'center'});
+      const r = link.getBoundingClientRect();
+      return { href: link.href, target: link.target, x: Math.round((r.left+r.width/2)*devicePixelRatio), y: Math.round((r.top+r.height/2)*devicePixelRatio) };
+    })()`);
+    assert(data, `missing link ${label}`);
+    return data;
+  };
+  const url="https://github.com/sponsors/chansoo1280";
+  try {
+    const settings=await tapLink("설정"); shell(`input tap ${settings.x} ${settings.y}`);
+    await wv.waitFor(heading("설정"));
+    await wv.waitFor(`[...document.querySelectorAll('a')].some(e=>e.textContent.includes("개발 후원"))`);
+    const sponsor=await tapLink("개발 후원");
+    assert(sponsor.href===url && sponsor.target==="_self", "Incorrect sponsor URL or native target");
+    await sleep(500); shell(`input tap ${sponsor.x} ${sponsor.y}`);
+    await waitFor(() => !isForeground(), { timeout: 20_000, what: "external browser activity" });
+    // The app itself must not load the foreign origin into the native bridge.
+    assert(await wv.evaluate(`location.pathname === "/settings"`), "Sponsor loaded into privileged WebView");
+    // Resume the original app task even if the browser shows first-launch onboarding.
+    shell(`am start -W -n ${PKG}/.MainActivity`);
+    await waitFor(isForeground,{ timeout:20_000, what:"app foreground after returning" });
+    await wv.waitFor(heading("설정"));
+  } finally { wv.close(); }
+});
 // The first cold start after install (WebView init, dexopt) can keep the splash on screen for
 // over 20s on a slow CI emulator (runs 47594513905: N-01 saw the green splash, then no <h1>
 // in 20s). Warm the app up once, untimed, so N-01 measures the app and not the install.
