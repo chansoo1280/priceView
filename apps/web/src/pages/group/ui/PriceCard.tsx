@@ -16,6 +16,7 @@ const PriceChart = dynamic(() => import("./PriceChart"), {
 });
 
 type Props = {
+  itemId: number;
   name: string;
   stat: Stat;
   months: MonthPoint[];
@@ -25,7 +26,7 @@ type Props = {
 };
 
 /** One item: 4-week average, change, vs usual / last year, "구별 가격 보기", 12-month chart when opened. */
-export function PriceCard({ name, stat, months, seoulMonths, partialMonth, districtsHref }: Props) {
+export function PriceCard({ itemId, name, stat, months, seoulMonths, partialMonth, districtsHref }: Props) {
   const { lang, t } = useI18n();
   // "원" after the number in Korean, "₩" before it in English, "ウォン" after it in Japanese.
   const [unitBefore, unitAfter] = t.price.won("\u0000").split("\u0000");
@@ -33,7 +34,7 @@ export function PriceCard({ name, stat, months, seoulMonths, partialMonth, distr
   const hasPrice = stat.price !== null;
   const hasMonths = months.some((m) => m.price !== null);
   return (
-    <Card variant="default" padding="none" interactive as="article">
+    <Card id={`item-${itemId}`} className="scroll-mt-[calc(76px+var(--sat))]" variant="default" padding="none" interactive as="article">
       <button
         type="button"
         className="flex min-h-24 w-full items-center gap-2 bg-transparent px-5 pt-4 pb-2 text-left text-ink disabled:cursor-default"

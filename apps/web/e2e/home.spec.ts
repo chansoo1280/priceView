@@ -115,6 +115,18 @@ test("검색 Escape는 결과를 숨기고 키보드 포커스를 검색창으�
   await expect(page.getByRole("search").getByRole("link")).toHaveCount(0);
 });
 
+test("검색 결과 바깥을 누르면 결과가 닫히고 검색창을 다시 누르면 나타난다", async ({ page }) => {
+  await page.goto("/mapo");
+  const search = page.getByRole("searchbox", { name: "품목 검색" });
+  const links = page.getByRole("search").getByRole("link");
+  await search.fill("고구마");
+  await expect(links.first()).toBeVisible();
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(links).toHaveCount(0);
+  await search.click();
+  await expect(links.first()).toBeVisible();
+});
+
 test("품목 분류 탭의 방향키 전환과 빈 즐겨찾기에는 긴 여백이 없다", async ({ page }) => {
   await page.goto("/mapo");
   const region = page.getByRole("region", { name: "품목 분류" });

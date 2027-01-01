@@ -66,11 +66,11 @@ test("English search finds English and Korean names", async ({ page }) => {
   const first = page.getByRole("search").getByRole("link").first();
   for (const q of hasEnglishNames ? ["apple", "사과"] : ["사과"]) {
     await search.fill(q);
-    await expect(first).toHaveAttribute("href", "/en/seoul/apple");
+    await expect(first).toHaveAttribute("href", /\/en\/seoul\/apple#item-\d+$/);
     if (hasEnglishNames) await expect(first).toContainText("Apple");
   }
   await first.click();
-  await expect(page).toHaveURL("/en/seoul/apple");
+  await expect(page).toHaveURL(/\/en\/seoul\/apple#item-\d+$/);
   if (hasEnglishNames) await expect(page.getByRole("heading", { level: 1 })).toHaveText("Apple");
   await expect(page.getByRole("tab", { name: "Supermarkets" })).toBeVisible();
   await expect(page.getByText("Prices by district ›").first()).toBeVisible();

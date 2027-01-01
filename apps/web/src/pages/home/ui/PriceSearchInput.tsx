@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useI18n } from "@/shared/i18n";
 import type { SearchItem } from "../model/priceSearch";
 
@@ -17,9 +17,21 @@ interface PriceSearchInputProps {
 export function PriceSearchInput({ gu, query, onQueryChange, filteredItems: hits }: PriceSearchInputProps) {
   const { t, path } = useI18n();
   const [dismissed, setDismissed] = useState(false);
+  const searchContainer = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const showResults = query.trim() !== "" && !dismissed;
+
+  useEffect(() => {
+    if (!showResults) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !searchContainer.current?.contains(event.target)) {
+        setDismissed(true);
+      }
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [showResults]);
 
   const navigateResults = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing || !showResults) return;
@@ -43,7 +55,7 @@ export function PriceSearchInput({ gu, query, onQueryChange, filteredItems: hits
   };
 
   return (
-    <div className="relative" role="search" onKeyDown={navigateResults}>
+    <div ref={searchContainer} className="relative" role="search" onKeyDown={navigateResults}>
       <input
         ref={input}
         type="search"
@@ -70,7 +82,7 @@ export function PriceSearchInput({ gu, query, onQueryChange, filteredItems: hits
             {hits.map((i) => (
               <li key={i.id}>
                 <Link
-                  href={path(`/${gu}/${i.groupSlug}`)}
+                  href={path(`/${gu}/${i.groupSlug}#item-${i.id}`)}
                   prefetch={false}
                   className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-15 text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                 >
