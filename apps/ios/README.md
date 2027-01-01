@@ -32,6 +32,7 @@ Xcode Accounts로 Apple Account 추가, Signing & Capabilities의 Personal Team 
 - 앱 사용자 화면 테스트: pnpm --filter @priceview/web exec playwright test ios-bridge.spec.ts update.spec.ts start.spec.ts (실제 Next 후보와 테스트 DB 필요; iOS 브리지 mock은 웹 호환 검증이고 iOS 네이티브 실행 아님).
 - Mac: xcodebuild -project apps/ios/ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'platform=iOS Simulator,id=<UDID>' CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:AppTests test
 - 네이티브 전용 fixture(실제 가격 화면과 구분) 및 후보 Next 웹의 XCUITest는 .github/workflows/ios-e2e.yml의 별도 작업. 공식 표준 xcode-27 러너, 공개 저장소 기준 무료. 후보 웹 CI는 새 loopback 전용 PostgreSQL + 고정 합성 가격으로 실제 Next를 빌드하고, 일회성 checkout에만 fixture DB adapter를 적용한다. 운영 DB/비밀값/API_KEY 환경이 필요 없으며 자동 배포 없음. fixture tooling은 apps/ios/scripts/fixture-db의 별도 npm lockfile에 고정하고 제품 의존성에 추가하지 않는다.
+- 2027-01-01 [실제 Simulator 추가 검증 17/17 성공](https://github.com/chansoo1280/priceView/actions/runs/53071056623) (`e7fdb94`): XCTest 5 + 네이티브 XCUITest 4 + 실제 Next/WKWebView XCUITest 8. 새 스크롤·패널 스와이프·한글 키보드·시장/차트/구별 비교, 최초 위치 권한/서울 외 안내, 실제 WebKit 저장소 삭제 후 Native UserDefaults 설정 복원, 장기 TCP 단절 중 앱 재시작 및 정확한 조회 구 자동 복구를 포함한다.
 - 실제 기기 검증이 필요한 부분: 위치 정밀/대략/권한 취소, 배경 전환·실제 오프라인/재연결, VoiceOver/safe-area/키보드, iOS 버전별 WKWebView, 개인 서명 만료, SPM/실기기 권한/라이선스 실제 빌드 산출물. Windows에서 Apple 빌드/시뮬레이터를 확인한 것이 아님.
 
 공식 출처 (2026-12-31):

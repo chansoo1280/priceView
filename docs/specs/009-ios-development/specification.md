@@ -67,7 +67,7 @@ iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발
 - 동일 head [Web E2E PASS](https://github.com/chansoo1280/priceView/actions/runs/52942907196), [Android E2E PASS](https://github.com/chansoo1280/priceView/actions/runs/52942910685), [Typecheck/unit PASS](https://github.com/chansoo1280/priceView/actions/runs/52934444303). 경로 필터상 Web/Android 자동 실행 대상이 아니었으므로 동일 SHA에 수동 검증했다. Vercel PR preview 및 migration notice도 합격.
 - 미검증 범위: Duo 특수 회전 실패는 위에 명시; 실제 iPhone 서명·설치, 물리 Wi-Fi/셀룰러 단절, VoiceOver/키보드 등 전체 접근성·기종별 검사, App Store 출시와 리뷰/업데이트. Android 하드웨어 두 번 종료와 Google Play 정책은 iOS에 적용하지 않는다. 가격 앱 공통 웹 흐름은 별도 Web E2E이다.
 
-## 6. 2027-01-01 추가 사용자 여정 검증 (구현 및 CI 검증 진행 중)
+## 6. 2027-01-01 추가 사용자 여정 검증 (실제 Simulator 17/17 통과)
 
 기존 PR #110의 실제 합격 기록(12/12)과 12월 31일 PR #113의 통합 검증은 역사적 증거로 보존한다. 이번 추가 여정은 동일한 합격으로 간주하지 않으며, 정확한 head의 최종 시뮬레이터 결과가 필요하다.
 
@@ -75,7 +75,7 @@ iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발
 - 실제 district comparison 경로의 의미 있는 단일 gu 값만 안전하게 저장한다. /items/숫자/districts 및 언어 접두어의 비교 경로에 한정하며, 중복/기타 query·fragment·외부 URL은 지속하지 않는다. 실제 TCP listener 단절 → 앱 종료/재실행 → 연결 자동 복구 시 기존 조회 구 문맥을 잃지 않는 XCUITest와 XCTest를 추가한다.
 - WKWebView 실제 저장소 삭제는 DEBUG 시뮬레이터의 127.0.0.1:3215 전용 테스트 harness로만 실행한다. Native UserDefaults는 유지한 상태에서 실제 WebKit 데이터 삭제 완료와 빈 레코드 확인 후 앱을 띄워 언어·동네·즐겨찾기·시장 유형의 복원을 확인한다. 이 harness는 공개 사이트/실기기/배포 기능이 아니며, mock 저장 API로 성공을 대체하지 않는다.
 - 실제 사용 경로: 최초 소개 3장 → 시스템 위치 권한 거부/수동 선택 안내 → 허용/서울 외 위치 안내 → 서울 내 좌표 제공 후 마포구 이동. 홈 세로 스크롤에서 고정 헤더 유지, 채소·과일 패널 스와이프, 실제 키보드의 한글 입력, 품목에서 대형마트·월별 차트·구별 비교·뒤로 이동. 화면의 접근성 이름과 실제 시스템 컨트롤을 사용한다.
-- 이전 테스트의 적용 범위 및 테스트 합격 조건은 유지한다. 계획 기준은 XCTest 5개 + 네이티브 XCUITest 4개 + 후보 실제 웹 XCUITest 8개, 총 17개이며 최종 CI 실행 전에는 합격 수로 표시하지 않는다.
+- 이전 테스트의 적용 범위 및 테스트 합격 조건은 유지한다. 최종 검증 기준 및 합격 수는 아래 실행 증거의 XCTest 5개 + 네이티브 XCUITest 4개 + 후보 실제 웹 XCUITest 8개, 총 17개이다.
 - 남은 별도 범위: 실제 기기/서명/배포, 물리 Wi-Fi 전환, VoiceOver 및 모든 IME 구현·최소 지원 OS/특수 Duo 회전, 직접 편집과 비동기 복원 경합의 OS 단위 재현. 시뮬레이터 일반 키보드 입력이 한글 조합형 IME 전체를 검증한다는 뜻은 아니다.
 
 - 2027-01-01 로컬 격리 검증: PostgreSQL 9개 migration 모두 성공, 25개 구/14개 품목/66,612 주간·16,380 월간 가상 가격 레코드 생성. CI 전용 adapter overlay를 적용한 실제 Next 빌드 170/170 정적 페이지 생성 성공, 동일 합성 데이터의 Chromium 사용자 흐름(소개·동네·검색·대형마트·차트·25구 비교·즐겨찾기·언어) 통과. 로컬 pnpm typecheck/test/licenses:check/FSD lint 통과. 이는 iOS Simulator 합격을 대신하지 않는다.
@@ -89,3 +89,10 @@ iOS 27.2 자동 기종 선택에서 iPhone Duo는 기기 회전 이벤트가 발
 - [네 번째 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53065701500) (`a613d1b`): XCTest 5/5, 네이티브 XCUITest 2/4, 후보 미실행. 장기 단절에서 재실행 직후 실제 오프라인 페이지를 확인했으나 listener 복구 시점 후에도 계속 오프라인이었다. iOS 오프라인 초기 bridge 조회가 1.5초 timeout 또는 미주입에서 경로/자동 재연결 상태를 한 번만 읽고 영구 소실하는 경합을 발견, 초기 단기 대기/수동 재시도 가능 상태는 유지하면서 늦은 bridge 상태를 재조회한다. transport 아닌 HTTP 오류는 bridge 상태 확인 후 자동 probe 없이 종료한다. 하위 JS 단위 회귀 테스트와 실제 Simulator 재검증을 구분한다.
 
 - [다섯 번째 확장 CI](https://github.com/chansoo1280/priceView/actions/runs/53068492110) (`ad28338`): XCTest 5/5, 네이티브 XCUITest 3/4. 수동 재시도 및 장기 단절→종료/재실행→정확한 조회 구 자동 복구(236.954초) 모두 실제 통과. 기존 단절 검사에서 단절 진입 전 홈의 지역 상세 링크 접근/탭만 느린 runner에서 20초 소요되고 다음 화면을 관찰하지 못했다. 실제 사용자 탭 및 대상 화면 검사 유지, 진단을 강화한다. 네이티브와 후보 job은 서로 다른 runner/fixture에 독립적이므로 이후 두 검사 결과를 별도로 실행해 네이티브 실패가 후보 저장소 테스트 결과 전체를 차단하지 않도록 한다(두 job 합격 기준은 유지).
+
+### 최종 CI 증거
+
+- [여섯 번째 확장 CI 전체 성공](https://github.com/chansoo1280/priceView/actions/runs/53071056623), 정확한 검증 head `e7fdb9461fd537e98ee7a08e327aaecc0b4453e1`. 네이티브 XCTest 5/5, XCUITest 4/4, 후보 실제 WKWebView XCUITest 8/8: **17/17 통과, 실패 0, skip 0**. 네이티브 및 후보 job은 각각 다른 표준 Mac runner에서 독립 검증했으며 둘 다 성공했다.
+- 최초 설정에서 실제 OS 위치 권한 거부/허용 및 서울 외→서울 내 좌표 처리 69.669초, 실제 스크롤/스와이프/한글 키보드 입력·시장·월별 차트·구별 가격 및 뒤로 81.381초, 실제 WebKit 저장소 삭제 완료 후 native UserDefaults에서 언어·지역·즐겨찾기·시장 복원 140.860초.
+- 실제 HTTP 503 수동 복구/허용 origin·브리지 121.335초, 180초 TCP 단절 중 앱 종료/재실행 및 정확한 조회 구 자동 복구 235.928초, 단기 TCP 단절 자동 연결 48.817초, Safari 외부 링크 전환 및 복귀 38.700초.
+- 합성 local PostgreSQL 생성·마이그레이션·Next 후보 build 모두 성공. 실제 사용자 UI를 통한 증거이며, 운영 DB/유료 AI/API/배포/실기기에는 접근하지 않았다. 실제 iPhone 설치/VoiceOver·한글 IME 전체/물리 네트워크/최소 OS·특수 기종/App Store는 앞선 미검증 범위 유지. 향후 통합 head에서 동일 전체 CI 재검증 필요.
