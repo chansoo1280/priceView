@@ -3,6 +3,7 @@
  * (compute.test.ts). The server queries (../api) fetch rows and hand them here.
  * The rule values live in ../config/rules.ts.
  */
+import { median } from "@priceview/shared";
 import { addDays, addMonths } from "@priceview/shared/dates";
 import { MARKET_TYPES, type MarketKey } from "@priceview/shared/districts";
 import {
@@ -32,11 +33,10 @@ export function pickBasis(counts: { week: string; n: number }[]): Basis {
   for (let i = 0; i < counts.length; i++) {
     const before = counts
       .slice(i + 1, i + 1 + COMPLETE_WEEK_LOOKBACK)
-      .map((c) => c.n)
-      .sort((a, b) => a - b);
-    if (before.length === 0) break;
-    const median = before[Math.floor(before.length / 2)]!;
-    if (counts[i]!.n >= median * COMPLETE_WEEK_RATIO) {
+      .map((c) => c.n);
+    const baseline = median(before);
+    if (baseline === null) break;
+    if (counts[i]!.n >= baseline * COMPLETE_WEEK_RATIO) {
       week = counts[i]!.week;
       break;
     }

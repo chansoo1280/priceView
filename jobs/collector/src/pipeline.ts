@@ -152,7 +152,7 @@ export async function storeBatch(
       rowsUpserted: upserted,
       rowsDuplicate: batch.report.duplicates + (resolved.length - unique.size),
       rowsRejected: batch.rejected.length,
-    });
+    }, kind !== "csv");
     batch.report.upserted = upserted;
     return runId;
   } catch (err) {

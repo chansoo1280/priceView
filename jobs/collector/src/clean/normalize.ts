@@ -11,7 +11,7 @@ export function decodeEntities(value: string): string {
     out = out.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
       if (e[0] === "#") {
         const code = e[1] === "x" || e[1] === "X" ? Number.parseInt(e.slice(2), 16) : Number(e.slice(1));
-        return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+        return Number.isInteger(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : m;
       }
       return ENTITIES[e.toLowerCase()] ?? m;
     });
@@ -51,7 +51,7 @@ export function parsePrice(value: string | undefined): number | null {
   const t = normText(value).replace(/[,원\s]/g, "");
   if (!/^\d+(\.\d+)?$/.test(t)) return null;
   const n = Math.round(Number(t));
-  return n > 0 && Number.isSafeInteger(n) ? n : null;
+  return n > 0 && Number.isSafeInteger(n) && n <= 2_147_483_647 ? n : null;
 }
 
 const EARLIEST = "2010-01-01";

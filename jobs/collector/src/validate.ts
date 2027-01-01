@@ -1,3 +1,4 @@
+import { median } from "@priceview/shared";
 import type { PoolDb } from "@priceview/db";
 import { sql } from "drizzle-orm";
 import type { CleanBatch } from "./pipeline.ts";
@@ -183,12 +184,8 @@ export function rollingMedian(values: number[], minHistory: number = VALIDATION.
   if (values.length < minHistory) {
     return { median: null, insufficientHistory: true };
   }
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  const median = sorted.length % 2 === 0
-    ? (sorted[mid - 1]! + sorted[mid]!) / 2
-    : sorted[mid]!;
-  return { median, insufficientHistory: false };
+  const value = median(values);
+  return { median: value, insufficientHistory: value === null };
 }
 
 /** Whole days from `from` to `to` (both YYYY-MM-DD). */
