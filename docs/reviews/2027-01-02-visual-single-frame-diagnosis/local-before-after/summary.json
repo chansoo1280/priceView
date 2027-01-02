@@ -1,0 +1,140 @@
+{
+  "base": "f8bfba813b4bb0b311b5dab1948972c10e0df266",
+  "head": "d2aadef27d2ad57f845e5356c99a8c6e97006a1b",
+  "comparison": "failure",
+  "complete": true,
+  "compared": 399,
+  "changed": 12,
+  "changedStates": [
+    "desktop-1280/en-home-mapo.png",
+    "desktop-1280/en-home-seoul.png",
+    "desktop-1280/ja-home-mapo.png",
+    "desktop-1280/ja-home-seoul.png",
+    "desktop-1280/ko-home-mapo.png",
+    "desktop-1280/ko-home-seoul.png",
+    "mobile-390/en-home-mapo.png",
+    "mobile-390/en-home-seoul.png",
+    "mobile-390/ja-home-mapo.png",
+    "mobile-390/ja-home-seoul.png",
+    "mobile-390/ko-home-mapo.png",
+    "mobile-390/ko-home-seoul.png"
+  ],
+  "captureNoise": 7,
+  "captureNoiseStates": [
+    "desktop-1280/en-home-search-match.png",
+    "desktop-1280/ja-intro-2.png",
+    "desktop-1280/ko-intro-2.png",
+    "mobile-320/en-intro-to-home.png",
+    "mobile-320/ja-intro-to-home.png",
+    "mobile-390/ja-intro-to-home.png",
+    "mobile-390/ko-intro-to-home.png"
+  ],
+  "captureNoiseDiagnostics": [
+    {
+      "state": "desktop-1280/en-home-search-match.png",
+      "beforePixelHash": "9c7fc0125f9eee60e7aa3bc8fb7f8ccf40fab2c1ce538d035212b40d7de43351",
+      "afterPixelHash": "ab6ed4d59ed31b5b6d69b598c5bf74da1bd52007d09c05b08b932d6223338c3c",
+      "beforeSize": [
+        1280,
+        844
+      ],
+      "afterSize": [
+        1280,
+        844
+      ],
+      "exactChangedPixels": 9,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "desktop-1280/ja-intro-2.png",
+      "beforePixelHash": "95e823af10077ac3cbf9e60a74bb9615b9d0350c94ddb5c146c28863ad5f9f1a",
+      "afterPixelHash": "f1b7106f9a64d7235a609171cf14f82e0464ed00b237cae5e2fe1bac6c9b7b9e",
+      "beforeSize": [
+        1280,
+        844
+      ],
+      "afterSize": [
+        1280,
+        844
+      ],
+      "exactChangedPixels": 5,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "desktop-1280/ko-intro-2.png",
+      "beforePixelHash": "67bcac38d659b9424c0ad89862b59b817df3a8b6eb7e9b551690fc544a295308",
+      "afterPixelHash": "db40c72b0eceaf2e6bac1bbe6eaf300db7e8b007695b87f0ffaa9b2ad059d84c",
+      "beforeSize": [
+        1280,
+        844
+      ],
+      "afterSize": [
+        1280,
+        844
+      ],
+      "exactChangedPixels": 5,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "mobile-320/en-intro-to-home.png",
+      "beforePixelHash": "8e942058488a60f48235aa6b3272f3f11f685cc1b5ba768f65a5f4058d3099ec",
+      "afterPixelHash": "73440a210d6e1c38147e415b8611e928af6b80b1c2f1d8981fc46760fffef662",
+      "beforeSize": [
+        320,
+        568
+      ],
+      "afterSize": [
+        320,
+        568
+      ],
+      "exactChangedPixels": 4,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "mobile-320/ja-intro-to-home.png",
+      "beforePixelHash": "77dd39012810ad463e5150553270dcc5169de923def323acdbcf3f54bc51d10b",
+      "afterPixelHash": "a24989d64a198daf31c3b152137b7cd2d16a0fd6b47e5710f795d9f81baee206",
+      "beforeSize": [
+        320,
+        568
+      ],
+      "afterSize": [
+        320,
+        568
+      ],
+      "exactChangedPixels": 4,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "mobile-390/ja-intro-to-home.png",
+      "beforePixelHash": "04921c38cd39f041216cd33e7449e68b367056b82968bd87fbe67cd770407cdc",
+      "afterPixelHash": "2606b326f101fca8edda6cb19a398abe0a04d837de58d8d693de082d7ef0851a",
+      "beforeSize": [
+        390,
+        844
+      ],
+      "afterSize": [
+        390,
+        844
+      ],
+      "exactChangedPixels": 29,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "mobile-390/ko-intro-to-home.png",
+      "beforePixelHash": "6652ad5c7f8a362da12cee5ae3c568b037fecf0719afe3122d3340aa47263688",
+      "afterPixelHash": "f659e09bb5e26d4bea803305f72f9363294a60c942580a1d08461b0bb78e663a",
+      "beforeSize": [
+        390,
+        844
+      ],
+      "afterSize": [
+        390,
+        844
+      ],
+      "exactChangedPixels": 34,
+      "classification": "pixel-different"
+    }
+  ],
+  "note": "Hash-only states retain original frames and exact pixel diagnostics. They are ineligible for approval, even when the threshold comparison passed."
+}

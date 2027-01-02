@@ -1,0 +1,11 @@
+# Same-frame visual diagnosis — local Windows, not trusted approval
+
+Full 399-state/57-journey local test using synthetic data and two separate loopback builds. Original app f8bfba813b4bb0b311b5dab1948972c10e0df266 and candidate d2aadef27d2ad57f845e5356c99a8c6e97006a1b. V3 candidate compared exactly one stabilized PNG buffer per state, no masks, original threshold .04/maxDiffPixels 0, no candidate updates. Original 57 journeys PASS; candidate 51 PASS + 6 screenshot assertion FAIL; 399/399 complete; 380 byte-identical, 12 confirmed home alignment changes, 7 hash-only states still ineligible. No change approval or merge. These local results are not the protected default workflow run and not an approval artifact.
+
+The hash-only states have exact 4–34 pixel differences, every maximum RGB-channel change 1–3/255 (not PNG encoding variation). See [full local gallery](local-before-after/index.html), `summary.json`, and [six-times enlarged nearest-neighbor crops](local-before-after/raster-diagnostic-crops.png), in summary order, left to right original/actual/exact diff. Raw before and after are preserved for every state. Visible edges are curved focus borders, rounded language button shadows and card edge shadows. Text, layout and interactions do not change in these tiny samples.
+
+Bounded replay of the same original app on the same runner: 7 relevant journeys, all PASS under existing matcher. Two affected states reproduced the previous candidate PNG byte-for-byte even with identical original source:
+- desktop-1280/ja-intro-2: 5 pixels, channel delta <=2, bbox [426,41,429,44]. See `same-source-proof/desktop-1280-ja-intro-2-before.png` and `same-source-proof/desktop-1280-ja-intro-2-recapture.png`.
+- mobile-390/ja-intro-to-home: 29 pixels, channel delta <=3, bbox [189,510,209,694]. See `same-source-proof/mobile-390-ja-intro-to-home-before.png` and `same-source-proof/mobile-390-ja-intro-to-home-recapture.png`.
+
+The other five states were byte-identical to the first original on this one exact-source replay. Their geometry and low channel deltas are consistent with raster edge variation but cause is not independently established for each. No repeat-until-pass, screenshot exclusion or baseline update. The original protected capture remains failed/ineligible and new evidence requires normal protection review.
