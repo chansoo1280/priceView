@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { captureFixedVariants } from "./variant-capture";
 import { createVariantStateRecorder } from "./variant-capture-store";
+import { scrollPlan,geometryAnchor,assertScrollGeometry } from "./scroll-segment-plan.mjs";
+import type { Observation } from "./stable-frame";
 import { trackVisualNetwork,nextRenderBoundary,observeVisualFrame,preserveStabilityFailure } from "./frame-readiness";
 import { dirname, resolve } from "node:path";
 import type { Page } from "@playwright/test";
@@ -59,15 +61,44 @@ async function capture(page: Page, name: string, fullPage = true, expectedTab?:s
   // First fixed sample is the legacy representative, never selected by a comparison result.
   const screenshot = name + ".png";
   const recorder=createVariantStateRecorder(artifacts,phase,test.info().project.name,name);
-  const variants=await captureFixedVariants({
-    settle:()=>nextRenderBoundary(page),observe:()=>observeVisualFrame(page),
-    capture:timeout=>page.screenshot({fullPage,animations:"disabled",caret:"hide",scale:"css",timeout}),
-    onReadiness:sample=>recorder.readiness(sample),
-    onSample:sample=>recorder.observe(sample),
-    onFailure:(samples,reason)=>preserveStabilityFailure(artifacts,test.info().project.name,name,samples,reason),
-  });
-  recorder.finish();
-  const frame=variants[0]!.frame;
+  const doCohort=async(key:string,expected?:{plan:ReturnType<typeof scrollPlan>;offset:number;anchor:string})=>{
+    recorder.begin(key);
+    return captureFixedVariants({
+      settle:()=>nextRenderBoundary(page),observe:()=>observeVisualFrame(page),
+      capture:timeout=>page.screenshot({fullPage:false,animations:"disabled",caret:"hide",scale:"css",timeout}),
+      onReadiness:sample=>recorder.readiness(sample),
+      onSample:sample=>{recorder.observe(sample);if(expected){assertScrollGeometry(sample.before.details,expected.plan,expected.offset,expected.anchor);assertScrollGeometry(sample.after.details,expected.plan,expected.offset,expected.anchor);}},
+      onFailure:(samples,reason)=>preserveStabilityFailure(artifacts,test.info().project.name,name+"-"+key,samples,reason),
+    });
+  };
+  const variants=await doCohort("initial"),first=variants[0]!,original=first.before;
+  const d=original.details as {viewport:number[];document:number[]};
+  const plan=scrollPlan(d.viewport[0],d.viewport[1],d.document[0],d.document[1]),initialOffset=d.document[3]!,anchor=geometryAnchor(original.details);
+  assertScrollGeometry(original.details,plan,initialOffset,anchor);
+  const frame=first.frame;
+  let restored:Observation|undefined;
+  const jump=async(offset:number)=>{
+    await page.evaluate(y=>window.scrollTo({top:y,behavior:"instant" as ScrollBehavior}),offset);
+    await expect.poll(()=>page.evaluate(()=>window.scrollY),{message:"exact actual vertical scroll offset"}).toBe(offset);
+  };
+  try{
+    for(const offset of plan.offsets){
+      if(offset===initialOffset)continue;
+      await jump(offset);
+      await doCohort("y-"+offset,{plan,offset,anchor});
+    }
+  }finally{
+    await jump(initialOffset);
+    const start=performance.now();
+    for(let i=0;i<20&&performance.now()-start<5000;i++){
+      await nextRenderBoundary(page);
+      const o=await observeVisualFrame(page);
+      if(o.ready&&o.fingerprint===original.fingerprint){restored=o;break;}
+      await new Promise(r=>setTimeout(r,100));
+    }
+    if(!restored)throw Error("Original scroll state was not restored");
+  }
+  recorder.finish({...plan,initialOffset,anchor},restored);
   if (phase === "head") {
     const path = resolve(artifacts, "actual", test.info().project.name, screenshot);
     mkdirSync(dirname(path), { recursive: true });

@@ -1,7 +1,7 @@
-name: Diagnostic only - all observed variant verification
+name: Diagnostic only - full scroll viewport coverage
 on:
   push:
-    branches: [ci/visual-variant-verification-20270102]
+    branches: [ci/visual-scroll-segment-verification-20270102]
 
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
       - name: Validate independent diagnostic branch only
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == refs/heads/ci/visual-variant-verification-20270102 ]]
+          [[ "$GITHUB_REF" == refs/heads/ci/visual-scroll-segment-verification-20270102 ]]
           [[ "$GITHUB_EVENT_NAME" == push ]]
       - uses: actions/checkout@v7
         with:
@@ -79,9 +79,10 @@ jobs:
         working-directory: policy
         run: |
           set -euo pipefail
-          node --test apps/web/scripts/visual-approval-policy.test.mjs apps/web/scripts/visual-gallery.test.mjs apps/web/scripts/stable-frame.test.ts apps/web/scripts/variant-capture.test.ts apps/web/scripts/visual-variant-policy.test.mjs
+          node --test apps/web/scripts/visual-approval-policy.test.mjs apps/web/scripts/visual-gallery.test.mjs apps/web/scripts/stable-frame.test.ts apps/web/scripts/variant-capture.test.ts apps/web/scripts/visual-variant-policy.test.mjs apps/web/scripts/scroll-segment-plan.test.mjs
           python3 apps/web/scripts/visual-approval-extract.test.py
           pnpm --filter @priceview/web typecheck
+          (cd apps/web && node --experimental-strip-types scripts/scroll-segment-synthetic.ts)
       - name: Build and isolate both app versions
         run: |
           set -euo pipefail
@@ -91,7 +92,7 @@ jobs:
           [[ "$image" =~ @sha256:[a-f0-9]{64}$ && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
           {
             echo approval-capture-v3
-            echo variant-capture-v5-fixed-3
+            echo variant-capture-v6-scroll-fixed-3
             echo "trustedHarnessRevision=$(git -C policy rev-parse HEAD)"
             echo "buildImage=$image_id"
             echo "buildImageDigest=$image"
@@ -148,8 +149,8 @@ jobs:
           command_token="$(openssl rand -hex 24)"
           printf '::stop-commands::%s\n' "$command_token"
           trap 'printf "::%s::\n" "$command_token"' EXIT
-          VISUAL_PHASE=base VISUAL_BASE_URL=http://127.0.0.1:3231 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=all
           result=0
+          VISUAL_PHASE=base VISUAL_BASE_URL=http://127.0.0.1:3231 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=all || result=$?
           VISUAL_PHASE=head VISUAL_BASE_URL=http://127.0.0.1:3232 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=none || result=$?
           node scripts/visual-manifest.mjs "$VISUAL_ARTIFACTS" || result=1
           exit "$result"

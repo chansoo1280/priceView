@@ -8,7 +8,7 @@ const read=(root,f)=>JSON.parse(readFileSync(join(root,f),"utf8")),write=(root,f
 export async function buildVariantReview(root,input){
  const summary=read(root,"changed-gallery/summary.json");
  const legacy=summary.comparison==="success"&&summary.changed===0&&summary.captureNoise===0?buildUnchangedRecord(root,input):buildRecord(root,input);
- const environment=readFileSync(join(root,"environment.txt"),"utf8");requireValue(environment.includes("variant-capture-v5-fixed-3\n"),"Missing fixed variant capture provenance");
+ const environment=readFileSync(join(root,"environment.txt"),"utf8");requireValue(environment.includes("variant-capture-v6-scroll-fixed-3\n"),"Missing fixed variant capture provenance");
  const variants=await verifyVariantEvidence(root);
  const {reviewDigest:legacyReviewDigest,...rest}=legacy;
  const record={...rest,schema:3,legacyReviewDigest,variantManifestSha256:variants.manifestSha256,variantEvidenceSha256:variants.evidenceSha256,variantCounts:variants.counts,variantPairs:variants.pairs,approvalRequired:legacy.pairs.length>0||variants.pairs.length>0};

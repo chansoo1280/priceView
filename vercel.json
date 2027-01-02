@@ -1,3 +1,11 @@
 {
-  "git": { "deploymentEnabled": { "feat/trusted-visual-policy-bootstrap-20270102": false, "fix/visual-single-frame-evidence-20270102": false, "fix/visual-render-boundary-policy-20270102": false, "ci/visual-variant-verification-20270102": false } }
+  "git": {
+    "deploymentEnabled": {
+      "feat/trusted-visual-policy-bootstrap-20270102": false,
+      "fix/visual-single-frame-evidence-20270102": false,
+      "fix/visual-render-boundary-policy-20270102": false,
+      "ci/visual-variant-verification-20270102": false,
+      "ci/visual-scroll-segment-verification-20270102": false
+    }
+  }
 }

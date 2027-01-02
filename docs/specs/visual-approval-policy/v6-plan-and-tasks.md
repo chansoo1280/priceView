@@ -1,0 +1,14 @@
+# V6 independent viewport-segment verification
+
+Approved direction: every actual vertical scroll segment, not full-page screenshot. Preserve the 399 state identities. Each state has initial viewport (legacy representative) plus deterministic vertical offsets 0, floor(viewportHeight / 2), ... max scroll with end explicitly included. If initial offset equals a planned segment, reuse that exact acquired cohort, never reacquire or choose a preferred frame. Start and end coverage are required, no gaps; 50% overlap preserves natural sticky-header interaction. Same viewport and device scale, actual vertical scroll only, no CSS/viewport mutation or horizontal/tab correction.
+
+Capture each position using the proven viewport acquisition method and exactly three ordered PNGs after real readiness. Preserve each raw hash, complete geometry and ordered readiness history; no selection by similarity, no masking, no pixel threshold changes. Freeze observed scroll bounds and verify position, document dimensions, selected tab/horizontal track anchor and geometry throughout each fixed cohort. Restore actual initial vertical offset in finally, verify same original state/geometry before continuation. If initial incorrect tab, preserve and explicitly fail semantics; no baseline exception.
+
+Evidence inventory: 399 base/head states, each with initial and deterministic segment offsets, actual observed coverage and initial/restore geometry. Compare variant sets within base, within candidate and exhaustive cross pairs at matching absolute offset and initial position. Union differing height/offset plans across phases: every absent/extra segment has per-variant explicit present/absent review, never imputed/masked/clipped; also report coverage bounds changes even if all pixel hashes equal. All original bytes and geometry content-addressed; bounded maximum 24 positions/state, 160MiB raw+geometry, 3200 files, 64MiB diffs, 512 differing pair relationships and 256MiB artifact. Exhaustion blocks rather than sampling less. These caps retain V5 resource limit, may require separate decision if proven insufficient. Artifact diagnostic only, no production/master/default or protected approval installation.
+
+Tasks:
+- [x] Implement deterministic coverage planning and actual viewport capture/restoration with exact initial/segment/restore state checks.
+- [x] Independent verifier: missing/extra/forged offset/geometry/PNG/anchor/coverage failures; paired existing/extra/absent evidence, ordered variants.
+- [x] Test synthetic long/short pages and actual scrolling, sticky header, all coverage, initial restore; negative tests and all V5 tests.
+- [ ] One bounded Ubuntu run exact f8bfba8 vs d2aadef, 399 inventory and all segments. Diagnostic proof only.
+- [ ] If proof succeeds, separate approval for installed policy / master PR; no old approval reuse.

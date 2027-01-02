@@ -31,13 +31,15 @@ function geometry(o:Observation,root:string){
 export function createVariantStateRecorder(root:string,phase:string,project:string,state:string){
   if(!["base","head"].includes(phase)||!["mobile-320","mobile-390","desktop-1280"].includes(project)||!statePattern.test(state))throw Error("Invalid variant state identity");
   checkVariantBudget(root);
-  const samples:unknown[]=[],readinessHistory:unknown[]=[];
+  const cohorts=new Map<string,{samples:unknown[];readinessHistory:unknown[]}>();
+  let active='initial';const current=()=>{let item=cohorts.get(active);if(!item){item={samples:[],readinessHistory:[]};cohorts.set(active,item);}return item;};
+  const record=(name:string,data:unknown)=>{const dir=join(root,name,phase,project);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,state+'.json'),JSON.stringify(data)+'\n');};
+  const diagnostic=()=>record('variant-readiness',{version:3,phase,project,state:state+'.png',cohorts:Object.fromEntries(cohorts)});
   return {
+    begin(key:string){if(cohorts.has(key))throw Error('Repeated segment cohort');active=key;current();},
     readiness(sample:ReadinessSample){
       checkVariantBudget(root);
-      readinessHistory.push({ordinal:sample.ordinal,elapsedMs:sample.elapsedMs,...geometry(sample.observation,root)});
-      const dir=join(root,"variant-readiness",phase,project);mkdirSync(dir,{recursive:true});
-      writeFileSync(join(dir,state+".json"),JSON.stringify({version:1,phase,project,state:state+".png",readinessHistory})+"\n");
+      current().readinessHistory.push({ordinal:sample.ordinal,elapsedMs:sample.elapsedMs,...geometry(sample.observation,root)});diagnostic();
     },
     observe(sample:VariantSample){
       checkVariantBudget(root);
@@ -45,11 +47,12 @@ export function createVariantStateRecorder(root:string,phase:string,project:stri
       if(raw.length>MAX_IMAGE||raw.length<24||raw.readUInt32BE(16)*raw.readUInt32BE(20)>10_000_000)throw Error("Variant PNG exceeds bounded byte or pixel size");
       if(putUnique(join(root,"variants","png"),hash+".png",raw))enforceCorpus(root);
       const before=geometry(sample.before,root),after=geometry(sample.after,root);
-      samples.push({ordinal:sample.ordinal,pngSha256:hash,before,after,elapsedMs:sample.elapsedMs});
+      current().samples.push({ordinal:sample.ordinal,pngSha256:hash,before,after,elapsedMs:sample.elapsedMs});diagnostic();
     },
-    finish(){
+    finish(coverage:unknown,restore:Observation){
+      const initial=cohorts.get("initial");if(!initial)throw Error("Missing initial cohort");
       const dir=join(root,"variant-samples",phase,project);mkdirSync(dir,{recursive:true});
-      writeFileSync(join(dir,state+".json"),JSON.stringify({version:2,phase,project,state:state+".png",readinessHistory,samples})+"\n",{flag:"wx"});
+      writeFileSync(join(dir,state+".json"),JSON.stringify({version:3,phase,project,state:state+".png",...initial,coverage,segments:Object.fromEntries([...cohorts].filter(([key])=>key!=="initial")),restore:geometry(restore,root)})+"\n",{flag:"wx"});
     }
   };
 }
