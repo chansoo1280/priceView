@@ -52,3 +52,7 @@ PR의 자동 댓글 및 Check Job Summary는 기준/후보 SHA, 실제 비교 �
 - Playwright가 실패한 expected/actual/diff attachment만 확인된 회귀로 분류합니다. PNG 해시의 미세 차이는 비교 성공 시 허용된 capture noise이고, 실패 시에는 미확인 차이입니다. 임의 자동 승인 및 재기준화 없음.
 - 별도 PR comment job은 후보 코드를 checkout하거나 artifact를 실행하지 않으며 same-repo PR에 pull-requests:write만 부여합니다. marker가 동일한 github-actions[bot] 댓글만 갱신합니다. 범위가 검증되지 않는 이름, 숫자, SHA를 표시하지 않고 fork 및 댓글 권한 미부여 시 건너뜁니다.
 - 399 정상 비교에서 changed 0 / noise 9, 실제 negative probe에서 changed 1 / before, after, diff 3장 및 index.html 생성 확인. 갤러리 회귀 단위 테스트 3/3, 고정 댓글 코드의 모의 생성·갱신·fork skip PASS, YAML 로컬 파싱 PASS. GitHub 원격 댓글 및 업로드는 아직 실행하지 않았습니다.
+
+## 후속: 정확한 시각 변경 승인 정책 (2027-01-02)
+
+변경 화면을 사람이 승인하는 경우에도 raw 비교 실패와 원래의 399개 화면 조건을 보존합니다. 승인용 비교는 보호된 base 테스트/격리된 후보 앱을 별도 실행하며, 정확한 SHA와 변경 화면 해시만 검증합니다. 상세 설계 및 도입 전제는 [시각 변경 승인 정책](../specs/visual-approval-policy/specification.md)을 참고합니다. 기존 필수 검사/자동 병합은 변경하지 않았습니다.

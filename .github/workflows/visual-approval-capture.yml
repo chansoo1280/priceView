@@ -1,0 +1,200 @@
+name: Capture trusted visual review
+# Manual evidence only. The ordinary raw CI and required checks remain unchanged.
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Exact open PR number"
+        required: true
+        type: string
+      base_sha:
+        description: "Exact current protected base SHA"
+        required: true
+        type: string
+      head_sha:
+        description: "Exact candidate SHA"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  trusted-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TZ: Asia/Seoul
+      NEXT_TELEMETRY_DISABLED: "1"
+      VISUAL_ARTIFACTS: ${{ runner.temp }}/priceview-trusted-visual
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: policy
+          persist-credentials: false
+      - name: Validate exact live PR and trusted workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr_number }}
+          BASE: ${{ inputs.base_sha }}
+          HEAD: ${{ inputs.head_sha }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[1-9][0-9]{0,19}$ && "$BASE" =~ ^[a-f0-9]{40}$ && "$HEAD" =~ ^[a-f0-9]{40}$ && "$BASE" != "$HEAD" ]]
+          owner="$(gh api "repos/$GITHUB_REPOSITORY" --jq .owner.login)"
+          default="$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)"
+          [[ "$GITHUB_ACTOR" == "$owner" && "$TRIGGERING_ACTOR" == "$owner" && "$GITHUB_REF" == "refs/heads/$default" ]]
+          [[ "$GITHUB_SHA" == "$(gh api "repos/$GITHUB_REPOSITORY/branches/$default" --jq .commit.sha)" ]]
+          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")"
+          jq -e --arg repo "$GITHUB_REPOSITORY" --arg base "$BASE" --arg head "$HEAD" '.state=="open" and .merged==false and .head.repo.full_name==$repo and .base.repo.full_name==$repo and (.base.ref=="develop" or .base.ref=="master") and .base.sha==$base and .head.sha==$head' <<< "$pr_json" >/dev/null
+          ref="$(jq -r .base.ref <<< "$pr_json")"
+          [[ "$BASE" == "$(gh api "repos/$GITHUB_REPOSITORY/branches/$ref" --jq .commit.sha)" ]]
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.base_sha }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.head_sha }}
+          path: candidate
+          persist-credentials: false
+      - name: Validate disposable source and trusted inputs
+        run: |
+          set -euo pipefail
+          for file in apps/web/scripts/visual-approval-policy.mjs apps/web/scripts/visual-approval-extract.py; do
+            cmp "policy/$file" "baseline/$file"
+          done
+          # Refuse symlinks and submodules before any host-side fixture reads/writes.
+          for path in baseline candidate; do
+            git -C "$path" ls-files --stage > "$RUNNER_TEMP/$path-index.txt"
+            if grep -Eq '^(120000|160000) ' "$RUNNER_TEMP/$path-index.txt"; then
+              echo "::error::Symlink or submodule makes this capture ineligible"
+              exit 1
+            fi
+          done
+          node baseline/apps/web/scripts/visual-route-inventory.mjs baseline/apps/web
+          node baseline/apps/web/scripts/visual-route-inventory.mjs candidate/apps/web
+          mkdir -p "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/pv-fixture/fixtures"
+          cp baseline/apps/web/scripts/prepare-visual-fixture.mjs "$RUNNER_TEMP/pv-fixture/"
+          cp baseline/apps/web/scripts/fixtures/synthetic-price-db.ts.txt "$RUNNER_TEMP/pv-fixture/fixtures/"
+          {
+            echo "base=$(git -C baseline rev-parse HEAD)"
+            echo "head=$(git -C candidate rev-parse HEAD)"
+            sha256sum "$RUNNER_TEMP/pv-fixture/fixtures/synthetic-price-db.ts.txt"
+          } > "$VISUAL_ARTIFACTS/revisions.txt"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/baseline"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/candidate"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: baseline/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install only protected base harness on host
+        working-directory: baseline
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --filter @priceview/web...
+          cd apps/web
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Build and isolate both app versions
+        run: |
+          set -euo pipefail
+          docker pull node:24-bookworm
+          image="$(docker image inspect node:24-bookworm --format '{{index .RepoDigests 0}}')"
+          image_id="$(docker image inspect node:24-bookworm --format '{{.Id}}')"
+          [[ "$image" =~ @sha256:[a-f0-9]{64}$ && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
+          {
+            echo approval-capture-v1
+            echo "trustedHarnessBase=$(git -C baseline rev-parse HEAD)"
+            echo "buildImage=$image_id"
+            echo "buildImageDigest=$image"
+            echo isolation=docker-no-host-mounts
+            node --version
+            pnpm --version
+            (cd baseline/apps/web && pnpm exec playwright --version)
+            fc-list | sha256sum
+          } > "$VISUAL_ARTIFACTS/environment.txt"
+          cat > "$RUNNER_TEMP/visual.Dockerfile" <<'DOCKERFILE'
+          ARG BASE_IMAGE
+          FROM ${BASE_IMAGE}
+          WORKDIR /app
+          RUN npm install -g pnpm@11.22.0 && chown node:node /app
+          COPY --chown=node:node . .
+          USER node
+          ENV NEXT_TELEMETRY_DISABLED=1 PV_VISUAL_VARIANTS=1 TZ=Asia/Seoul DATABASE_URL=postgresql://unused:unused@127.0.0.1:1/synthetic
+          RUN pnpm install --frozen-lockfile --filter @priceview/web... && pnpm --filter @priceview/web build
+          EXPOSE 3231
+          CMD ["pnpm","--filter","@priceview/web","start","-H","0.0.0.0","-p","3231"]
+          DOCKERFILE
+          # Trusted ignore file, not candidate instructions. Context is a git-tracked
+          # checkout with synthetic fixture only; no host mounts, tokens or secrets.
+          for side in baseline candidate; do
+            cat > "$side/.dockerignore" <<'IGNORE'
+          .git
+          **/.git
+          **/node_modules
+          **/.next
+          **/.env*
+          **/.npmrc
+          IGNORE
+            docker build --build-arg BASE_IMAGE="$image" -f "$RUNNER_TEMP/visual.Dockerfile" -t "pv-visual-$side:${GITHUB_RUN_ID}" "$side" > "$RUNNER_TEMP/$side-build.log" 2>&1
+          done
+          docker run -d --name "pv-visual-baseline-$GITHUB_RUN_ID" --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:3231:3231 "pv-visual-baseline:$GITHUB_RUN_ID"
+          docker run -d --name "pv-visual-candidate-$GITHUB_RUN_ID" --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:3232:3231 "pv-visual-candidate:$GITHUB_RUN_ID"
+          for port in 3231 3232; do
+            ready=false
+            for _ in $(seq 1 60); do
+              if curl --fail --silent "http://127.0.0.1:$port/" >/dev/null; then ready=true; break; fi
+              sleep 1
+            done
+            [[ "$ready" == true ]]
+          done
+      - name: Compare exact base and candidate with protected base harness
+        id: compare
+        working-directory: baseline/apps/web
+        run: |
+          set -euo pipefail
+          VISUAL_PHASE=base VISUAL_BASE_URL=http://127.0.0.1:3231 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=all
+          result=0
+          VISUAL_PHASE=head VISUAL_BASE_URL=http://127.0.0.1:3232 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=none || result=$?
+          node scripts/visual-manifest.mjs "$VISUAL_ARTIFACTS" || result=1
+          exit "$result"
+      - name: Create exact review evidence
+        if: always() && steps.compare.outcome == 'failure'
+        env:
+          VISUAL_COMPARE_OUTCOME: ${{ steps.compare.outcome }}
+          VISUAL_BASE_SHA: ${{ inputs.base_sha }}
+          VISUAL_HEAD_SHA: ${{ inputs.head_sha }}
+          PR: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          node baseline/apps/web/scripts/visual-gallery.mjs "$VISUAL_ARTIFACTS"
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg pr "$PR" --arg base "$VISUAL_BASE_SHA" --arg head "$VISUAL_HEAD_SHA" --arg runId "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" --arg captureWorkflowSha "$GITHUB_SHA" '{repository:$repository,pr:$pr,base:$base,head:$head,runId:$runId,attempt:$attempt,captureWorkflowSha:$captureWorkflowSha}' > "$RUNNER_TEMP/capture-context.json"
+          node policy/apps/web/scripts/visual-approval-policy.mjs record "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/capture-context.json"
+          jq -r 'if .eligible then "Review digest: `"+.reviewDigest+"`" else "Ineligible: "+.reason end' "$VISUAL_ARTIFACTS/review-record.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve review evidence
+        if: always() && steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-visual-approval-record
+          path: |
+            ${{ env.VISUAL_ARTIFACTS }}/manifest.json
+            ${{ env.VISUAL_ARTIFACTS }}/revisions.txt
+            ${{ env.VISUAL_ARTIFACTS }}/environment.txt
+            ${{ env.VISUAL_ARTIFACTS }}/base-report.json
+            ${{ env.VISUAL_ARTIFACTS }}/head-report.json
+            ${{ env.VISUAL_ARTIFACTS }}/changed-gallery
+            ${{ env.VISUAL_ARTIFACTS }}/review-record.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Stop only this run's fixture containers
+        if: always()
+        run: |
+          docker rm -f "pv-visual-baseline-$GITHUB_RUN_ID" "pv-visual-candidate-$GITHUB_RUN_ID" >/dev/null 2>&1 || true
