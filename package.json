@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "pnpm -r typecheck",
-    "test": "node --test scripts/license-notices.test.mjs && pnpm -r test",
+    "test": "node --test scripts/license-notices.test.mjs apps/web/scripts/visual-approval-policy.test.mjs && pnpm -r test",
     "db:generate": "pnpm --filter @priceview/db generate",
     "db:migrate": "pnpm --filter @priceview/db migrate",
     "db:seed": "pnpm --filter @priceview/db seed",
