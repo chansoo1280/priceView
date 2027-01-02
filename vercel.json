@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "feat/visual-approval-policy-20270102": false
+    }
+  }
+}

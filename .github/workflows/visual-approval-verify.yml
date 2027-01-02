@@ -1,0 +1,164 @@
+name: Evaluate trusted visual result
+
+# This records an explicit human review of a complete comparison. It does not
+# change any status, raw comparison outcome, protection, baseline, or merge.
+# Effective only after this policy is installed in the protected default branch.
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number"
+        required: true
+        type: string
+      comparison_run:
+        description: "Exact trusted capture workflow run ID"
+        required: true
+        type: string
+      comparison_attempt:
+        description: "Exact comparison run attempt"
+        required: true
+        type: string
+      artifact_id:
+        description: "Exact visual approval record artifact ID"
+        required: true
+        type: string
+      review_digest:
+        description: "SHA-256 digest explicitly reviewed by owner (empty for unchanged raw success)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  verify-exact-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Verify owner and trusted comparison provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr_number }}
+          RUN_ID: ${{ inputs.comparison_run }}
+          ATTEMPT: ${{ inputs.comparison_attempt }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+          REVIEW_DIGEST: ${{ inputs.review_digest }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          for value in "$PR" "$RUN_ID" "$ATTEMPT" "$ARTIFACT_ID"; do
+            [[ "$value" =~ ^[1-9][0-9]{0,19}$ ]] || exit 1
+          done
+          [[ -z "$REVIEW_DIGEST" || "$REVIEW_DIGEST" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          repo="$GITHUB_REPOSITORY"
+          root="$RUNNER_TEMP/exact-visual-review"
+          mkdir "$root"
+
+          gh api "repos/$repo" > "$root/repo.json"
+          owner="$(jq -r '.owner.login' "$root/repo.json")"
+          default="$(jq -r '.default_branch' "$root/repo.json")"
+          repo_id="$(jq -r '.id' "$root/repo.json")"
+          [[ "$GITHUB_ACTOR" == "$owner" && "$TRIGGERING_ACTOR" == "$owner" ]]
+          [[ "$GITHUB_REF" == "refs/heads/$default" ]]
+          [[ "$GITHUB_SHA" == "$(gh api "repos/$repo/branches/$default" --jq .commit.sha)" ]]
+
+          gh api "repos/$repo/pulls/$PR" > "$root/pr.json"
+          jq -e --arg repo "$repo" '.state=="open" and .merged==false and .head.repo.full_name==$repo and .base.repo.full_name==$repo and (.base.ref=="develop" or .base.ref=="master")' "$root/pr.json" >/dev/null
+          base="$(jq -r '.base.sha' "$root/pr.json")"
+          head="$(jq -r '.head.sha' "$root/pr.json")"
+          base_ref="$(jq -r '.base.ref' "$root/pr.json")"
+          changed_file_count="$(jq -r '.changed_files' "$root/pr.json")"
+          [[ "$base" =~ ^[a-f0-9]{40}$ && "$head" =~ ^[a-f0-9]{40}$ ]]
+          current_base="$(gh api "repos/$repo/branches/$base_ref" --jq .commit.sha)"
+          [[ "$current_base" == "$base" ]]
+          # Both the protected default-branch verifier and the protected PR base
+          # must contain the same policy. Candidate code is never checked out.
+          for file in apps/web/scripts/visual-approval-policy.mjs apps/web/scripts/visual-approval-extract.py; do
+            git show "$base:$file" > "$root/base-policy"
+            cmp "$root/base-policy" "$file"
+          done
+
+          gh api "repos/$repo/actions/runs/$RUN_ID" > "$root/run.json"
+          jq -e --arg owner "$owner" --arg ref "$default" --arg sha "$GITHUB_SHA" --arg attempt "$ATTEMPT" --arg repo_id "$repo_id" '
+            .event=="workflow_dispatch" and .status=="completed" and (.conclusion=="failure" or .conclusion=="success") and
+            .path==".github/workflows/visual-approval-capture.yml" and .head_sha==$sha and .head_branch==$ref and
+            .actor.login==$owner and .triggering_actor.login==$owner and (.run_attempt|tostring)==$attempt and
+            (.repository.id|tostring)==$repo_id and (.head_repository.id|tostring)==$repo_id
+          ' "$root/run.json" >/dev/null
+          raw_conclusion="$(jq -r .conclusion "$root/run.json")"
+          gh api "repos/$repo/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" --paginate --slurp > "$root/job-pages.json"
+          jq -e --arg raw "$raw_conclusion" '[.[].jobs[]] | length==1 and .[0].name=="trusted-comparison" and .[0].conclusion==$raw and .[0].status=="completed" and (.[0].steps | (map(select(.name=="Compare exact base and candidate with protected base harness" and .conclusion==$raw))|length)==1 and all(.[]; .status=="completed" and ((.name=="Compare exact base and candidate with protected base harness" and .conclusion==$raw) or (.name!="Compare exact base and candidate with protected base harness" and (.conclusion=="success" or .conclusion=="skipped")))))' "$root/job-pages.json" >/dev/null
+
+          gh api "repos/$repo/pulls/$PR/files?per_page=100" --paginate --slurp > "$root/file-pages.json"
+          jq -e --argjson count "$changed_file_count" '[.[][]] | length==$count' "$root/file-pages.json" >/dev/null
+          jq '[.[][] | .filename, (.previous_filename // empty)]' "$root/file-pages.json" > "$root/paths.json"
+
+          gh api "repos/$repo/actions/artifacts/$ARTIFACT_ID" > "$root/artifact.json"
+          jq -e --arg run "$RUN_ID" --arg head "$GITHUB_SHA" --arg repo_id "$repo_id" '
+            .name=="priceview-visual-approval-record" and .expired==false and
+            (.workflow_run.id|tostring)==$run and .workflow_run.head_sha==$head and
+            (.workflow_run.repository_id|tostring)==$repo_id and (.workflow_run.head_repository_id|tostring)==$repo_id
+          ' "$root/artifact.json" >/dev/null
+          artifact_sha="$(jq -r '.digest' "$root/artifact.json")"
+          [[ "$artifact_sha" =~ ^sha256:[a-f0-9]{64}$ ]]
+          artifact_sha="${artifact_sha#sha256:}"
+          gh api "repos/$repo/actions/artifacts/$ARTIFACT_ID/zip" > "$root/evidence.zip"
+          printf '%s  %s\n' "$artifact_sha" "$root/evidence.zip" | sha256sum --check --status
+          python3 apps/web/scripts/visual-approval-extract.py "$root/evidence.zip" "$root/bundle"
+
+          jq -n --arg repository "$repo" --arg pr "$PR" --arg base "$base" --arg head "$head" \
+            --arg rawConclusion "$raw_conclusion" --arg captureWorkflowSha "$GITHUB_SHA" --arg runId "$RUN_ID" --arg attempt "$ATTEMPT" --arg actor "$GITHUB_ACTOR" --arg owner "$owner" \
+            --arg triggeringActor "$TRIGGERING_ACTOR" --arg trustedRef "$GITHUB_REF" --arg defaultBranch "$default" \
+            --arg currentBase "$current_base" --arg artifactId "$ARTIFACT_ID" --arg artifactSha256 "$artifact_sha" \
+            --arg approvalRunId "$GITHUB_RUN_ID" --arg approvalAttempt "$GITHUB_RUN_ATTEMPT" --arg approvedAt "$(date -u +%FT%TZ)" \
+            --argjson changedFileCount "$changed_file_count" --slurpfile modifiedPaths "$root/paths.json" \
+            '{repository:$repository,pr:$pr,base:$base,head:$head,runId:$runId,attempt:$attempt,actor:$actor,owner:$owner,
+              triggeringActor:$triggeringActor,trustedRef:$trustedRef,defaultBranch:$defaultBranch,sameRepository:true,prOpen:true,
+              prBase:$base,prHead:$head,currentBase:$currentBase,runEvent:"workflow_dispatch",runStatus:"completed",runConclusion:$rawConclusion,
+              captureWorkflowSha:$captureWorkflowSha,runHead:$captureWorkflowSha,runWorkflow:"visual-approval-capture.yml",captureActor:$owner,captureRef:$trustedRef,visualJobFailureOnly:($rawConclusion=="failure"),artifactRunId:$runId,
+              artifactName:"priceview-visual-approval-record",artifactExpired:false,artifactId:$artifactId,artifactSha256:$artifactSha256,
+              modifiedPaths:$modifiedPaths[0],changedFileCount:$changedFileCount,approvalRunId:$approvalRunId,
+              approvalAttempt:$approvalAttempt,approvedAt:$approvedAt}' > "$root/context.json"
+          jq -n --arg reviewDigest "$REVIEW_DIGEST" '{reviewDigest:$reviewDigest}' > "$root/request.json"
+
+      - name: Verify exact human-approved evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr_number }}
+          RUN_ID: ${{ inputs.comparison_run }}
+          ATTEMPT: ${{ inputs.comparison_attempt }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/exact-visual-review"
+          node apps/web/scripts/visual-approval-policy.mjs gate "$root/bundle" "$root/context.json" "$root/request.json" "$root/approval.json"
+          # Re-read live identity after verification; a concurrent rebase, push,
+          # closure or new comparison attempt invalidates the approval.
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" > "$root/pr-after.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$root/run-after.json"
+          base="$(jq -r .base "$root/approval.json")"
+          head="$(jq -r .head "$root/approval.json")"
+          jq -e --arg base "$base" --arg head "$head" '.state=="open" and .base.sha==$base and .head.sha==$head' "$root/pr-after.json" >/dev/null
+          jq -e --arg attempt "$ATTEMPT" --arg head "$GITHUB_SHA" '(.run_attempt|tostring)==$attempt and .status=="completed" and .head_sha==$head' "$root/run-after.json" >/dev/null
+          base_ref="$(jq -r .base.ref "$root/pr-after.json")"
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/branches/$base_ref" --jq .commit.sha)" == "$base" ]]
+          jq -r '"Trusted visual decision: "+.decision+"; raw comparison: "+.rawComparison+". No merge or status mutation."' "$root/approval.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preserve verified approval record
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-exact-visual-approval
+          path: ${{ runner.temp }}/exact-visual-review/approval.json
+          if-no-files-found: error
+          retention-days: 90

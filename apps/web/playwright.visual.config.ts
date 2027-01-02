@@ -16,7 +16,7 @@ export default defineConfig({
   outputDir: resolve(root, phase + "-test-results"),
   snapshotDir: resolve(root, "expected"),
   snapshotPathTemplate: "{snapshotDir}/{projectName}/{arg}{ext}",
-  reporter: [["list"], ["html", { outputFolder: resolve(root, phase + "-report"), open: "never" }]],
+  reporter: [["list"], ["html", { outputFolder: resolve(root, phase + "-report"), open: "never" }], ["json", { outputFile: resolve(root, phase + "-report.json") }]],
   // True base is the only source of expected images. Head is always comparison-only.
   updateSnapshots: phase === "base" ? "all" : "none",
   timeout: 120_000,
