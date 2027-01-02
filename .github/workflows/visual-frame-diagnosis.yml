@@ -1,0 +1,117 @@
+name: Diagnostic only - baseline frame stability
+on:
+  push:
+    branches: [ci/visual-frame-diagnosis-20270102]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - run: echo "VISUAL_ARTIFACTS=$RUNNER_TEMP/priceview-frame-diagnosis" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: policy
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: f8bfba813b4bb0b311b5dab1948972c10e0df266
+          path: baseline
+          persist-credentials: false
+      - name: Prepare the exact synthetic baseline
+        run: |
+          set -euo pipefail
+          [[ "$(git -C baseline rev-parse HEAD)" == f8bfba813b4bb0b311b5dab1948972c10e0df266 ]]
+          mkdir -p "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/pv-fixture/fixtures"
+          cp policy/apps/web/scripts/prepare-visual-fixture.mjs "$RUNNER_TEMP/pv-fixture/"
+          cp policy/apps/web/scripts/fixtures/synthetic-price-db.ts.txt "$RUNNER_TEMP/pv-fixture/fixtures/"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/baseline"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: policy/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install identical browser harness and fonts
+        working-directory: policy
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --filter @priceview/web...
+          cd apps/web
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Build isolated baseline using original pinned image
+        run: |
+          set -euo pipefail
+          image='node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f'
+          docker pull "$image"
+          {
+            echo 'Diagnostic only; no approval or merge'
+            git -C baseline rev-parse HEAD
+            git -C policy rev-parse HEAD
+            sha256sum "$RUNNER_TEMP/pv-fixture/fixtures/synthetic-price-db.ts.txt"
+            docker image inspect "$image" --format '{{.Id}}'
+            node --version
+            pnpm --version
+            (cd policy/apps/web && pnpm exec playwright --version)
+            fc-list | sha256sum
+            cat /etc/os-release
+          } > "$VISUAL_ARTIFACTS/environment.txt"
+          cat > "$RUNNER_TEMP/visual.Dockerfile" <<'DOCKERFILE'
+          ARG BASE_IMAGE
+          FROM ${BASE_IMAGE}
+          WORKDIR /app
+          RUN npm install -g pnpm@11.22.0 && chown node:node /app
+          COPY --chown=node:node . .
+          USER node
+          ENV NEXT_TELEMETRY_DISABLED=1 PV_VISUAL_VARIANTS=1 TZ=Asia/Seoul DATABASE_URL=postgresql://unused:unused@127.0.0.1:1/synthetic
+          RUN pnpm install --frozen-lockfile --filter @priceview/web... && pnpm --filter @priceview/web build
+          EXPOSE 3231
+          CMD ["pnpm","--filter","@priceview/web","start","-H","0.0.0.0","-p","3231"]
+          DOCKERFILE
+          cat > baseline/.dockerignore <<'IGNORE'
+          .git
+          **/.git
+          **/node_modules
+          **/.next
+          **/.env*
+          **/.npmrc
+          IGNORE
+          docker build --build-arg BASE_IMAGE="$image" -f "$RUNNER_TEMP/visual.Dockerfile" -t "pv-frame-baseline:${GITHUB_RUN_ID}" baseline > "$RUNNER_TEMP/baseline-build.log" 2>&1
+          docker run -d --name "pv-frame-baseline-$GITHUB_RUN_ID" --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:3231:3231 "pv-frame-baseline:$GITHUB_RUN_ID"
+          docker inspect "pv-frame-baseline-$GITHUB_RUN_ID" | jq -e '.[0] | .Config.User=="node" and (.Mounts|length)==0 and .HostConfig.Privileged==false and (.HostConfig.CapDrop|index("ALL"))!=null and (.HostConfig.SecurityOpt|any(.=="no-new-privileges"))' >/dev/null
+          ready=false
+          for _ in $(seq 1 60); do if curl --fail --silent http://127.0.0.1:3231/ >/dev/null; then ready=true; break; fi; sleep 1; done
+          [[ "$ready" == true ]]
+      - name: One bounded diagnostic run of three affected journeys
+        working-directory: policy/apps/web
+        run: |
+          set -euo pipefail
+          export VISUAL_PHASE=base VISUAL_BASE_URL=http://127.0.0.1:3231
+          pattern='mobile-320.*en.*item and district comparison|desktop-1280.*(en|ja).*onboarding'
+          pnpm exec playwright test --config=playwright.visual.config.ts --list --grep "$pattern"
+          result=0
+          pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=all --grep "$pattern" || result=$?
+          node scripts/frame-diagnosis-summary.mjs "$VISUAL_ARTIFACTS"
+          exit "$result"
+      - name: Preserve diagnostic images and measurements only
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-baseline-frame-diagnosis-only
+          path: |
+            ${{ env.VISUAL_ARTIFACTS }}/environment.txt
+            ${{ env.VISUAL_ARTIFACTS }}/diagnostics
+            ${{ env.VISUAL_ARTIFACTS }}/diagnosis-summary.json
+            ${{ env.VISUAL_ARTIFACTS }}/base-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop only this diagnostic fixture
+        if: always()
+        run: docker rm -f "pv-frame-baseline-$GITHUB_RUN_ID" >/dev/null 2>&1 || true

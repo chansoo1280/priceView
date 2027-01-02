@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { stableFrame } from "./stable-frame";
+import { observeFrameNetwork,isFrameDiagnosticTarget,collectFrameEvidence } from "./frame-diagnostic";
 import { dirname, resolve } from "node:path";
 import type { Page } from "@playwright/test";
 import { CATEGORIES, DISTRICTS, MARKET_TYPES } from "@priceview/shared/districts";
@@ -17,6 +18,7 @@ const phase = process.env.VISUAL_PHASE!;
 const artifacts = process.env.VISUAL_ARTIFACTS!;
 
 test.beforeEach(async ({ page, baseURL }) => {
+  observeFrameNetwork(page);
   // Both checkouts use the same local origin per run. External content must not
   // make the screenshots nondeterministic or contact a production system.
   const origin = new URL(baseURL!).origin;
@@ -53,6 +55,10 @@ async function capture(page: Page, name: string, fullPage = true) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), {
     message: "no horizontal page overflow at " + name,
   }).toBe(true);
+  if (isFrameDiagnosticTarget(test.info().project.name,name)) {
+    await collectFrameEvidence(page,artifacts,test.info().project.name,name,fullPage);
+    return; // diagnostic branch only, never approval evidence
+  }
   // Compare and preserve the exact same stable buffer. A failed stability wait is
   // a normal non-snapshot test failure, not an approvable visual change.
   const screenshot = name + ".png";

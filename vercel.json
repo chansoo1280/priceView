@@ -1,3 +1,3 @@
 {
-  "git": { "deploymentEnabled": { "feat/trusted-visual-policy-bootstrap-20270102": false, "fix/visual-single-frame-evidence-20270102": false } }
+  "git": { "deploymentEnabled": { "feat/trusted-visual-policy-bootstrap-20270102": false, "fix/visual-single-frame-evidence-20270102": false, "ci/visual-frame-diagnosis-20270102": false } }
 }
