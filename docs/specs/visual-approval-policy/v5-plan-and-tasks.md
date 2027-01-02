@@ -8,3 +8,6 @@
 - [ ] One bounded same-source Ubuntu full 399 ×3 sample proof in independent public branch. Record actual counts/caps, raw result, variant-pair review inventory, and actual previous affected state samples; sandbox cannot authorize a PR.
 - [ ] Separate master policy-only PR if actual proof succeeds; ordinary checks and independent review, separate user master installation approval, existing production smoke.
 - [ ] New protected exact #126 capture and user review of every observed variant relationship before normal merge; no old evidence reuse. Then remaining sequential PRs and authorized separate test release.
+- [x] First bounded Ubuntu run failed closed on 7 actual base geometry changes (run 53284002245); 317 original PNGs preserved, no 399 coverage claim.
+- [x] Implement separately 750ms readiness pre-observation, 150ms quiet tail, exact ordered geometry trail, unchanged fixed 3 sample/5 sec bounds, and explicit initial-tab semantics; A/B/B and late-collapse/continued-motion regressions.
+- [ ] One bounded revised sandbox proof; no protected dispatch or installed policy change. If a baseline semantic defect persists, report the full evidence and request a distinct owner decision before any architecture change to the gate.

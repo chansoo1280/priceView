@@ -199,6 +199,7 @@ jobs:
         with:
           name: priceview-variant-sandbox-observation-traces
           path: |
+            ${{ env.VISUAL_ARTIFACTS }}/variant-readiness
             ${{ env.VISUAL_ARTIFACTS }}/variant-samples
             ${{ env.VISUAL_ARTIFACTS }}/variant-limit-exceeded
           if-no-files-found: ignore

@@ -2,7 +2,7 @@ import{createHash,randomUUID}from"node:crypto";
 import{existsSync,mkdirSync,readFileSync,writeFileSync,readdirSync,statSync,linkSync,unlinkSync}from"node:fs";
 import{join}from"node:path";
 import type{Observation}from"./stable-frame";
-import type{VariantSample}from"./variant-capture";
+import type{VariantSample,ReadinessSample}from"./variant-capture";
 const sha=(x:Buffer|string)=>createHash("sha256").update(x).digest("hex");
 const MAX_IMAGE=1024*1024,MAX_GEOMETRY=1024*1024,MAX_CORPUS=160*1024*1024;
 const statePattern=/^[a-z0-9][a-z0-9-]{0,100}$/;
@@ -31,8 +31,14 @@ function geometry(o:Observation,root:string){
 export function createVariantStateRecorder(root:string,phase:string,project:string,state:string){
   if(!["base","head"].includes(phase)||!["mobile-320","mobile-390","desktop-1280"].includes(project)||!statePattern.test(state))throw Error("Invalid variant state identity");
   checkVariantBudget(root);
-  const samples:unknown[]=[];
+  const samples:unknown[]=[],readinessHistory:unknown[]=[];
   return {
+    readiness(sample:ReadinessSample){
+      checkVariantBudget(root);
+      readinessHistory.push({ordinal:sample.ordinal,elapsedMs:sample.elapsedMs,...geometry(sample.observation,root)});
+      const dir=join(root,"variant-readiness",phase,project);mkdirSync(dir,{recursive:true});
+      writeFileSync(join(dir,state+".json"),JSON.stringify({version:1,phase,project,state:state+".png",readinessHistory})+"\n");
+    },
     observe(sample:VariantSample){
       checkVariantBudget(root);
       const raw=sample.frame, hash=sha(raw);
@@ -43,7 +49,7 @@ export function createVariantStateRecorder(root:string,phase:string,project:stri
     },
     finish(){
       const dir=join(root,"variant-samples",phase,project);mkdirSync(dir,{recursive:true});
-      writeFileSync(join(dir,state+".json"),JSON.stringify({version:1,phase,project,state:state+".png",samples})+"\n",{flag:"wx"});
+      writeFileSync(join(dir,state+".json"),JSON.stringify({version:2,phase,project,state:state+".png",readinessHistory,samples})+"\n",{flag:"wx"});
     }
   };
 }

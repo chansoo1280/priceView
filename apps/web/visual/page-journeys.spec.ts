@@ -38,7 +38,7 @@ test.afterEach(async ({ page }) => {
   expect((page as Page & { visualBlocked: string[] }).visualBlocked, "unexpected external network").toEqual([]);
 });
 
-async function capture(page: Page, name: string, fullPage = true) {
+async function capture(page: Page, name: string, fullPage = true, expectedTab?:string) {
   // A selected tab is announced before its horizontal track necessarily settles.
   // Read actual rendered geometry rather than masking the panel or changing CSS.
   const panel = page.getByRole("tabpanel");
@@ -62,6 +62,7 @@ async function capture(page: Page, name: string, fullPage = true) {
   const variants=await captureFixedVariants({
     settle:()=>nextRenderBoundary(page),observe:()=>observeVisualFrame(page),
     capture:timeout=>page.screenshot({fullPage,animations:"disabled",caret:"hide",scale:"css",timeout}),
+    onReadiness:sample=>recorder.readiness(sample),
     onSample:sample=>recorder.observe(sample),
     onFailure:(samples,reason)=>preserveStabilityFailure(artifacts,test.info().project.name,name,samples,reason),
   });
@@ -73,6 +74,11 @@ async function capture(page: Page, name: string, fullPage = true) {
     writeFileSync(path, frame);
   }
   expect.soft(frame).toMatchSnapshot(screenshot, { maxDiffPixels: 0, threshold: 0.04 });
+  if(expectedTab!==undefined) {
+    const tab=page.getByRole("tab",{name:expectedTab,exact:true});
+    const selected=await tab.getAttribute("aria-selected");
+    expect.soft(selected,`Semantic tab defect: ${phase} ${name} expected ${expectedTab}; capture retained unchanged`).toBe("true");
+  }
 }
 
 function localName(lang: "ko" | "en" | "ja", row: { name: string; nameEn: string; nameJa: string }) {
@@ -89,7 +95,7 @@ for (const { lang, locale, t, potato, offline } of profiles) {
   const seoul = localName(lang, DISTRICTS[0]!);
   const categories = CATEGORIES.map(c => localName(lang, c));
   const markets = MARKET_TYPES.map(m => localName(lang, m));
-  const snap = (page: Page, state: string, fullPage = true) => capture(page, lang + "-" + state, fullPage);
+  const snap = (page: Page, state: string, fullPage = true) => capture(page, lang + "-" + state, fullPage, ["intro-to-home","home-mapo","home-seoul"].includes(state)?categories[0]:undefined);
 
   test.describe(lang, () => {
     test.use({ locale });
