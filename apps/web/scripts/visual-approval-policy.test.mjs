@@ -25,12 +25,12 @@ function fixture(t) {
   const summary={base:meta.base,head:meta.head,comparison:"failure",complete:true,compared:399,changed:1,changedStates:[changed],captureNoise:0,captureNoiseStates:[]};
   const report=phase=>({errors:[],suites:[{title:"journeys",specs:Array.from({length:19},(_,i)=>({title:"journey "+i,tests:projects.map(projectName=>{
     const failed=phase==="head"&&i===0&&projectName==="mobile-390";
-    return {projectName,expectedStatus:"passed",results:[{status:failed?"failed":"passed",errors:failed?[{message:"Error: expect(page).toHaveScreenshot(expected) failed\n    Snapshot: screen-001.png\n"}]:[]}]};
+    return {projectName,expectedStatus:"passed",results:[{status:failed?"failed":"passed",errors:failed?[{message:"Error: expect(Buffer).toMatchSnapshot(expected) failed\n    Snapshot: screen-001.png\n"}]:[]}]};
   })}))}]});
   write("manifest.json",manifest);write("changed-gallery/summary.json",summary);
   write("base-report.json",report("base"));write("head-report.json",report("head"));
   write("revisions.txt","base="+meta.base+"\nhead="+meta.head+"\nfixture:\n"+"c".repeat(64)+"  fixture.ts\n");
-  write("environment.txt","approval-capture-v2\ntrustedHarnessRevision="+meta.captureWorkflowSha+"\nbuildImage=sha256:"+"d".repeat(64)+"\nisolation=docker-no-host-mounts\nbrowser=Chromium\n");
+  write("environment.txt","approval-capture-v3\ntrustedHarnessRevision="+meta.captureWorkflowSha+"\nbuildImage=sha256:"+"d".repeat(64)+"\nisolation=docker-no-host-mounts\nbrowser=Chromium\n");
   for (const [name,data] of Object.entries({before,after,diff}))write("changed-gallery/mobile-390/screen-001/"+name+".png",data);
   const saved=buildRecord(root,meta);write("review-record.json",saved);
   const context={...meta,actor:"owner",owner:"owner",triggeringActor:"owner",trustedRef:"refs/heads/master",defaultBranch:"master",sameRepository:true,prOpen:true,
@@ -115,7 +115,7 @@ test("untrusted capture actor or ref is rejected",t=>{
   f.context.captureActor="owner";f.context.captureRef="refs/heads/feature";assert.throws(()=>verifyApproval(f.root,f.context,f.request),/provenance/);
 });
 test("missing isolated runtime provenance is rejected",t=>{
-  const f=fixture(t);f.write("environment.txt","approval-capture-v2\ntrustedHarnessRevision="+meta.captureWorkflowSha+"\nbuildImage=sha256:"+"d".repeat(64)+"\nisolation=host\n");
+  const f=fixture(t);f.write("environment.txt","approval-capture-v3\ntrustedHarnessRevision="+meta.captureWorkflowSha+"\nbuildImage=sha256:"+"d".repeat(64)+"\nisolation=host\n");
   assert.throws(()=>buildRecord(f.root,meta),/isolated capture/);
 });
 test("presenting old approval on a new workflow commit is rejected",t=>{

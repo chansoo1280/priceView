@@ -110,7 +110,7 @@ jobs:
           image_id="$(docker image inspect node:24-bookworm --format '{{.Id}}')"
           [[ "$image" =~ @sha256:[a-f0-9]{64}$ && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
           {
-            echo approval-capture-v2
+            echo approval-capture-v3
             echo "trustedHarnessRevision=$(git -C policy rev-parse HEAD)"
             echo "buildImage=$image_id"
             echo "buildImageDigest=$image"

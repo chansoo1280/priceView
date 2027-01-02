@@ -87,7 +87,7 @@ function inspectReport(report, phase, changed) {
           // eligible. Geometry, navigation, timeout, missing PNG and global errors fail.
           const message = String(error.message ?? "").replace(/\x1b\[[0-9;]*m/g, "");
           const snapshot = message.match(/(?:^|\n)\s*Snapshot: ([a-z0-9][a-z0-9-]{0,100}\.png)\s*(?:\n|$)/);
-          requireValue(/toHaveScreenshot\(expected\) failed/.test(message) && snapshot, "Non-screenshot visual assertion failed");
+          requireValue(/expect\(Buffer\)\.toMatchSnapshot\(expected\) failed/.test(message) && snapshot, "Non-screenshot visual assertion failed");
           const state = project+"/"+snapshot[1];
           requireValue(changed.has(state) && !screenshotErrors.has(state), "Unmatched/duplicate screenshot assertion");
           screenshotErrors.add(state);
@@ -140,7 +140,7 @@ export function buildRecord(root, input) {
   requireValue(revisions.includes("base="+meta.base+"\n") && revisions.includes("head="+meta.head+"\n"), "Build revision provenance mismatch");
   requireValue(/^[a-f0-9]{64}\s+.+$/m.test(revisions), "Fixture hash missing");
   const environment=readFileSync(join(root,"environment.txt"),"utf8");
-  requireValue(environment.includes("approval-capture-v2\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n") && /^buildImage=sha256:[a-f0-9]{64}$/m.test(environment) && environment.includes("isolation=docker-no-host-mounts\n"), "Trusted isolated capture provenance missing");
+  requireValue(environment.includes("approval-capture-v3\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n") && /^buildImage=sha256:[a-f0-9]{64}$/m.test(environment) && environment.includes("isolation=docker-no-host-mounts\n"), "Trusted isolated capture provenance missing");
   const record={schema:SCHEMA,eligible:true,...meta,compared:SCREENS,journeys:JOURNEYS,rawComparison:"failure",
     manifestSha256:sha(readFileSync(join(root,"manifest.json"))),
     summarySha256:sha(readFileSync(join(root,"changed-gallery/summary.json"))),
@@ -198,7 +198,7 @@ export function buildUnchangedRecord(root,input) {
   requireValue(walk(join(root,"changed-gallery")).filter(p=>p.endsWith(".png")).length===0,"Unexpected screenshot evidence");
   const revisions=readFileSync(join(root,"revisions.txt"),"utf8"),environment=readFileSync(join(root,"environment.txt"),"utf8");
   requireValue(revisions.includes("base="+meta.base+"\n") && revisions.includes("head="+meta.head+"\n") && /^[a-f0-9]{64}\s+.+$/m.test(revisions),"Build revision provenance mismatch");
-  requireValue(environment.includes("approval-capture-v2\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n")
+  requireValue(environment.includes("approval-capture-v3\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n")
     && /^buildImage=sha256:[a-f0-9]{64}$/m.test(environment) && environment.includes("isolation=docker-no-host-mounts\n"),"Trusted isolated capture provenance missing");
   const record={schema:SCHEMA,eligible:true,...meta,compared:SCREENS,journeys:JOURNEYS,rawComparison:"success",
     manifestSha256:sha(readFileSync(join(root,"manifest.json"))),summarySha256:sha(readFileSync(join(root,"changed-gallery/summary.json"))),
