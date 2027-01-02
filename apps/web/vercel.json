@@ -1,5 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sin1"],
-  "git": { "deploymentEnabled": { "feat/trusted-visual-policy-bootstrap-20270102": false, "fix/visual-single-frame-evidence-20270102": false, "fix/visual-render-boundary-policy-20270102": false, "ci/visual-variant-verification-20270102": false } }
+  "regions": [
+    "sin1"
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "feat/trusted-visual-policy-bootstrap-20270102": false,
+      "fix/visual-single-frame-evidence-20270102": false,
+      "fix/visual-render-boundary-policy-20270102": false,
+      "ci/visual-variant-verification-20270102": false,
+      "ci/visual-capture-method-diagnostic-20270102": false
+    }
+  }
 }

@@ -1,0 +1,148 @@
+name: Diagnostic only - screenshot capture method
+on:
+  push:
+    branches: [ci/visual-capture-method-diagnostic-20270102]
+
+permissions:
+  contents: read
+
+jobs:
+  trusted-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Prepare diagnostic artifact directory
+        run: echo "VISUAL_ARTIFACTS=$RUNNER_TEMP/priceview-trusted-visual" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: policy
+          persist-credentials: false
+      - name: Validate independent diagnostic branch only
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/ci/visual-capture-method-diagnostic-20270102 ]]
+          [[ "$GITHUB_EVENT_NAME" == push ]]
+      - uses: actions/checkout@v7
+        with:
+          ref: f8bfba813b4bb0b311b5dab1948972c10e0df266
+          path: baseline
+          persist-credentials: false
+      - name: Validate disposable source and fixed fixture inputs
+        run: |
+          set -euo pipefail
+          [[ "$(git -C policy rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          # Refuse symlinks and submodules before any host-side fixture reads/writes.
+          for path in baseline; do
+            git -C "$path" ls-files --stage > "$RUNNER_TEMP/$path-index.txt"
+            if grep -Eq '^(120000|160000) ' "$RUNNER_TEMP/$path-index.txt"; then
+              echo "::error::Symlink or submodule makes this capture ineligible"
+              exit 1
+            fi
+          done
+          node policy/apps/web/scripts/visual-route-inventory.mjs baseline/apps/web
+          mkdir -p "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/pv-fixture/fixtures"
+          cp policy/apps/web/scripts/prepare-visual-fixture.mjs "$RUNNER_TEMP/pv-fixture/"
+          cp policy/apps/web/scripts/fixtures/synthetic-price-db.ts.txt "$RUNNER_TEMP/pv-fixture/fixtures/"
+          {
+            echo "base=$(git -C baseline rev-parse HEAD)"
+            sha256sum "$RUNNER_TEMP/pv-fixture/fixtures/synthetic-price-db.ts.txt"
+          } > "$VISUAL_ARTIFACTS/revisions.txt"
+          node "$RUNNER_TEMP/pv-fixture/prepare-visual-fixture.mjs" "$GITHUB_WORKSPACE/baseline"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: policy/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install proposed variant harness on host
+        working-directory: policy
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --filter @priceview/web...
+          cd apps/web
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Verify full-document capture dimensions and pixels
+        working-directory: policy/apps/web
+        run: |
+          node --experimental-strip-types scripts/capture-method-diagnostic.ts --synthetic
+      - name: Build exact baseline isolated app
+        run: |
+          set -euo pipefail
+          docker pull node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+          image="$(docker image inspect node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f --format '{{index .RepoDigests 0}}')"
+          image_id="$(docker image inspect node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f --format '{{.Id}}')"
+          [[ "$image" =~ @sha256:[a-f0-9]{64}$ && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
+          {
+            echo capture-method-diagnostic-only
+            echo no-approval-record
+            echo "trustedHarnessRevision=$(git -C policy rev-parse HEAD)"
+            echo "buildImage=$image_id"
+            echo "buildImageDigest=$image"
+            echo isolation=docker-no-host-mounts
+            node --version
+            pnpm --version
+            (cd policy/apps/web && pnpm exec playwright --version)
+            fc-list | sha256sum
+          } > "$VISUAL_ARTIFACTS/environment.txt"
+          cat > "$RUNNER_TEMP/visual.Dockerfile" <<'DOCKERFILE'
+          ARG BASE_IMAGE
+          FROM ${BASE_IMAGE}
+          WORKDIR /app
+          RUN npm install -g pnpm@11.22.0 && chown node:node /app
+          COPY --chown=node:node . .
+          USER node
+          ENV NEXT_TELEMETRY_DISABLED=1 PV_VISUAL_VARIANTS=1 TZ=Asia/Seoul DATABASE_URL=postgresql://unused:unused@127.0.0.1:1/synthetic
+          RUN pnpm install --frozen-lockfile --filter @priceview/web... && pnpm --filter @priceview/web build
+          EXPOSE 3231
+          CMD ["pnpm","--filter","@priceview/web","start","-H","0.0.0.0","-p","3231"]
+          DOCKERFILE
+          # Trusted ignore file, not candidate instructions. Context is a git-tracked
+          # checkout with synthetic fixture only; no host mounts, tokens or secrets.
+          for side in baseline; do
+            cat > "$side/.dockerignore" <<'IGNORE'
+          .git
+          **/.git
+          **/node_modules
+          **/.next
+          **/.env*
+          **/.npmrc
+          IGNORE
+            docker build --build-arg BASE_IMAGE="$image" -f "$RUNNER_TEMP/visual.Dockerfile" -t "pv-visual-$side:${GITHUB_RUN_ID}" "$side" > "$RUNNER_TEMP/$side-build.log" 2>&1
+          done
+          docker run -d --name "pv-visual-baseline-$GITHUB_RUN_ID" --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:3231:3231 "pv-visual-baseline:$GITHUB_RUN_ID"
+          for side in baseline; do
+            docker inspect "pv-visual-$side-$GITHUB_RUN_ID" | jq -e '.[0] | .Config.User=="node" and (.Mounts|length)==0 and .HostConfig.Privileged==false and (.HostConfig.CapDrop|index("ALL"))!=null and (.HostConfig.SecurityOpt|any(.=="no-new-privileges")) and (.Config.Env|all(test("^(GITHUB_TOKEN|GH_TOKEN|ACTIONS_RUNTIME_TOKEN|GITHUB_ENV|GITHUB_OUTPUT)=")|not))' >/dev/null
+          done
+          for port in 3231; do
+            ready=false
+            for _ in $(seq 1 60); do
+              if curl --fail --silent "http://127.0.0.1:$port/" >/dev/null; then ready=true; break; fi
+              sleep 1
+            done
+            [[ "$ready" == true ]]
+          done
+      - name: Compare three capture methods across five affected original states
+        working-directory: policy/apps/web
+        run: |
+          set -euo pipefail
+          command_token="$(openssl rand -hex 24)"
+          printf '::stop-commands::%s\n' "$command_token"
+          trap 'printf "::%s::\n" "$command_token"' EXIT
+          node --experimental-strip-types scripts/capture-method-diagnostic.ts
+      - name: Preserve exact diagnostic originals and geometry only
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-capture-method-diagnostic-only
+          path: ${{ env.VISUAL_ARTIFACTS }}
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop only this diagnostic container
+        if: always()
+        run: docker rm -f "pv-visual-baseline-$GITHUB_RUN_ID" >/dev/null 2>&1 || true
