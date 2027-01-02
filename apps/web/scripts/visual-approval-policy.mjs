@@ -175,12 +175,70 @@ export function verifyApproval(root, context, request) {
     reviewDigest:rebuilt.reviewDigest,rawComparison:rebuilt.rawComparison,pairs:rebuilt.pairs,
     manifestSha256:rebuilt.manifestSha256,nonconfirmed:0};
 }
+
+/** A normal successful raw comparison is independently verified without an approval.
+ * No raw failure, nonconfirmed byte variation, missing state or test may pass. */
+export function buildUnchangedRecord(root,input) {
+  root=resolve(root);
+  const meta=metadata(input);
+  const manifest=readJson(root,"manifest.json");
+  const summary=readJson(root,"changed-gallery/summary.json");
+  const expected=hashes(manifest.expectedHashes,"expected hashes"), actual=hashes(manifest.actualHashes,"actual hashes");
+  requireValue(manifest.expected===SCREENS && manifest.actual===SCREENS && same(expected,actual)
+    && same(manifest.missing,[]) && same(manifest.extra,[]),"Incomplete/changed screen inventory");
+  requireValue(summary.base===meta.base && summary.head===meta.head && summary.complete===true && summary.compared===SCREENS,
+    "Comparison provenance/inventory mismatch");
+  requireValue(summary.comparison==="success" && summary.changed===0 && same(stateList(summary.changedStates,"changed states"),[])
+    && summary.captureNoise===0 && same(stateList(summary.captureNoiseStates,"nonconfirmed hashes"),[]),
+    "Unchanged result contains changed or nonconfirmed screens");
+  requireValue(expected.every(s=>manifest.expectedHashes[s]===manifest.actualHashes[s]),"Unchanged image hashes differ");
+  const baseReport=readJson(root,"base-report.json"),headReport=readJson(root,"head-report.json");
+  const none=new Set();
+  requireValue(same(inspectReport(baseReport,"base",none),inspectReport(headReport,"head",none)),"Visual journey inventory differs");
+  requireValue(walk(join(root,"changed-gallery")).filter(p=>p.endsWith(".png")).length===0,"Unexpected screenshot evidence");
+  const revisions=readFileSync(join(root,"revisions.txt"),"utf8"),environment=readFileSync(join(root,"environment.txt"),"utf8");
+  requireValue(revisions.includes("base="+meta.base+"\n") && revisions.includes("head="+meta.head+"\n") && /^[a-f0-9]{64}\s+.+$/m.test(revisions),"Build revision provenance mismatch");
+  requireValue(environment.includes("approval-capture-v1\n") && environment.includes("trustedHarnessBase="+meta.base+"\n")
+    && /^buildImage=sha256:[a-f0-9]{64}$/m.test(environment) && environment.includes("isolation=docker-no-host-mounts\n"),"Trusted isolated capture provenance missing");
+  const record={schema:SCHEMA,eligible:true,...meta,compared:SCREENS,journeys:JOURNEYS,rawComparison:"success",
+    manifestSha256:sha(readFileSync(join(root,"manifest.json"))),summarySha256:sha(readFileSync(join(root,"changed-gallery/summary.json"))),
+    baseReportSha256:sha(readFileSync(join(root,"base-report.json"))),headReportSha256:sha(readFileSync(join(root,"head-report.json"))),
+    revisionsSha256:sha(readFileSync(join(root,"revisions.txt"))),environmentSha256:sha(readFileSync(join(root,"environment.txt"))),noiseStates:[],pairs:[]};
+  return {...record,reviewDigest:digest(record)};
+}
+
+/** Evaluation only: never mutates checks or merge state. For a failed raw comparison
+ * the complete existing owner-approval verifier is the sole accepted route. */
+export function evaluateGate(root,context,request={}) {
+  if(context.runConclusion==="failure") {
+    return { ...verifyApproval(root,context,request), gateDecision:"success" };
+  }
+  const meta=metadata(context);
+  requireValue(context.actor===context.owner && context.triggeringActor===context.owner,"Only the verified owner can invoke the trusted evaluation");
+  requireValue(context.trustedRef===("refs/heads/"+context.defaultBranch) && context.sameRepository===true && context.prOpen===true,"Untrusted invocation or closed/fork PR");
+  requireValue(context.prBase===meta.base && context.prHead===meta.head && context.currentBase===meta.base,"Stale PR base/head");
+  requireValue(context.runEvent==="workflow_dispatch" && context.runStatus==="completed" && context.runConclusion==="success"
+    && context.runHead===meta.captureWorkflowSha && context.runWorkflow==="visual-approval-capture.yml"
+    && context.captureActor===context.owner && context.captureRef===context.trustedRef && context.visualJobFailureOnly===false,"Comparison run provenance mismatch");
+  requireValue(context.artifactRunId===meta.runId && context.artifactName==="priceview-visual-approval-record" && context.artifactExpired===false,"Untrusted comparison artifact");
+  requireValue(SHA64.test(context.artifactSha256) && Array.isArray(context.modifiedPaths) && !context.modifiedPaths.some(trustedInputPath),"Candidate changed visual trust boundary");
+  requireValue(context.changedFileCount===context.modifiedPaths.length,"Incomplete changed-file inventory");
+  requireValue(!request.reviewDigest,"Unchanged result must not include approval");
+  const rebuilt=buildUnchangedRecord(root,meta),saved=readJson(root,"review-record.json");
+  requireValue(same(rebuilt,saved),"Stored unchanged evidence was altered");
+  return {schema:SCHEMA,decision:"unchanged-complete-evidence",gateDecision:"success",...meta,rawComparison:"success",
+    evaluatedBy:context.actor,evaluationRunId:id(context.approvalRunId,"evaluation run"),evaluationAttempt:id(context.approvalAttempt,"evaluation attempt"),
+    evaluatedAt:String(context.approvedAt),artifactId:id(context.artifactId,"artifact"),artifactSha256:context.artifactSha256,
+    reviewDigest:rebuilt.reviewDigest,manifestSha256:rebuilt.manifestSha256,pairs:[],nonconfirmed:0};
+}
+
 function main() {
   const [command,root,contextPath,requestPath,outPath]=process.argv.slice(2);
   if (command==="record") {
     const input=JSON.parse(readFileSync(resolve(contextPath),"utf8"));
     try {
-      const record=buildRecord(root,input);
+      const summary=readJson(root,"changed-gallery/summary.json");
+      const record=summary.comparison==="success"?buildUnchangedRecord(root,input):buildRecord(root,input);
       writeFileSync(join(root,"review-record.json"),JSON.stringify(record,null,2)+"\n");
       console.log("Review evidence digest:",record.reviewDigest);
     } catch (error) {
@@ -190,10 +248,14 @@ function main() {
       writeFileSync(join(root,"review-record.json"),JSON.stringify(record,null,2)+"\n");
       console.log("Review evidence ineligible:",record.reason);
     }
+  } else if (command==="gate") {
+    const decision=evaluateGate(root,JSON.parse(readFileSync(resolve(contextPath),"utf8")),JSON.parse(readFileSync(resolve(requestPath),"utf8")));
+    writeFileSync(outPath,JSON.stringify(decision,null,2)+"\n");
+    console.log("Trusted gate evaluated; no check mutation:",decision.decision,decision.reviewDigest);
   } else if (command==="verify") {
     const decision=verifyApproval(root,JSON.parse(readFileSync(resolve(contextPath),"utf8")),JSON.parse(readFileSync(resolve(requestPath),"utf8")));
     writeFileSync(outPath,JSON.stringify(decision,null,2)+"\n");
     console.log("Exact visual evidence verified; no merge or status mutation:",decision.reviewDigest);
-  } else fail("Use record or verify");
+  } else fail("Use record, verify or gate");
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) main();

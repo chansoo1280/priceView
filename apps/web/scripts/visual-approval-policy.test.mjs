@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
-import { buildRecord, verifyApproval, trustedInputPath } from "./visual-approval-policy.mjs";
+import { buildRecord, verifyApproval, trustedInputPath, buildUnchangedRecord, evaluateGate } from "./visual-approval-policy.mjs";
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const PNG=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZB0AAAAASUVORK5CYII=","base64");
 const before=PNG, after=Buffer.concat([PNG,Buffer.from("different")]), diff=Buffer.concat([PNG,Buffer.from("diff")]);
@@ -121,4 +121,54 @@ test("missing isolated runtime provenance is rejected",t=>{
 test("presenting old approval on a new workflow commit is rejected",t=>{
   const f=fixture(t);f.context.captureWorkflowSha="f".repeat(40);f.context.runHead=f.context.captureWorkflowSha;
   assert.throws(()=>verifyApproval(f.root,f.context,f.request),/altered/);
+});
+
+function unchangedFixture(t) {
+  const f=fixture(t);
+  f.modify("manifest.json",m=>{m.actualHashes={...m.expectedHashes};});
+  f.modify("changed-gallery/summary.json",s=>Object.assign(s,{comparison:"success",changed:0,changedStates:[],captureNoise:0,captureNoiseStates:[]}));
+  f.modify("head-report.json",r=>{for(const spec of r.suites[0].specs)for(const test of spec.tests)test.results[0]={status:"passed",errors:[]};});
+  rmSync(join(f.root,"changed-gallery/mobile-390/screen-001"),{recursive:true,force:true});
+  const saved=buildUnchangedRecord(f.root,meta);
+  f.write("review-record.json",saved);
+  Object.assign(f.context,{runConclusion:"success",visualJobFailureOnly:false});
+  f.request={};
+  return f;
+}
+test("trusted gate passes complete unchanged raw success without human approval",t=>{
+  const f=unchangedFixture(t),r=evaluateGate(f.root,f.context,f.request);
+  assert.equal(r.gateDecision,"success");assert.equal(r.decision,"unchanged-complete-evidence");assert.equal(r.rawComparison,"success");assert.deepEqual(r.pairs,[]);
+});
+test("trusted gate passes raw failure only via exact owner-approved evidence",t=>{
+  const f=fixture(t),r=evaluateGate(f.root,f.context,f.request);
+  assert.equal(r.gateDecision,"success");assert.equal(r.rawComparison,"failure");assert.equal(r.decision,"approved-exact-evidence");
+});
+test("raw failure without approval is blocked",t=>{
+  const f=fixture(t);assert.throws(()=>evaluateGate(f.root,f.context,{}),/approval digest/);
+});
+test("candidate cannot claim raw failure as raw success",t=>{
+  const f=fixture(t);Object.assign(f.context,{runConclusion:"success",visualJobFailureOnly:false});
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/changed or nonconfirmed/);
+});
+test("unchanged path rejects nonconfirmed capture differences",t=>{
+  const f=unchangedFixture(t);f.modify("manifest.json",m=>m.actualHashes[changed]="f".repeat(64));
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/hashes differ/);
+});
+test("unchanged path rejects supplied approval and stale metadata",t=>{
+  const f=unchangedFixture(t);
+  assert.throws(()=>evaluateGate(f.root,f.context,{reviewDigest:"f".repeat(64)}),/must not include approval/);
+  f.context.currentBase="f".repeat(40);assert.throws(()=>evaluateGate(f.root,f.context,{}),/Stale/);
+});
+test("unchanged path rejects candidate workflow and untrusted run",t=>{
+  const f=unchangedFixture(t);
+  f.context.modifiedPaths=[".github/workflows/check.yml"];
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/trust boundary/);
+  f.context.modifiedPaths=["apps/web/src/Example.tsx"];f.context.runEvent="push";
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/provenance/);
+});
+test("unchanged path rejects missing state and fake stored record",t=>{
+  const f=unchangedFixture(t);f.modify("review-record.json",r=>r.rawComparison="failure");
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/altered/);
+  f.modify("manifest.json",m=>delete m.actualHashes[changed]);
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/complete screen inventory/);
 });

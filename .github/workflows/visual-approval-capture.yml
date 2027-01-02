@@ -27,8 +27,9 @@ jobs:
     env:
       TZ: Asia/Seoul
       NEXT_TELEMETRY_DISABLED: "1"
-      VISUAL_ARTIFACTS: ${{ runner.temp }}/priceview-trusted-visual
     steps:
+      - name: Prepare trusted artifact directory
+        run: echo "VISUAL_ARTIFACTS=$RUNNER_TEMP/priceview-trusted-visual" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
@@ -167,7 +168,7 @@ jobs:
           node scripts/visual-manifest.mjs "$VISUAL_ARTIFACTS" || result=1
           exit "$result"
       - name: Create exact review evidence
-        if: always() && steps.compare.outcome == 'failure'
+        if: always() && !cancelled() && (steps.compare.outcome == 'failure' || steps.compare.outcome == 'success')
         env:
           VISUAL_COMPARE_OUTCOME: ${{ steps.compare.outcome }}
           VISUAL_BASE_SHA: ${{ inputs.base_sha }}
@@ -180,7 +181,7 @@ jobs:
           node policy/apps/web/scripts/visual-approval-policy.mjs record "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/capture-context.json"
           jq -r 'if .eligible then "Review digest: `"+.reviewDigest+"`" else "Ineligible: "+.reason end' "$VISUAL_ARTIFACTS/review-record.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve review evidence
-        if: always() && steps.compare.outcome == 'failure'
+        if: always() && !cancelled() && (steps.compare.outcome == 'failure' || steps.compare.outcome == 'success')
         uses: actions/upload-artifact@v7
         with:
           name: priceview-visual-approval-record

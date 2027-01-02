@@ -21,3 +21,13 @@
 정확한 승인, 권한/실행자·workflow/저장소·ref 오인, base/head 변경, artifact 만료/교체, 캡처 경로 누락, 미확정 diff, 예상 외 diff, 차이 PNG 교체, 후보의 trust-boundary 변경, 압축 traversal/심볼릭 링크/중복/크기 제한을 자동 테스트합니다. CI에서 실제 trusted workflow 실행은 보호 브랜치 반영 후 검증해야 하며 본 PR CI 결과로 대체하지 않습니다.
 
 참고: [GitHub 수동 워크플로 실행](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), [Actions artifacts API](https://docs.github.com/en/rest/actions/artifacts), [워크플로 트리거](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
+
+## 후속: 정식 결과 평가 경로 (샌드박스 통합 검증)
+- 동일 화면은 raw 비교 성공, 399개 PNG 해시 일치, 57개 여정 완전 성공, 누락/추가/미확정 0일 때만 승인 없이 평가할 수 있습니다. 정상 화면 변경은 원본 raw 실패를 그대로 보존하고 이전의 exact owner approval verifier 전체를 거쳐야 합니다. 다른 오류, stale, 변조, 승인 누락은 모두 실패입니다.
+- capture와 verify는 보호 default branch의 수동 실행만 받습니다. `verify` 결과의 `gateDecision`은 아직 읽기 전용 감사 데이터이며, GitHub check status를 변경하지 않습니다. 기존 원본 raw CI와 자동병합/필수 검사 설정은 그대로입니다.
+- 실제 공개 레포의 별도 synthetic-only 브랜치 [sandbox run](https://github.com/chansoo1280/priceView/actions/runs/53244103008)에서 399개 무변경 일치, 의도된 1개 차이, raw failure 유지, 정확 합성 승인 및 stale/출처/digest 거부, Docker 격리를 확인했습니다. 실사용자 PR 승인이나 branch rule 변경을 테스트한 것은 아닙니다.
+- 정책 최초 설치: 현행 기본 브랜치 master로 올리면 운영 smoke/migration이 시작됩니다. 배포 영향이 없는 별도 브랜치 테스트로 신뢰성 확인 후 독립 리뷰 및 사용자의 **명시적 정식 설치 승인**을 받기 전에는 master/default, 필수검사, 권한을 변경하지 않습니다. 후보 PR 내에서 승인 값을 자체 작성하는 KIYO 방식은 source 신뢰성을 보장하지 못하므로 도입하지 않습니다.
+- 차후 정식 활성화 시 `check` 등 기존 필수검사는 계속 유지하고, 보호 default의 verifer 실행에서만 `trusted-visual-review`를 신뢰된 결과로 발행하는 독립 job을 설계합니다. 후보 코드, untrusted artifacts 및 체크 작성 권한을 한 job에 넣지 않습니다. actual run/attempt/workflow/ref/actor, artifact digest, 최신 base/head를 재검증하는 gate를 필수화하고 base 최신성 강제도 별도 승인 받습니다. 이 문서는 ruleset 변경이나 권한 부여 승인이 아닙니다.
+
+### 이 draft 브랜치의 임시 preview 제외
+`feat/visual-approval-policy-20270102`에서 검토 중인 ci-only 변경이 Vercel의 자동 preview에 연결되지 않도록 프로젝트 root와 web root의 `vercel.json`에 **해당 브랜치 이름만** false로 등록했습니다. master/develop, 공개 테스트 웹, 다른 브랜치 및 Vercel 프로젝트 설정은 변경하지 않습니다. 정책 검증이 끝나면 이 임시 브랜치별 설정은 별도 정리합니다.
