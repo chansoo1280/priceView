@@ -1,0 +1,57 @@
+[
+  {
+    "state": "desktop-1280/ja-intro-2.png",
+    "n": 5,
+    "maxDelta": 2,
+    "bbox": [
+      426,
+      41,
+      429,
+      44
+    ]
+  },
+  {
+    "state": "desktop-1280/ko-intro-2.png",
+    "n": 5,
+    "maxDelta": 2,
+    "bbox": [
+      426,
+      41,
+      429,
+      44
+    ]
+  },
+  {
+    "state": "mobile-320/en-districts-market-0.png",
+    "n": 17,
+    "maxDelta": 1,
+    "bbox": [
+      318,
+      83,
+      319,
+      112
+    ]
+  },
+  {
+    "state": "mobile-320/en-intro-to-home.png",
+    "n": 4,
+    "maxDelta": 3,
+    "bbox": [
+      299,
+      346,
+      299,
+      349
+    ]
+  },
+  {
+    "state": "mobile-390/en-districts-market-1.png",
+    "n": 17,
+    "maxDelta": 1,
+    "bbox": [
+      388,
+      83,
+      389,
+      112
+    ]
+  }
+]

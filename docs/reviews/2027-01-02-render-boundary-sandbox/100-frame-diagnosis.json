@@ -1,0 +1,4042 @@
+[
+  {
+    "project": "desktop-1280",
+    "state": "en-intro-to-home",
+    "frameCount": 20,
+    "consecutiveIdentical": true,
+    "stopReason": "sample-limit",
+    "pairs": [
+      {
+        "from": "frame-00.png",
+        "to": "frame-01.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-01.png",
+        "to": "frame-02.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-02.png",
+        "to": "frame-03.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-03.png",
+        "to": "frame-04.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-04.png",
+        "to": "frame-05.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-05.png",
+        "to": "frame-06.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-06.png",
+        "to": "frame-07.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-07.png",
+        "to": "frame-08.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-08.png",
+        "to": "frame-09.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-09.png",
+        "to": "frame-10.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-10.png",
+        "to": "frame-11.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-11.png",
+        "to": "frame-12.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-12.png",
+        "to": "frame-13.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-13.png",
+        "to": "frame-14.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-14.png",
+        "to": "frame-15.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-15.png",
+        "to": "frame-16.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-16.png",
+        "to": "frame-17.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-17.png",
+        "to": "frame-18.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-18.png",
+        "to": "frame-19.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      }
+    ]
+  },
+  {
+    "project": "desktop-1280",
+    "state": "ja-intro-to-home",
+    "frameCount": 20,
+    "consecutiveIdentical": true,
+    "stopReason": "sample-limit",
+    "pairs": [
+      {
+        "from": "frame-00.png",
+        "to": "frame-01.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-01.png",
+        "to": "frame-02.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-02.png",
+        "to": "frame-03.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-03.png",
+        "to": "frame-04.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-04.png",
+        "to": "frame-05.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-05.png",
+        "to": "frame-06.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-06.png",
+        "to": "frame-07.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-07.png",
+        "to": "frame-08.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-08.png",
+        "to": "frame-09.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-09.png",
+        "to": "frame-10.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-10.png",
+        "to": "frame-11.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-11.png",
+        "to": "frame-12.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-12.png",
+        "to": "frame-13.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-13.png",
+        "to": "frame-14.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-14.png",
+        "to": "frame-15.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-15.png",
+        "to": "frame-16.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-16.png",
+        "to": "frame-17.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-17.png",
+        "to": "frame-18.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-18.png",
+        "to": "frame-19.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 74,
+            "finished": 74,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      }
+    ]
+  },
+  {
+    "project": "mobile-320",
+    "state": "en-group-market-0",
+    "frameCount": 20,
+    "consecutiveIdentical": true,
+    "stopReason": "sample-limit",
+    "pairs": [
+      {
+        "from": "frame-00.png",
+        "to": "frame-01.png",
+        "identicalBytes": false,
+        "sizeChanged": false,
+        "changedPixels": 17,
+        "maxChannelDelta": 1,
+        "bbox": [
+          318,
+          83,
+          319,
+          112
+        ],
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-01.png",
+        "to": "frame-02.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-02.png",
+        "to": "frame-03.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-03.png",
+        "to": "frame-04.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-04.png",
+        "to": "frame-05.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-05.png",
+        "to": "frame-06.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-06.png",
+        "to": "frame-07.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-07.png",
+        "to": "frame-08.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-08.png",
+        "to": "frame-09.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-09.png",
+        "to": "frame-10.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-10.png",
+        "to": "frame-11.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-11.png",
+        "to": "frame-12.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-12.png",
+        "to": "frame-13.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-13.png",
+        "to": "frame-14.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-14.png",
+        "to": "frame-15.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-15.png",
+        "to": "frame-16.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-16.png",
+        "to": "frame-17.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-17.png",
+        "to": "frame-18.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-18.png",
+        "to": "frame-19.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      }
+    ]
+  },
+  {
+    "project": "mobile-320",
+    "state": "en-group-market-1",
+    "frameCount": 20,
+    "consecutiveIdentical": true,
+    "stopReason": "sample-limit",
+    "pairs": [
+      {
+        "from": "frame-00.png",
+        "to": "frame-01.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-01.png",
+        "to": "frame-02.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-02.png",
+        "to": "frame-03.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-03.png",
+        "to": "frame-04.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-04.png",
+        "to": "frame-05.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-05.png",
+        "to": "frame-06.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-06.png",
+        "to": "frame-07.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-07.png",
+        "to": "frame-08.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-08.png",
+        "to": "frame-09.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-09.png",
+        "to": "frame-10.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-10.png",
+        "to": "frame-11.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-11.png",
+        "to": "frame-12.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-12.png",
+        "to": "frame-13.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-13.png",
+        "to": "frame-14.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-14.png",
+        "to": "frame-15.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-15.png",
+        "to": "frame-16.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-16.png",
+        "to": "frame-17.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-17.png",
+        "to": "frame-18.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-18.png",
+        "to": "frame-19.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      }
+    ]
+  },
+  {
+    "project": "mobile-320",
+    "state": "en-group-market-2",
+    "frameCount": 20,
+    "consecutiveIdentical": true,
+    "stopReason": "sample-limit",
+    "pairs": [
+      {
+        "from": "frame-00.png",
+        "to": "frame-01.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-01.png",
+        "to": "frame-02.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-02.png",
+        "to": "frame-03.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-03.png",
+        "to": "frame-04.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-04.png",
+        "to": "frame-05.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-05.png",
+        "to": "frame-06.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-06.png",
+        "to": "frame-07.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-07.png",
+        "to": "frame-08.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-08.png",
+        "to": "frame-09.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-09.png",
+        "to": "frame-10.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-10.png",
+        "to": "frame-11.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-11.png",
+        "to": "frame-12.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-12.png",
+        "to": "frame-13.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-13.png",
+        "to": "frame-14.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-14.png",
+        "to": "frame-15.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-15.png",
+        "to": "frame-16.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-16.png",
+        "to": "frame-17.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-17.png",
+        "to": "frame-18.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      },
+      {
+        "from": "frame-18.png",
+        "to": "frame-19.png",
+        "identicalBytes": true,
+        "sizeChanged": false,
+        "changedPixels": 0,
+        "maxChannelDelta": 0,
+        "bbox": null,
+        "geometryStable": true,
+        "duringCaptureGeometryStable": true,
+        "fonts": [
+          "loaded",
+          "loaded",
+          "loaded"
+        ],
+        "animations": [
+          [],
+          [],
+          []
+        ],
+        "network": [
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          },
+          {
+            "pending": 0,
+            "started": 77,
+            "finished": 77,
+            "failed": 0
+          }
+        ],
+        "imagesComplete": true
+      }
+    ]
+  }
+]

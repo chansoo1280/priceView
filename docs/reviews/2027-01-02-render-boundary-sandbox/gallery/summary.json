@@ -1,0 +1,106 @@
+{
+  "base": "f8bfba813b4bb0b311b5dab1948972c10e0df266",
+  "head": "d2aadef27d2ad57f845e5356c99a8c6e97006a1b",
+  "comparison": "failure",
+  "complete": true,
+  "compared": 399,
+  "changed": 10,
+  "changedStates": [
+    "desktop-1280/en-home-mapo.png",
+    "desktop-1280/en-home-seoul.png",
+    "desktop-1280/ja-home-mapo.png",
+    "desktop-1280/ja-home-seoul.png",
+    "desktop-1280/ko-home-mapo.png",
+    "desktop-1280/ko-home-seoul.png",
+    "mobile-390/ja-home-mapo.png",
+    "mobile-390/ja-home-seoul.png",
+    "mobile-390/ko-home-mapo.png",
+    "mobile-390/ko-home-seoul.png"
+  ],
+  "captureNoise": 5,
+  "captureNoiseStates": [
+    "desktop-1280/ja-intro-2.png",
+    "desktop-1280/ko-intro-2.png",
+    "mobile-320/en-districts-market-0.png",
+    "mobile-320/en-intro-to-home.png",
+    "mobile-390/en-districts-market-1.png"
+  ],
+  "captureNoiseDiagnostics": [
+    {
+      "state": "desktop-1280/ja-intro-2.png",
+      "beforePixelHash": "f7cec65b63369a6611922613f6393f6ae32233a2d7cee9526a645942f62e70ea",
+      "afterPixelHash": "b5c22fd143aa23136f2584305b4cf7933143ba82b9e7120066c2a9dad52f2ec5",
+      "beforeSize": [
+        1280,
+        844
+      ],
+      "afterSize": [
+        1280,
+        844
+      ],
+      "exactChangedPixels": 5,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "desktop-1280/ko-intro-2.png",
+      "beforePixelHash": "faf7dd625ac426ef60f6d9bf8044bbe4499cfbfee6e0c61c147ebe4feaedf796",
+      "afterPixelHash": "b3d5d4868f4fe3468c6f975f9d5815764fa90e8b3ce659be34402baabeb0e94a",
+      "beforeSize": [
+        1280,
+        844
+      ],
+      "afterSize": [
+        1280,
+        844
+      ],
+      "exactChangedPixels": 5,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "mobile-320/en-districts-market-0.png",
+      "beforePixelHash": "f98bdab35e04a1478f01c6fd45bcc427235a6a34b78ec7e05b2579698037bc02",
+      "afterPixelHash": "f41e15cf6659090d02edab7e16646f2e70b951299cd11e559be8c70c2c372818",
+      "beforeSize": [
+        320,
+        1673
+      ],
+      "afterSize": [
+        320,
+        1673
+      ],
+      "exactChangedPixels": 17,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "mobile-320/en-intro-to-home.png",
+      "beforePixelHash": "4303b4d4b832d3a976edd923c535de7978e3e21f357864df22f2f485de85a13e",
+      "afterPixelHash": "b3aa53be90f48e1356de892c15e38f0ab914ca6b8685eaad660af49bb5cd0f1c",
+      "beforeSize": [
+        320,
+        568
+      ],
+      "afterSize": [
+        320,
+        568
+      ],
+      "exactChangedPixels": 4,
+      "classification": "pixel-different"
+    },
+    {
+      "state": "mobile-390/en-districts-market-1.png",
+      "beforePixelHash": "e1f4f33a41bfc797f6bf0732d5f9258edcf40ed6fe4b268e061525a9d435f005",
+      "afterPixelHash": "b56782ef25b2a46b46590a35407e6fb027d8d0d1f48befaf42b2ec07b3d725c6",
+      "beforeSize": [
+        390,
+        1599
+      ],
+      "afterSize": [
+        390,
+        1599
+      ],
+      "exactChangedPixels": 17,
+      "classification": "pixel-different"
+    }
+  ],
+  "note": "Hash-only states require independent recomputation and exact owner review, even when the threshold comparison passed."
+}

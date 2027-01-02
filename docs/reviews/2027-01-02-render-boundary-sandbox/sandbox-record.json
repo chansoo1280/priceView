@@ -1,0 +1,209 @@
+{
+  "schema": 2,
+  "eligible": true,
+  "repository": "chansoo1280/priceView",
+  "pr": "126",
+  "base": "f8bfba813b4bb0b311b5dab1948972c10e0df266",
+  "head": "d2aadef27d2ad57f845e5356c99a8c6e97006a1b",
+  "runId": "53275855809",
+  "attempt": "1",
+  "captureWorkflowSha": "4c81105e99bd4ee94a552999bd1b2cdf39ed815c",
+  "compared": 399,
+  "journeys": 57,
+  "rawComparison": "failure",
+  "manifestSha256": "cc2113632a04d65acfe8a953e1929f84147b40bfc348289f0ea15b34f3b87411",
+  "summarySha256": "bce1bf69c72b55930c151edd6e99559bc57ba986153ff4d782db427c8c70e156",
+  "baseReportSha256": "86eeee6cadefdbdb1ad4ff04c2d47b7b91c9d6be77f4d71ceac2053349643118",
+  "headReportSha256": "6115acd6f3933b24b7879a8042ae0ea4421a84ccc7d5557b864243716b99ba2d",
+  "revisionsSha256": "0c7483a419c83f128339a3afcadd105042f7b5853a684f276299d0c12cfe209f",
+  "environmentSha256": "13b818ea44c8c637eaffaeac76d499a7c6e84569991901d16d1a91d5eb55f40c",
+  "noiseStates": [],
+  "rawChangedStates": [
+    "desktop-1280/en-home-mapo.png",
+    "desktop-1280/en-home-seoul.png",
+    "desktop-1280/ja-home-mapo.png",
+    "desktop-1280/ja-home-seoul.png",
+    "desktop-1280/ko-home-mapo.png",
+    "desktop-1280/ko-home-seoul.png",
+    "mobile-390/ja-home-mapo.png",
+    "mobile-390/ja-home-seoul.png",
+    "mobile-390/ko-home-mapo.png",
+    "mobile-390/ko-home-seoul.png"
+  ],
+  "exactPixelChangedStates": [
+    "desktop-1280/ja-intro-2.png",
+    "desktop-1280/ko-intro-2.png",
+    "mobile-320/en-districts-market-0.png",
+    "mobile-320/en-intro-to-home.png",
+    "mobile-390/en-districts-market-1.png"
+  ],
+  "encodingOnlyStates": [],
+  "pairs": [
+    {
+      "state": "desktop-1280/en-home-mapo.png",
+      "beforeSha256": "0e968c04cb8e64c0241a2c54944a86286facf2f655e5c723cbd2768659086a45",
+      "afterSha256": "da708d32222d0017ba7fb76e4178ea34e1c67d32d0437a95bc4a57d7241beaf9",
+      "diffSha256": "f82f030af1b18288652fa82ad355645b053b9a803c6d9bb6c5ef3f462d6d915f"
+    },
+    {
+      "state": "desktop-1280/en-home-seoul.png",
+      "beforeSha256": "a4e6a4f464141905f9ffc172b88f9cc838864bcded3cc5e7246c26eeaa3aad0b",
+      "afterSha256": "42e59022bdfcc3f02521516bf7b14a28ab402d35b099eb5bd4a53301af684bf9",
+      "diffSha256": "d2839071f2e8f99d78ca2e840d88552875d2ee93e17a5f3f07c876caa981c694"
+    },
+    {
+      "state": "desktop-1280/ja-home-mapo.png",
+      "beforeSha256": "dac46e47eb91261b57a6593283cdab45e1b1deffce8fa0c7987a9cfc7af2d6dc",
+      "afterSha256": "654d07a4f07def6496d9073113d4146c73bd4ba2e1a4f8708329fad8048c7f8c",
+      "diffSha256": "3a8115c8093446c6a8cdc38589fe1929792ec25d04cb24bf453c1219699310d5"
+    },
+    {
+      "state": "desktop-1280/ja-home-seoul.png",
+      "beforeSha256": "c198a08202d7cdd7c2c24f548c83a0411398300aa0e8305d31f95aebcabddf57",
+      "afterSha256": "d716467ad122c903e4b2c5a97a42ac3c2b36cf5c1b20aa9bf145c09ca1c3213e",
+      "diffSha256": "17ed11220d513ec90d4e9ae5a9aacb29c35bcbdeb4b449ddb6b9da62fb0abcdd"
+    },
+    {
+      "state": "desktop-1280/ja-intro-2.png",
+      "beforeSha256": "84fa8ad09a984b8a3bcae9acb6480b680d3c6c381397cac5b5c40a00799152b4",
+      "afterSha256": "1f621225e77998d8e28c854a3f1d1ff4c23dd6c2e113582a3aa9f47118883505",
+      "diffSha256": "0c7b630a64bbeb72db0bc9424d7a5150833dd985a3a3e3a5b807eb2673911029",
+      "exactPixel": {
+        "state": "desktop-1280/ja-intro-2.png",
+        "beforePixelHash": "f7cec65b63369a6611922613f6393f6ae32233a2d7cee9526a645942f62e70ea",
+        "afterPixelHash": "b5c22fd143aa23136f2584305b4cf7933143ba82b9e7120066c2a9dad52f2ec5",
+        "beforeSize": [
+          1280,
+          844
+        ],
+        "afterSize": [
+          1280,
+          844
+        ],
+        "exactChangedPixels": 5,
+        "classification": "pixel-different"
+      }
+    },
+    {
+      "state": "desktop-1280/ko-home-mapo.png",
+      "beforeSha256": "7f81e9d0c3cb076b0b76e608c07b5eb9377a54a7f3f001af9521e3ec23b09d01",
+      "afterSha256": "87bf0b52ab810c7681aefbe8de9bcbf8ad4ab6dd91708e499017fe192dc2ba3a",
+      "diffSha256": "5328cb106d893fb7a64b9e4cb3d4604961be897ea493a176cba89778b0414197"
+    },
+    {
+      "state": "desktop-1280/ko-home-seoul.png",
+      "beforeSha256": "c8eae03bf02eb139f01ec0f6d6826099ee0469ceeda6294b5942527987a9f291",
+      "afterSha256": "f95ac4ed270e0c1825edf4304058bcd8774927deb672170d3def27700ce323f0",
+      "diffSha256": "da3e24a009ec100b12a45a8c31b36979d78918735d0dc2af5abf954a57d8b50d"
+    },
+    {
+      "state": "desktop-1280/ko-intro-2.png",
+      "beforeSha256": "301fafed5b154e0f63e09d398a93b2d57f3fbecca65db3a368598cc9e57e7c60",
+      "afterSha256": "83d8644d2ae30876499306a5ba8a8f6de490fec846e65bfd116fa1336f55f505",
+      "diffSha256": "ae3f8a63219504aff47dae43e61156fe0341c30cc0ceb4438a6c6fc41382b5bf",
+      "exactPixel": {
+        "state": "desktop-1280/ko-intro-2.png",
+        "beforePixelHash": "faf7dd625ac426ef60f6d9bf8044bbe4499cfbfee6e0c61c147ebe4feaedf796",
+        "afterPixelHash": "b3d5d4868f4fe3468c6f975f9d5815764fa90e8b3ce659be34402baabeb0e94a",
+        "beforeSize": [
+          1280,
+          844
+        ],
+        "afterSize": [
+          1280,
+          844
+        ],
+        "exactChangedPixels": 5,
+        "classification": "pixel-different"
+      }
+    },
+    {
+      "state": "mobile-320/en-districts-market-0.png",
+      "beforeSha256": "18fa9e0d39b5a0513644da6a16e3c1c2f6f1bfa3e259bc435452d6996a36f3fd",
+      "afterSha256": "ed64f857172bbae937108ad9b889bfedb86d79edf1c9a9f128135ebc34ef250d",
+      "diffSha256": "40d383a8cafd68381b09a4884d2b1469c41c1a541059b14a25bca93b23694003",
+      "exactPixel": {
+        "state": "mobile-320/en-districts-market-0.png",
+        "beforePixelHash": "f98bdab35e04a1478f01c6fd45bcc427235a6a34b78ec7e05b2579698037bc02",
+        "afterPixelHash": "f41e15cf6659090d02edab7e16646f2e70b951299cd11e559be8c70c2c372818",
+        "beforeSize": [
+          320,
+          1673
+        ],
+        "afterSize": [
+          320,
+          1673
+        ],
+        "exactChangedPixels": 17,
+        "classification": "pixel-different"
+      }
+    },
+    {
+      "state": "mobile-320/en-intro-to-home.png",
+      "beforeSha256": "d2a9ee13c9d4e7dae0a38c7b4b11027407ef789071a374756306796e1cea6ce9",
+      "afterSha256": "a49babdadeb4f80cfe09054a74dd45d73a79059620348d574c765b4826818b00",
+      "diffSha256": "a481e071aaa39e008d80dbdad1d89b819d70794eabf68e41665dc03601ba4304",
+      "exactPixel": {
+        "state": "mobile-320/en-intro-to-home.png",
+        "beforePixelHash": "4303b4d4b832d3a976edd923c535de7978e3e21f357864df22f2f485de85a13e",
+        "afterPixelHash": "b3aa53be90f48e1356de892c15e38f0ab914ca6b8685eaad660af49bb5cd0f1c",
+        "beforeSize": [
+          320,
+          568
+        ],
+        "afterSize": [
+          320,
+          568
+        ],
+        "exactChangedPixels": 4,
+        "classification": "pixel-different"
+      }
+    },
+    {
+      "state": "mobile-390/en-districts-market-1.png",
+      "beforeSha256": "91100750c2c402956c1bfe4d162ef35f3dea342c2ec1f5f8917a12bce5730e3e",
+      "afterSha256": "388a4f4bc83a1e12b4582f1cb7e5c475cc285f39d6ba401838bbf20523ebb97b",
+      "diffSha256": "4f9ae60f98d99618c64b32af867a852295b6628f0f137b2d21c0bf47a3c5568a",
+      "exactPixel": {
+        "state": "mobile-390/en-districts-market-1.png",
+        "beforePixelHash": "e1f4f33a41bfc797f6bf0732d5f9258edcf40ed6fe4b268e061525a9d435f005",
+        "afterPixelHash": "b56782ef25b2a46b46590a35407e6fb027d8d0d1f48befaf42b2ec07b3d725c6",
+        "beforeSize": [
+          390,
+          1599
+        ],
+        "afterSize": [
+          390,
+          1599
+        ],
+        "exactChangedPixels": 17,
+        "classification": "pixel-different"
+      }
+    },
+    {
+      "state": "mobile-390/ja-home-mapo.png",
+      "beforeSha256": "82fa506f8ef87507a0440324bb42ab06a088e8f239034e60f103f4d70d1bc9ad",
+      "afterSha256": "c3f8382faa2c50b05d8eeda9f6496e8c44c43841ed7a54adde26281db36af6a7",
+      "diffSha256": "640a4dd2824d7b722dc554093a55aebe93057b2f33c44465cd29dbcef2287c5e"
+    },
+    {
+      "state": "mobile-390/ja-home-seoul.png",
+      "beforeSha256": "f3dc0261c394cb9ec96188813fe7a2b2d843d40ab751e5324ad866104539b8b4",
+      "afterSha256": "48b525610aeb5d69521e49569f7782345c9e0ee66616071cbb995a25521d1502",
+      "diffSha256": "cf020b193cc4876fb0450c2baa73d2a6ca618ef8b415f8465773e88902b07078"
+    },
+    {
+      "state": "mobile-390/ko-home-mapo.png",
+      "beforeSha256": "553269a050d2d00d9d8c28c7a241733ca09e79fa12ad67583bd745f2477e4b43",
+      "afterSha256": "5100293751669fce83ce9b4c305476543bbabd26f6fffd4c2e5218be5a7af961",
+      "diffSha256": "2937c67aee10274bd0dd1b1c5961cebd540d8386426ab4b74751318678a4a2a6"
+    },
+    {
+      "state": "mobile-390/ko-home-seoul.png",
+      "beforeSha256": "ea296a1b77428bb46b84abde7b16391e0fe68da65b65c00e9bbc056b3471cf6b",
+      "afterSha256": "657525ab2b7e336f3ae5c505837150e6480866b9d9986b1767d31d34ef265aa9",
+      "diffSha256": "4e6d4d71496f47ca433ce86919a3219f32d211deb48648b592899a6349ca6220"
+    }
+  ],
+  "reviewDigest": "9fda05868536cfb65ac6b9cd8c59ba6c475beb4df982395c4d718ecd5aa52097"
+}
