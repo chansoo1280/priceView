@@ -1,0 +1,9 @@
+approval-capture-v3
+trustedHarnessRevision=9d19c08bd6bfd1aaa76cb63c7848d420b4e85920
+buildImage=sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+buildImageDigest=node@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+isolation=docker-no-host-mounts
+v24.24.0
+11.22.0
+Version 1.65.1
+8167b63692424551c42652ef8a9a5e87f93c4cd340a37c14d7a6dad2f0b42feb  -

@@ -1,0 +1,5 @@
+{
+  "schema": 2,
+  "eligible": false,
+  "reason": "ENOENT: no such file or directory, open '/home/runner/work/_temp/priceview-trusted-visual/manifest.json'"
+}
