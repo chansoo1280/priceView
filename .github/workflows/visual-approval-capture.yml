@@ -198,6 +198,7 @@ jobs:
             ${{ env.VISUAL_ARTIFACTS }}/head-report.json
             ${{ env.VISUAL_ARTIFACTS }}/changed-gallery
             ${{ env.VISUAL_ARTIFACTS }}/review-record.json
+            ${{ env.VISUAL_ARTIFACTS }}/stability-failures
           if-no-files-found: error
           retention-days: 90
       - name: Stop only this run's fixture containers
