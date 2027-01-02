@@ -30,6 +30,13 @@ class ExtractionTests(unittest.TestCase):
     def test_exact_allowed_data(self):
         self.attempt([("manifest.json", "{}"), ("changed-gallery/mobile-390/ko-home-mapo/before.png", b"img")], True)
 
+    def test_variant_hash_addressed_files_only(self):
+        h = "ab" * 32
+        self.attempt([("manifest.json", "{}"), ("variant-manifest.json", "{}"), ("variant-evidence.json", "{}"), ("variants/png/" + h + ".png", b"x"), ("variants/geometry/" + h + ".json", b"{}"), ("variant-diffs/" + h + ".png", b"x")], True)
+        for path in ["variants/png/../../evil", "variants/png/not-hash.png", "variants/geometry/" + h + ".js", "variant-diffs/" + h + ".svg"]:
+            with self.subTest(path=path):
+                self.attempt([(path, b"x")])
+
     def test_zip_slip(self):
         for path in ["../secret", "/etc/passwd", "changed-gallery/../../secret", "C:\\temp\\evil", "changed-gallery//x"]:
             with self.subTest(path=path):

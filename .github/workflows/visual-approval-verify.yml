@@ -23,7 +23,7 @@ on:
         required: true
         type: string
       review_digest:
-        description: "SHA-256 digest explicitly reviewed by owner (empty only for complete byte-identical comparison)"
+        description: "SHA-256 digest explicitly reviewed by owner (empty only when every fixed observed variant is byte-identical)"
         required: false
         type: string
 
@@ -142,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/exact-visual-review"
-          node apps/web/scripts/visual-approval-policy.mjs gate "$root/bundle" "$root/context.json" "$root/request.json" "$root/approval.json"
+          node apps/web/scripts/visual-variant-approval-policy.mjs gate "$root/bundle" "$root/context.json" "$root/request.json" "$root/approval.json"
           # Re-read live identity after verification; a concurrent rebase, push,
           # closure or new comparison attempt invalidates the approval.
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" > "$root/pr-after.json"

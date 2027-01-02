@@ -176,7 +176,7 @@ export function trustedInputPath(file) {
   return typeof file!=="string" || /^(?:\.github\/|apps\/web\/visual\/|apps\/web\/scripts\/|apps\/web\/playwright\.visual\.config\.ts$|apps\/web\/e2e\/fixtures\.ts$|\.npmrc$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|scripts\/visual-approval-)/.test(file)
     || /(^|\/)(?:package\.json|\.dockerignore|Dockerfile(?:\..*)?|\.npmrc)$/.test(file);
 }
-export function verifyApproval(root, context, request) {
+export function verifyApproval(root, context, request, recordName="review-record.json") {
   const meta=metadata(context);
   requireValue(context.actor===context.owner && context.triggeringActor===context.owner, "Only the verified repository owner can approve");
   requireValue(context.trustedRef===("refs/heads/"+context.defaultBranch) && context.sameRepository===true && context.prOpen===true, "Untrusted invocation or closed/fork PR");
@@ -187,7 +187,7 @@ export function verifyApproval(root, context, request) {
   requireValue(context.artifactRunId===meta.runId && context.artifactName==="priceview-visual-approval-record" && context.artifactExpired===false, "Untrusted comparison artifact");
   requireValue(SHA64.test(context.artifactSha256) && Array.isArray(context.modifiedPaths) && !context.modifiedPaths.some(trustedInputPath), "Candidate changed visual trust boundary");
   requireValue(context.changedFileCount===context.modifiedPaths.length, "Incomplete changed-file inventory");
-  const rebuilt=buildRecord(root,meta), saved=readJson(root,"review-record.json");
+  const rebuilt=buildRecord(root,meta), saved=readJson(root,recordName);
   requireValue(rebuilt.rawComparison===context.runConclusion, "Raw comparison provenance mismatch");
   requireValue(same(rebuilt,saved), "Stored approval evidence was altered");
   requireValue(SHA64.test(request.reviewDigest) && request.reviewDigest===rebuilt.reviewDigest, "User approval digest does not exactly match the visual evidence");
@@ -231,10 +231,10 @@ export function buildUnchangedRecord(root,input) {
 
 /** Evaluation only: never mutates checks or merge state. For a failed raw comparison
  * the complete existing owner-approval verifier is the sole accepted route. */
-export function evaluateGate(root,context,request={}) {
+export function evaluateGate(root,context,request={},recordName="review-record.json") {
   const summary=readJson(root,"changed-gallery/summary.json");
   if(context.runConclusion==="failure" || summary.changed>0 || summary.captureNoise>0) {
-    return { ...verifyApproval(root,context,request), gateDecision:"success" };
+    return { ...verifyApproval(root,context,request,recordName), gateDecision:"success" };
   }
   const meta=metadata(context);
   requireValue(context.actor===context.owner && context.triggeringActor===context.owner,"Only the verified owner can invoke the trusted evaluation");
@@ -247,7 +247,7 @@ export function evaluateGate(root,context,request={}) {
   requireValue(SHA64.test(context.artifactSha256) && Array.isArray(context.modifiedPaths) && !context.modifiedPaths.some(trustedInputPath),"Candidate changed visual trust boundary");
   requireValue(context.changedFileCount===context.modifiedPaths.length,"Incomplete changed-file inventory");
   requireValue(!request.reviewDigest,"Unchanged result must not include approval");
-  const rebuilt=buildUnchangedRecord(root,meta),saved=readJson(root,"review-record.json");
+  const rebuilt=buildUnchangedRecord(root,meta),saved=readJson(root,recordName);
   requireValue(same(rebuilt,saved),"Stored unchanged evidence was altered");
   return {schema:SCHEMA,decision:"unchanged-complete-evidence",gateDecision:"success",...meta,rawComparison:"success",
     evaluatedBy:context.actor,evaluationRunId:id(context.approvalRunId,"evaluation run"),evaluationAttempt:id(context.approvalAttempt,"evaluation attempt"),

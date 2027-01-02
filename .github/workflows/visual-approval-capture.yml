@@ -111,6 +111,7 @@ jobs:
           [[ "$image" =~ @sha256:[a-f0-9]{64}$ && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
           {
             echo approval-capture-v3
+            echo variant-capture-v5-fixed-3
             echo "trustedHarnessRevision=$(git -C policy rev-parse HEAD)"
             echo "buildImage=$image_id"
             echo "buildImageDigest=$image"
@@ -183,7 +184,11 @@ jobs:
           set -euo pipefail
           node policy/apps/web/scripts/visual-gallery.mjs "$VISUAL_ARTIFACTS"
           jq -n --arg repository "$GITHUB_REPOSITORY" --arg pr "$PR" --arg base "$VISUAL_BASE_SHA" --arg head "$VISUAL_HEAD_SHA" --arg runId "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" --arg captureWorkflowSha "$GITHUB_SHA" '{repository:$repository,pr:$pr,base:$base,head:$head,runId:$runId,attempt:$attempt,captureWorkflowSha:$captureWorkflowSha}' > "$RUNNER_TEMP/capture-context.json"
-          node policy/apps/web/scripts/visual-approval-policy.mjs record "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/capture-context.json"
+          if ! node policy/apps/web/scripts/visual-variant-evidence.mjs generate "$VISUAL_ARTIFACTS"; then
+            node policy/apps/web/scripts/visual-variant-approval-policy.mjs record "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/capture-context.json"
+            exit 1
+          fi
+          node policy/apps/web/scripts/visual-variant-approval-policy.mjs record "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/capture-context.json"
           jq -r 'if .eligible then "Review digest: `"+.reviewDigest+"`" else "Ineligible: "+.reason end' "$VISUAL_ARTIFACTS/review-record.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve review evidence
         if: always() && !cancelled() && (steps.compare.outcome == 'failure' || steps.compare.outcome == 'success')
@@ -198,9 +203,25 @@ jobs:
             ${{ env.VISUAL_ARTIFACTS }}/head-report.json
             ${{ env.VISUAL_ARTIFACTS }}/changed-gallery
             ${{ env.VISUAL_ARTIFACTS }}/review-record.json
+            ${{ env.VISUAL_ARTIFACTS }}/legacy-review-record.json
+            ${{ env.VISUAL_ARTIFACTS }}/variant-manifest.json
+            ${{ env.VISUAL_ARTIFACTS }}/variant-evidence.json
+            ${{ env.VISUAL_ARTIFACTS }}/variant-gallery.html
+            ${{ env.VISUAL_ARTIFACTS }}/variants
+            ${{ env.VISUAL_ARTIFACTS }}/variant-diffs
             ${{ env.VISUAL_ARTIFACTS }}/stability-failures
           if-no-files-found: error
           retention-days: 90
+      - name: Preserve fixed sample observation traces
+        if: always() && !cancelled() && (steps.compare.outcome == 'failure' || steps.compare.outcome == 'success')
+        uses: actions/upload-artifact@v7
+        with:
+          name: priceview-variant-observation-traces
+          path: |
+            ${{ env.VISUAL_ARTIFACTS }}/variant-samples
+            ${{ env.VISUAL_ARTIFACTS }}/variant-limit-exceeded
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Stop only this run's fixture containers
         if: always()
         run: |

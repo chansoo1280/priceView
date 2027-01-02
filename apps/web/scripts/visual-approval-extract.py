@@ -8,10 +8,13 @@ from pathlib import Path, PurePosixPath
 
 SINGLE_FILES = {"manifest.json", "revisions.txt", "environment.txt",
                 "base-report.json", "head-report.json", "review-record.json",
-                "changed-gallery/summary.json", "changed-gallery/index.html"}
+                "changed-gallery/summary.json", "changed-gallery/index.html", "legacy-review-record.json",
+                "variant-manifest.json", "variant-evidence.json", "variant-gallery.html"}
 PNG_PATH = re.compile(r"changed-gallery/(mobile-320|mobile-390|desktop-1280)/[a-z0-9][a-z0-9-]{0,100}/(before|after|diff)\.png")
 DIR_PATH = re.compile(r"changed-gallery(?:/(mobile-320|mobile-390|desktop-1280)(?:/[a-z0-9][a-z0-9-]{0,100})?)?")
-MAX_FILES = 2000
+VARIANT_PATH = re.compile(r"(?:variants/png/[a-f0-9]{64}\.png|variants/geometry/[a-f0-9]{64}\.json|variant-diffs/[a-f0-9]{64}\.png)")
+VARIANT_DIR = re.compile(r"(?:variants(?:/png|/geometry)?|variant-diffs)")
+MAX_FILES = 5000
 MAX_FILE = 32 * 1024 * 1024
 MAX_TOTAL = 256 * 1024 * 1024
 
@@ -36,10 +39,10 @@ def extract(archive, destination):
             if mode not in (0, stat.S_IFREG, stat.S_IFDIR):
                 raise ValueError("Non-regular artifact entry")
             if info.is_dir():
-                if not DIR_PATH.fullmatch(raw):
+                if not (DIR_PATH.fullmatch(raw) or VARIANT_DIR.fullmatch(raw)):
                     raise ValueError("Unexpected artifact directory")
             else:
-                if raw not in SINGLE_FILES and not PNG_PATH.fullmatch(raw):
+                if raw not in SINGLE_FILES and not (PNG_PATH.fullmatch(raw) or VARIANT_PATH.fullmatch(raw)):
                     raise ValueError("Unexpected artifact file")
                 total += info.file_size
                 if info.file_size > MAX_FILE or total > MAX_TOTAL:

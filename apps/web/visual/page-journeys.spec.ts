@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { stableFrame } from "./stable-frame";
+import { captureFixedVariants } from "./variant-capture";
+import { createVariantStateRecorder } from "./variant-capture-store";
 import { trackVisualNetwork,nextRenderBoundary,observeVisualFrame,preserveStabilityFailure } from "./frame-readiness";
 import { dirname, resolve } from "node:path";
 import type { Page } from "@playwright/test";
@@ -55,13 +56,17 @@ async function capture(page: Page, name: string, fullPage = true) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), {
     message: "no horizontal page overflow at " + name,
   }).toBe(true);
-  // Compare and preserve the exact same stable buffer. A failed stability wait is
-  // a normal non-snapshot test failure, not an approvable visual change.
+  // First fixed sample is the legacy representative, never selected by a comparison result.
   const screenshot = name + ".png";
-  const frame = await stableFrame(timeout => page.screenshot({ fullPage, animations: "disabled", caret: "hide", scale: "css", timeout }), {
-    settle:()=>nextRenderBoundary(page), observe:()=>observeVisualFrame(page),
+  const recorder=createVariantStateRecorder(artifacts,phase,test.info().project.name,name);
+  const variants=await captureFixedVariants({
+    settle:()=>nextRenderBoundary(page),observe:()=>observeVisualFrame(page),
+    capture:timeout=>page.screenshot({fullPage,animations:"disabled",caret:"hide",scale:"css",timeout}),
+    onSample:sample=>recorder.observe(sample),
     onFailure:(samples,reason)=>preserveStabilityFailure(artifacts,test.info().project.name,name,samples,reason),
   });
+  recorder.finish();
+  const frame=variants[0]!.frame;
   if (phase === "head") {
     const path = resolve(artifacts, "actual", test.info().project.name, screenshot);
     mkdirSync(dirname(path), { recursive: true });

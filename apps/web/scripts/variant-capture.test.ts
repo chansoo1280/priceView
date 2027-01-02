@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {captureFixedVariants} from "../visual/variant-capture.ts";
+const ready={ready:true,fingerprint:"stable"};
+test("fixed A/B/A observations preserve all three order and never choose closest",async()=>{let i=0,settles=0;const frames=[Buffer.from("A"),Buffer.from("B"),Buffer.from("A")],stored:string[]=[];const result=await captureFixedVariants({settle:async()=>{settles++;},observe:async()=>ready,capture:async()=>frames[i++]!,onSample:s=>{stored.push(s.frame.toString());}});assert.deepEqual(result.map(s=>s.frame.toString()),["A","B","A"]);assert.deepEqual(stored,["A","B","A"]);assert.equal(settles,5);});
+test("geometry drift after barrier fails even if every captured PNG is identical",async()=>{let n=0,observed=0;await assert.rejects(captureFixedVariants({settle:async()=>{},observe:async()=>({ready:true,fingerprint:n++<3?"stable":"drift"}),capture:async()=>Buffer.from("A"),onSample:()=>{observed++;}}),/Geometry or readiness drift/);assert.equal(observed,1);});
+test("readiness barrier never captures unstable content",async()=>{let captured=0;await assert.rejects(captureFixedVariants({settle:async()=>{},observe:async()=>({ready:false,fingerprint:"unchanged"}),capture:async()=>{captured++;return Buffer.from("A");},maxReadinessProbes:3}),/did not settle/);assert.equal(captured,0);});
+test("bounded deadline and incomplete fixed sample set fail closed",async()=>{let now=0;await assert.rejects(captureFixedVariants({settle:async()=>{now+=2;},observe:async()=>ready,capture:async()=>Buffer.from("A"),now:()=>now,timeoutMs:5}),/deadline/);});
