@@ -1,5 +1,35 @@
+import type { Page } from "@playwright/test";
 import { expect, groupTiles, saveDistrict, stored, test } from "./fixtures";
 
+/**
+ * Wait for the selected, visible category panel to align after hydration or district navigation.
+ * No click or storage mutation: an incorrect default selection remains a test failure.
+ */
+export async function expectActiveCategory(page: Page, regionName: string, category: string) {
+  const region = page.getByRole("region", { name: regionName });
+  const tab = region.getByRole("tab", { name: category, exact: true });
+  const panel = region.getByRole("tabpanel", { name: category, exact: true });
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(panel.getByRole("link").first()).toBeInViewport();
+  await expect.poll(() => panel.evaluate(el => {
+    const track = el.parentElement!;
+    const selected = track.parentElement?.querySelector('[role="tab"][aria-selected="true"]');
+    return {
+      selectedMatches: selected?.getAttribute("aria-controls") === el.id,
+      aligned: Math.abs(el.getBoundingClientRect().left - track.getBoundingClientRect().left) < 1,
+      heightMatches: Math.abs(track.clientHeight - (el as HTMLElement).offsetHeight) < 2,
+      scrollLeft: track.scrollLeft,
+      trackWidth: track.clientWidth,
+      panelLeft: el.getBoundingClientRect().left,
+      trackLeft: track.getBoundingClientRect().left,
+      panelHeight: (el as HTMLElement).offsetHeight,
+      trackHeight: track.clientHeight,
+    };
+  }), { message: "expected active category is aligned and owns the visible track" }).toMatchObject({
+    selectedMatches: true, aligned: true, heightMatches: true,
+  });
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+}
 // Scenario 4: home `/[gu]`.
 
 test.beforeEach(async ({ page }) => {
@@ -75,6 +105,112 @@ test("동네 선택을 바꾸면 그 동네 홈으로 가고 우리 동네로 �
   expect(await stored(page, "pv.district")).toBe("songpa");
 });
 
+test("첫 진입과 동네 변경 후에는 첫 실제 카테고리인 채소와 품목군이 일치한다", async ({ page }) => {
+  await page.goto("/mapo");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  await page.getByRole("combobox", { name: "동네 선택" }).selectOption({ label: "서울 전체" });
+  await expect(page).toHaveURL("/seoul");
+  await expectActiveCategory(page, "품목 분류", "채소");
+});
+test.describe("동작 줄이기: 지역 이동 전후 첫 카테고리와 실제 패널 정렬", () => {
+  test.use({ reducedMotion: "reduce", deviceScaleFactor: 1 });
+  for (const profile of [
+    { prefix: "", region: "품목 분류", category: "채소", district: "동네 선택", seoul: "서울 전체" },
+    { prefix: "/en", region: "Categories", category: "Vegetables", district: "Choose a district", seoul: "All of Seoul" },
+    { prefix: "/ja", region: "カテゴリー", category: "野菜", district: "区を選ぶ", seoul: "ソウル全体" },
+  ]) {
+    for (const width of [320, 390, 1280]) {
+      test.describe(`${profile.prefix || "/ko"} · ${width}px`, () => {
+        test.use({ viewport: { width, height: width === 320 ? 568 : 844 }, isMobile: width !== 1280, hasTouch: width !== 1280 });
+        test("첫 카테고리 정렬 유지", async ({ page }) => {
+          await page.goto(profile.prefix + "/mapo");
+          await expectActiveCategory(page, profile.region, profile.category);
+          await page.getByRole("combobox", { name: profile.district }).selectOption({ label: profile.seoul });
+          await expect(page).toHaveURL(profile.prefix + "/seoul");
+          await expectActiveCategory(page, profile.region, profile.category);
+        });
+      });
+    }
+  }
+});
+test("가로 스와이프 후에는 다음 품목 카테고리가 선택된다", async ({ page }) => {
+  await page.goto("/mapo");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  const panel = page.getByRole("tabpanel", { name: "채소" });
+  const box = (await panel.boundingBox())!;
+  const y = Math.round(Math.min(box.y + 90, (page.viewportSize()?.height ?? 844) - 25));
+  const startX = Math.round(box.x + box.width * 0.86);
+  const endX = Math.round(box.x + box.width * 0.12);
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y }] });
+    for (let step = 1; step <= 8; step++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove", touchPoints: [{ x: Math.round(startX + (endX - startX) * step / 8), y }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expectActiveCategory(page, "품목 분류", "과일");
+  } finally {
+    await cdp.detach();
+  }
+});
+test("선택 탭과 실제 스냅 위치는 일치하고 화면 크기를 바꿔도 유지된다", async ({ page }) => {
+  await page.goto("/mapo");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  const region = page.getByRole("region", { name: "품목 분류" });
+  const fruit = region.getByRole("tab", { name: "과일" });
+  const frames = region.evaluate(async el => {
+    const track = el.querySelector('[role="tabpanel"]')!.parentElement!;
+    const samples: { left: number; width: number; selected: string | null }[] = [];
+    const start = performance.now();
+    await new Promise<void>(resolve => {
+      const sample = () => {
+        samples.push({
+          left: track.scrollLeft, width: track.clientWidth,
+          selected: el.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? null,
+        });
+        if (performance.now() - start < 850) requestAnimationFrame(sample);
+        else resolve();
+      };
+      requestAnimationFrame(sample);
+    });
+    return samples;
+  });
+  await fruit.click();
+  const samples = await frames;
+  expect(samples.some(frame => frame.left > frame.width + 2 && frame.left < frame.width * 2 - 2)).toBe(true);
+  expect(samples.filter(frame => frame.selected === "과일" && Math.abs(frame.left - frame.width * 2) > 2)).toEqual([]);
+  await expectActiveCategory(page, "품목 분류", "과일");
+  for (const width of [320, 390, 480]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expectActiveCategory(page, "품목 분류", "과일");
+  }
+});
+test("초기 JS 로딩 전후에도 채소가 실제 첫 화면에 표시된다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let resumeScripts!: () => void;
+  const hydrationGate = new Promise<void>(resolve => { resumeScripts = resolve; });
+  await page.route("**/_next/static/chunks/**", async route => {
+    if (route.request().resourceType() === "script") await hydrationGate;
+    await route.continue();
+  });
+  const region = page.getByRole("region", { name: "품목 분류" });
+  try {
+    // Real server-rendered first state, while the app's own script chunks are pending.
+    await page.goto("/mapo", { waitUntil: "commit" });
+    await expect(region.getByRole("tab", { name: "채소", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(region.getByRole("tabpanel", { name: "채소" }).getByRole("link").first()).toBeInViewport();
+  } finally {
+    resumeScripts();
+  }
+  await page.waitForLoadState("load");
+  await expectActiveCategory(page, "품목 분류", "채소");
+  await expect.poll(() => region.getByRole("tabpanel", { name: "채소" }).evaluate(panel => {
+    const track = panel.parentElement!;
+    return { aligned: Math.abs(track.scrollLeft - track.clientWidth) <= 2 };
+  })).toMatchObject({ aligned: true });
+});
 test("서울 전체 홈도 열린다", async ({ page }) => {
   await page.goto("/seoul");
   await expect(page.getByRole("combobox", { name: "동네 선택" })).toHaveValue("seoul");

@@ -1,0 +1,30 @@
+{
+  "base": "f8bfba813b4bb0b311b5dab1948972c10e0df266",
+  "head": "75e2d0d6e1dc77bd42eab79aa98c12fa2a37bf40",
+  "comparison": "failure",
+  "complete": true,
+  "compared": 399,
+  "changed": 10,
+  "changedStates": [
+    "desktop-1280/en-home-mapo.png",
+    "desktop-1280/en-home-seoul.png",
+    "desktop-1280/ja-home-mapo.png",
+    "desktop-1280/ja-home-seoul.png",
+    "desktop-1280/ko-home-mapo.png",
+    "desktop-1280/ko-home-seoul.png",
+    "mobile-390/ja-home-mapo.png",
+    "mobile-390/ja-home-seoul.png",
+    "mobile-390/ko-home-mapo.png",
+    "mobile-390/ko-home-seoul.png"
+  ],
+  "captureNoise": 6,
+  "captureNoiseStates": [
+    "desktop-1280/ja-intro-2.png",
+    "desktop-1280/ko-intro-2.png",
+    "mobile-320/en-home-mapo.png",
+    "mobile-320/en-intro-to-home.png",
+    "mobile-320/ko-home-mapo.png",
+    "mobile-390/en-intro-to-home.png"
+  ],
+  "note": "Capture hash differences without a failing screenshot assertion are non-confirmed. They are only considered tolerated noise when the comparison passed."
+}
