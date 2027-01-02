@@ -4,6 +4,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
+import sharp from "sharp";
+import { exactPixelEvidence } from "./visual-pixel-evidence.mjs";
 import { buildRecord, verifyApproval, trustedInputPath, buildUnchangedRecord, evaluateGate } from "./visual-approval-policy.mjs";
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const PNG=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZB0AAAAASUVORK5CYII=","base64");
@@ -73,7 +75,7 @@ test("nonconfirmed capture hash is not approved",t=>{
   const f=fixture(t),other="desktop-1280/screen-001.png";
   f.modify("manifest.json",m=>m.actualHashes[other]="f".repeat(64));
   f.modify("changed-gallery/summary.json",s=>{s.captureNoise=1;s.captureNoiseStates=[other];});
-  assert.throws(()=>buildRecord(f.root,meta),/Nonconfirmed/);
+  assert.throws(()=>buildRecord(f.root,meta),/Missing before PNG|Nonconfirmed/);
 });
 test("missing screenshot inventory is rejected",t=>{
   const f=fixture(t);f.modify("manifest.json",m=>delete m.actualHashes[changed]);
@@ -148,7 +150,7 @@ test("raw failure without approval is blocked",t=>{
 });
 test("candidate cannot claim raw failure as raw success",t=>{
   const f=fixture(t);Object.assign(f.context,{runConclusion:"success",visualJobFailureOnly:false});
-  assert.throws(()=>evaluateGate(f.root,f.context,{}),/changed or nonconfirmed/);
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/Raw comparison provenance mismatch/);
 });
 test("unchanged path rejects nonconfirmed capture differences",t=>{
   const f=unchangedFixture(t);f.modify("manifest.json",m=>m.actualHashes[changed]="f".repeat(64));
@@ -171,4 +173,64 @@ test("unchanged path rejects missing state and fake stored record",t=>{
   assert.throws(()=>evaluateGate(f.root,f.context,{}),/altered/);
   f.modify("manifest.json",m=>delete m.actualHashes[changed]);
   assert.throws(()=>evaluateGate(f.root,f.context,{}),/complete screen inventory/);
+});
+
+const actualPng=(color,compressionLevel=6)=>sharp({create:{width:3,height:3,channels:4,background:color}}).png({compressionLevel}).toBuffer();
+async function exactHashOnlyFixture(t,{raw=false,encoding=false}={}) {
+  const f=raw?fixture(t):unchangedFixture(t), state="desktop-1280/screen-002.png";
+  const a=await actualPng({r:101,g:101,b:101,alpha:1},0);
+  const b=await actualPng(encoding?{r:101,g:101,b:101,alpha:1}:{r:102,g:101,b:101,alpha:1},9);
+  assert.notDeepEqual(a,b);
+  f.modify("manifest.json",m=>{m.expectedHashes[state]=hash(a);m.actualHashes[state]=hash(b);});
+  const dir="changed-gallery/desktop-1280/screen-002";
+  f.write(dir+"/before.png",a); f.write(dir+"/after.png",b);
+  const diagnostic=await exactPixelEvidence(join(f.root,dir,"before.png"),join(f.root,dir,"after.png"),join(f.root,dir,"diff.png"));
+  f.modify("changed-gallery/summary.json",s=>{s.captureNoise=1;s.captureNoiseStates=[state];s.captureNoiseDiagnostics=[{state,...diagnostic}];});
+  const saved=buildRecord(f.root,meta);
+  f.write("review-record.json",saved);
+  return {...f,state,dir,diagnostic,saved,request:{reviewDigest:saved.reviewDigest}};
+}
+test("raw pass plus below-threshold exact pixels requires owner and reconstructs all three PNGs",async t=>{
+  const f=await exactHashOnlyFixture(t);
+  assert.equal(f.diagnostic.exactChangedPixels,9);
+  assert.equal(f.saved.rawComparison,"success");
+  assert.deepEqual(f.saved.exactPixelChangedStates,[f.state]);
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/approval digest/);
+  const r=evaluateGate(f.root,f.context,f.request);
+  assert.equal(r.gateDecision,"success");assert.equal(r.rawComparison,"success");assert.deepEqual(r.exactPixelChangedStates,[f.state]);assert.equal(r.pairs[0].exactPixel.exactChangedPixels,9);
+});
+test("raw failure and verified pixel-only changes require approval covering both pairs",async t=>{
+  const f=await exactHashOnlyFixture(t,{raw:true});
+  assert.equal(f.saved.rawComparison,"failure");assert.deepEqual(f.saved.rawChangedStates,[changed]);assert.deepEqual(f.saved.exactPixelChangedStates,[f.state]);assert.equal(f.saved.pairs.length,2);
+  assert.equal(evaluateGate(f.root,f.context,f.request).pairs.length,2);
+  f.request.reviewDigest="a".repeat(64);assert.throws(()=>evaluateGate(f.root,f.context,f.request),/approval digest/);
+});
+test("identical canonical pixels with different encoding preserve original proofs and still require explicit review",async t=>{
+  const f=await exactHashOnlyFixture(t,{encoding:true});
+  assert.equal(f.diagnostic.exactChangedPixels,0);assert.equal(f.diagnostic.beforePixelHash,f.diagnostic.afterPixelHash);
+  assert.deepEqual(f.saved.encodingOnlyStates,[f.state]);assert.deepEqual(f.saved.exactPixelChangedStates,[]);
+  assert.throws(()=>evaluateGate(f.root,f.context,{}),/approval digest/);
+  assert.deepEqual(evaluateGate(f.root,f.context,f.request).encodingOnlyStates,[f.state]);
+});
+test("forged exact count or encoding-only classification is blocked by recomputation",async t=>{
+  const f=await exactHashOnlyFixture(t);
+  f.modify("changed-gallery/summary.json",s=>{s.captureNoiseDiagnostics[0].exactChangedPixels=0;s.captureNoiseDiagnostics[0].classification="encoding-only";});
+  assert.throws(()=>evaluateGate(f.root,f.context,f.request),/pixel diagnosis differs/);
+});
+test("forged diagnostic image is rejected even when original pair PNG hashes match",async t=>{
+  const f=await exactHashOnlyFixture(t);
+  f.write(f.dir+"/diff.png",await actualPng("blue"));
+  assert.throws(()=>evaluateGate(f.root,f.context,f.request),/independently verified/);
+});
+test("missing, extra, or duplicate exact-pixel diagnostic stays ineligible",async t=>{
+  const f=await exactHashOnlyFixture(t);
+  f.modify("changed-gallery/summary.json",s=>s.captureNoiseDiagnostics=[]);
+  assert.throws(()=>buildRecord(f.root,meta),/pixel evidence missing or extra/);
+  f.modify("changed-gallery/summary.json",s=>{s.captureNoiseDiagnostics=[{state:f.state,...f.diagnostic},{state:f.state,...f.diagnostic}];});
+  assert.throws(()=>buildRecord(f.root,meta),/pixel evidence missing or extra/);
+});
+test("verified pixel-only proof cannot be replayed on new head or non-owner",async t=>{
+  const f=await exactHashOnlyFixture(t);
+  f.context.prHead="f".repeat(40);assert.throws(()=>evaluateGate(f.root,f.context,f.request),/Stale/);
+  f.context.prHead=meta.head;f.context.actor="other";assert.throws(()=>evaluateGate(f.root,f.context,f.request),/owner/);
 });

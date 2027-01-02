@@ -19,7 +19,7 @@ function run(root, outcome) {
   assert.equal(r.status,0,r.stderr);
   return JSON.parse(readFileSync(join(root,"changed-gallery","summary.json"),"utf8"));
 }
-test("passing comparison preserves encoding-only hash difference, still ineligible",async()=>{
+test("passing comparison preserves encoding-only hash difference for exact review",async()=>{
   const root=fixture();
   put(root,"manifest.json",JSON.stringify({expected:399,actual:399,missing:[],extra:[],expectedHashes:{"mobile-390/ko-home.png":"a"},actualHashes:{"mobile-390/ko-home.png":"b"}}));
   const before=await png("red",0), after=await png("red",9);
@@ -29,7 +29,7 @@ test("passing comparison preserves encoding-only hash difference, still ineligib
   assert.equal(result.changed,0);
   assert.equal(result.captureNoise,1);
   assert.equal(result.complete,true);
-  assert.match(readFileSync(join(root,"changed-gallery/index.html"),"utf8"),/Hash-only difference; approval ineligible/);
+  assert.match(readFileSync(join(root,"changed-gallery/index.html"),"utf8"),/Hash-only difference; exact review required/);
   assert.equal(result.captureNoiseDiagnostics[0].classification,"encoding-only");
   assert.equal(result.captureNoiseDiagnostics[0].exactChangedPixels,0);
   assert.deepEqual(readFileSync(join(root,"changed-gallery/mobile-390/ko-home/before.png")),before);
