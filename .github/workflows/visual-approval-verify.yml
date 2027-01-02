@@ -23,7 +23,7 @@ on:
         required: true
         type: string
       review_digest:
-        description: "SHA-256 digest explicitly reviewed by owner (empty for unchanged raw success)"
+        description: "SHA-256 digest explicitly reviewed by owner (empty only for complete byte-identical comparison)"
         required: false
         type: string
 
@@ -46,6 +46,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - uses: pnpm/action-setup@v6
+      - name: Install pinned protected verifier dependencies
+        run: pnpm install --frozen-lockfile --filter @priceview/web...
 
       - name: Verify owner and trusted comparison provenance
         env:

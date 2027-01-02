@@ -1,4 +1,5 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { stableFrame } from "./stable-frame";
 import { dirname, resolve } from "node:path";
 import type { Page } from "@playwright/test";
 import { CATEGORIES, DISTRICTS, MARKET_TYPES } from "@priceview/shared/districts";
@@ -52,15 +53,16 @@ async function capture(page: Page, name: string, fullPage = true) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), {
     message: "no horizontal page overflow at " + name,
   }).toBe(true);
-  // No masks or baseline updates from the candidate. Keep actual images even
-  // for successful comparisons, and let Playwright retain expected/actual/diff on failures.
+  // Compare and preserve the exact same stable buffer. A failed stability wait is
+  // a normal non-snapshot test failure, not an approvable visual change.
   const screenshot = name + ".png";
-  await expect.soft(page).toHaveScreenshot(screenshot, { fullPage, timeout: 5000 });
+  const frame = await stableFrame(timeout => page.screenshot({ fullPage, animations: "disabled", caret: "hide", scale: "css", timeout }));
   if (phase === "head") {
     const path = resolve(artifacts, "actual", test.info().project.name, screenshot);
     mkdirSync(dirname(path), { recursive: true });
-    await page.screenshot({ path, fullPage, animations: "disabled", caret: "hide", scale: "css" });
+    writeFileSync(path, frame);
   }
+  expect.soft(frame).toMatchSnapshot(screenshot, { maxDiffPixels: 0, threshold: 0.04 });
 }
 
 function localName(lang: "ko" | "en" | "ja", row: { name: string; nameEn: string; nameJa: string }) {

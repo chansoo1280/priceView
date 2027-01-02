@@ -24,7 +24,7 @@ export default defineConfig({
   workers: 2,
   // Full-page Chromium may vary a few SVG edge pixels by tiny color amounts even on identical source.
   // Require zero pixels beyond this tight color threshold; no regions are masked.
-  expect: { timeout: 15_000, toHaveScreenshot: { maxDiffPixels: 0, threshold: 0.04, animations: "disabled", caret: "hide", scale: "css" } },
+  expect: { timeout: 15_000, toMatchSnapshot: { maxDiffPixels: 0, threshold: 0.04 } },
   use: { baseURL, browserName: "chromium", launchOptions: { args: ["--disable-gpu", "--font-render-hinting=none"] }, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: "light", timezoneId: "Asia/Seoul", trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "mobile-320", use: { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true } },

@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 const SCREENS = 399;
 const JOURNEYS = 57;
 const STATE = /^(mobile-320|mobile-390|desktop-1280)\/[a-z0-9][a-z0-9-]{0,100}\.png$/;
@@ -87,7 +88,7 @@ function inspectReport(report, phase, changed) {
           // eligible. Geometry, navigation, timeout, missing PNG and global errors fail.
           const message = String(error.message ?? "").replace(/\x1b\[[0-9;]*m/g, "");
           const snapshot = message.match(/(?:^|\n)\s*Snapshot: ([a-z0-9][a-z0-9-]{0,100}\.png)\s*(?:\n|$)/);
-          requireValue(/toHaveScreenshot\(expected\) failed/.test(message) && snapshot, "Non-screenshot visual assertion failed");
+          requireValue(/expect\(Buffer\)\.toMatchSnapshot\(expected\) failed/.test(message) && snapshot, "Non-screenshot visual assertion failed");
           const state = project+"/"+snapshot[1];
           requireValue(changed.has(state) && !screenshotErrors.has(state), "Unmatched/duplicate screenshot assertion");
           screenshotErrors.add(state);
@@ -110,13 +111,14 @@ export function buildRecord(root, input) {
   requireValue(manifest.expected===SCREENS && manifest.actual===SCREENS && same(expected,actual)
     && same(manifest.missing,[]) && same(manifest.extra,[]), "Incomplete/changed screen inventory");
   requireValue(summary.base===meta.base && summary.head===meta.head && summary.complete===true && summary.compared===SCREENS, "Comparison provenance/inventory mismatch");
-  const states=stateList(summary.changedStates,"changed states");
-  const changed=new Set(states);
-  requireValue(summary.changed===states.length && states.every(s=>expected.includes(s)), "Changed state count mismatch");
-  const noise=expected.filter(s=>manifest.expectedHashes[s]!==manifest.actualHashes[s] && !changed.has(s));
-  requireValue(summary.captureNoise===noise.length && same(stateList(summary.captureNoiseStates,"nonconfirmed hashes"),sorted(noise)), "Nonconfirmed hash classification mismatch");
-  requireValue(noise.length===0, "Nonconfirmed capture hash differences: approval is ineligible");
-  requireValue(summary.comparison==="failure" && states.length>0, "No nonzero raw screenshot comparison to review");
+  const rawStates=stateList(summary.changedStates,"raw changed states");
+  const changed=new Set(rawStates);
+  requireValue(summary.changed===rawStates.length && rawStates.every(s=>expected.includes(s)), "Changed state count mismatch");
+  const hashOnly=expected.filter(s=>manifest.expectedHashes[s]!==manifest.actualHashes[s] && !changed.has(s));
+  requireValue(summary.captureNoise===hashOnly.length && same(stateList(summary.captureNoiseStates,"hash-only states"),sorted(hashOnly)), "Nonconfirmed hash classification mismatch");
+  requireValue(["success","failure"].includes(summary.comparison) && (summary.comparison==="failure") === (rawStates.length>0), "Raw comparison does not match screenshot assertions");
+  const states=sorted([...rawStates,...hashOnly]);
+  requireValue(states.length>0, "No exact changes to review");
   const baseReport=readJson(root,"base-report.json"), headReport=readJson(root,"head-report.json");
   requireValue(same(inspectReport(baseReport,"base",changed),inspectReport(headReport,"head",changed)), "Visual journey inventory differs");
   const gallery=join(root,"changed-gallery");
@@ -136,19 +138,38 @@ export function buildRecord(root, input) {
   });
   const galleryPng=walk(gallery).filter(p=>p.endsWith(".png")).map(p=>resolve(p));
   requireValue(same(sorted(galleryPng),sorted(pairPaths)), "Unexpected screenshot evidence file");
+  const claimed=summary.captureNoiseDiagnostics ?? [];
+  requireValue(Array.isArray(claimed) && claimed.length===hashOnly.length && same(stateList(claimed.map(x=>x.state),"pixel diagnostic states"),sorted(hashOnly)), "Nonconfirmed pixel evidence missing or extra");
+  let exactDiagnostics=[];
+  if(hashOnly.length) {
+    const requests=sorted(hashOnly).map(state=>{
+      const dir=join(gallery,state.slice(0,-4));
+      return {state,before:join(dir,"before.png"),after:join(dir,"after.png"),diff:join(dir,"diff.png")};
+    });
+    try {
+      const script=fileURLToPath(new URL("./visual-pixel-evidence.mjs",import.meta.url));
+      exactDiagnostics=JSON.parse(execFileSync(process.execPath,[script],{input:JSON.stringify(requests),encoding:"utf8",timeout:240_000,maxBuffer:2*1024*1024,windowsHide:true}));
+    } catch { fail("Nonconfirmed exact pixel evidence could not be independently verified"); }
+    requireValue(same(exactDiagnostics,[...claimed].sort((a,b)=>a.state<b.state?-1:a.state>b.state?1:0)), "Nonconfirmed pixel diagnosis differs from originals");
+    for(const entry of exactDiagnostics){
+      requireValue(entry.exactChangedPixels>0 || (entry.classification==="encoding-only" && entry.beforePixelHash===entry.afterPixelHash), "Nonconfirmed pixel classification invalid");
+      const pair=pairs.find(p=>p.state===entry.state);
+      pair.exactPixel=entry;
+    }
+  }
   const revisions=readFileSync(join(root,"revisions.txt"),"utf8");
   requireValue(revisions.includes("base="+meta.base+"\n") && revisions.includes("head="+meta.head+"\n"), "Build revision provenance mismatch");
   requireValue(/^[a-f0-9]{64}\s+.+$/m.test(revisions), "Fixture hash missing");
   const environment=readFileSync(join(root,"environment.txt"),"utf8");
-  requireValue(environment.includes("approval-capture-v2\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n") && /^buildImage=sha256:[a-f0-9]{64}$/m.test(environment) && environment.includes("isolation=docker-no-host-mounts\n"), "Trusted isolated capture provenance missing");
-  const record={schema:SCHEMA,eligible:true,...meta,compared:SCREENS,journeys:JOURNEYS,rawComparison:"failure",
+  requireValue(environment.includes("approval-capture-v3\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n") && /^buildImage=sha256:[a-f0-9]{64}$/m.test(environment) && environment.includes("isolation=docker-no-host-mounts\n"), "Trusted isolated capture provenance missing");
+  const record={schema:SCHEMA,eligible:true,...meta,compared:SCREENS,journeys:JOURNEYS,rawComparison:summary.comparison,
     manifestSha256:sha(readFileSync(join(root,"manifest.json"))),
     summarySha256:sha(readFileSync(join(root,"changed-gallery/summary.json"))),
     baseReportSha256:sha(readFileSync(join(root,"base-report.json"))),
     headReportSha256:sha(readFileSync(join(root,"head-report.json"))),
     revisionsSha256:sha(readFileSync(join(root,"revisions.txt"))),
     environmentSha256:sha(readFileSync(join(root,"environment.txt"))),
-    noiseStates:[], pairs};
+    noiseStates:[], rawChangedStates:rawStates, exactPixelChangedStates:exactDiagnostics.filter(x=>x.classification==="pixel-different").map(x=>x.state), encodingOnlyStates:exactDiagnostics.filter(x=>x.classification==="encoding-only").map(x=>x.state), pairs};
   return {...record,reviewDigest:digest(record)};
 }
 export function trustedInputPath(file) {
@@ -160,20 +181,21 @@ export function verifyApproval(root, context, request) {
   requireValue(context.actor===context.owner && context.triggeringActor===context.owner, "Only the verified repository owner can approve");
   requireValue(context.trustedRef===("refs/heads/"+context.defaultBranch) && context.sameRepository===true && context.prOpen===true, "Untrusted invocation or closed/fork PR");
   requireValue(context.prBase===meta.base && context.prHead===meta.head && context.currentBase===meta.base, "Stale PR base/head");
-  requireValue(context.runEvent==="workflow_dispatch" && context.runStatus==="completed" && context.runConclusion==="failure"
+  requireValue(context.runEvent==="workflow_dispatch" && context.runStatus==="completed" && ["failure","success"].includes(context.runConclusion)
     && context.runHead===meta.captureWorkflowSha && context.runWorkflow==="visual-approval-capture.yml"
-    && context.captureActor===context.owner && context.captureRef===context.trustedRef && context.visualJobFailureOnly===true, "Comparison run provenance mismatch");
+    && context.captureActor===context.owner && context.captureRef===context.trustedRef && context.visualJobFailureOnly===(context.runConclusion==="failure"), "Comparison run provenance mismatch");
   requireValue(context.artifactRunId===meta.runId && context.artifactName==="priceview-visual-approval-record" && context.artifactExpired===false, "Untrusted comparison artifact");
   requireValue(SHA64.test(context.artifactSha256) && Array.isArray(context.modifiedPaths) && !context.modifiedPaths.some(trustedInputPath), "Candidate changed visual trust boundary");
   requireValue(context.changedFileCount===context.modifiedPaths.length, "Incomplete changed-file inventory");
   const rebuilt=buildRecord(root,meta), saved=readJson(root,"review-record.json");
+  requireValue(rebuilt.rawComparison===context.runConclusion, "Raw comparison provenance mismatch");
   requireValue(same(rebuilt,saved), "Stored approval evidence was altered");
   requireValue(SHA64.test(request.reviewDigest) && request.reviewDigest===rebuilt.reviewDigest, "User approval digest does not exactly match the visual evidence");
   return {schema:SCHEMA,decision:"approved-exact-evidence",...meta,approvedBy:context.actor,
     approvalRunId:id(context.approvalRunId,"approval run"),approvalAttempt:id(context.approvalAttempt,"approval attempt"),
     approvedAt:String(context.approvedAt),artifactId:id(context.artifactId,"artifact"),artifactSha256:context.artifactSha256,
     reviewDigest:rebuilt.reviewDigest,rawComparison:rebuilt.rawComparison,pairs:rebuilt.pairs,
-    manifestSha256:rebuilt.manifestSha256,nonconfirmed:0};
+    manifestSha256:rebuilt.manifestSha256,rawChangedStates:rebuilt.rawChangedStates,exactPixelChangedStates:rebuilt.exactPixelChangedStates,encodingOnlyStates:rebuilt.encodingOnlyStates,nonconfirmed:0};
 }
 
 /** A normal successful raw comparison is independently verified without an approval.
@@ -189,7 +211,7 @@ export function buildUnchangedRecord(root,input) {
   requireValue(summary.base===meta.base && summary.head===meta.head && summary.complete===true && summary.compared===SCREENS,
     "Comparison provenance/inventory mismatch");
   requireValue(summary.comparison==="success" && summary.changed===0 && same(stateList(summary.changedStates,"changed states"),[])
-    && summary.captureNoise===0 && same(stateList(summary.captureNoiseStates,"nonconfirmed hashes"),[]),
+    && summary.captureNoise===0 && same(stateList(summary.captureNoiseStates,"nonconfirmed hashes"),[]) && same(summary.captureNoiseDiagnostics??[],[]),
     "Unchanged result contains changed or nonconfirmed screens");
   requireValue(expected.every(s=>manifest.expectedHashes[s]===manifest.actualHashes[s]),"Unchanged image hashes differ");
   const baseReport=readJson(root,"base-report.json"),headReport=readJson(root,"head-report.json");
@@ -198,7 +220,7 @@ export function buildUnchangedRecord(root,input) {
   requireValue(walk(join(root,"changed-gallery")).filter(p=>p.endsWith(".png")).length===0,"Unexpected screenshot evidence");
   const revisions=readFileSync(join(root,"revisions.txt"),"utf8"),environment=readFileSync(join(root,"environment.txt"),"utf8");
   requireValue(revisions.includes("base="+meta.base+"\n") && revisions.includes("head="+meta.head+"\n") && /^[a-f0-9]{64}\s+.+$/m.test(revisions),"Build revision provenance mismatch");
-  requireValue(environment.includes("approval-capture-v2\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n")
+  requireValue(environment.includes("approval-capture-v3\n") && environment.includes("trustedHarnessRevision="+meta.captureWorkflowSha+"\n")
     && /^buildImage=sha256:[a-f0-9]{64}$/m.test(environment) && environment.includes("isolation=docker-no-host-mounts\n"),"Trusted isolated capture provenance missing");
   const record={schema:SCHEMA,eligible:true,...meta,compared:SCREENS,journeys:JOURNEYS,rawComparison:"success",
     manifestSha256:sha(readFileSync(join(root,"manifest.json"))),summarySha256:sha(readFileSync(join(root,"changed-gallery/summary.json"))),
@@ -210,7 +232,8 @@ export function buildUnchangedRecord(root,input) {
 /** Evaluation only: never mutates checks or merge state. For a failed raw comparison
  * the complete existing owner-approval verifier is the sole accepted route. */
 export function evaluateGate(root,context,request={}) {
-  if(context.runConclusion==="failure") {
+  const summary=readJson(root,"changed-gallery/summary.json");
+  if(context.runConclusion==="failure" || summary.changed>0 || summary.captureNoise>0) {
     return { ...verifyApproval(root,context,request), gateDecision:"success" };
   }
   const meta=metadata(context);
@@ -238,7 +261,7 @@ function main() {
     const input=JSON.parse(readFileSync(resolve(contextPath),"utf8"));
     try {
       const summary=readJson(root,"changed-gallery/summary.json");
-      const record=summary.comparison==="success"?buildUnchangedRecord(root,input):buildRecord(root,input);
+      const record=summary.comparison==="success" && summary.changed===0 && summary.captureNoise===0 ? buildUnchangedRecord(root,input):buildRecord(root,input);
       writeFileSync(join(root,"review-record.json"),JSON.stringify(record,null,2)+"\n");
       console.log("Review evidence digest:",record.reviewDigest);
     } catch (error) {
