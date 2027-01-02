@@ -29,35 +29,6 @@ export function stored(page: Page, key: string) {
   return page.evaluate((k) => window.localStorage.getItem(k), key);
 }
 
-/**
- * Wait for the selected, visible category panel to align after hydration or district navigation.
- * No click or storage mutation: an incorrect default selection remains a test failure.
- */
-export async function expectActiveCategory(page: Page, regionName: string, category: string) {
-  const region = page.getByRole("region", { name: regionName });
-  const tab = region.getByRole("tab", { name: category, exact: true });
-  const panel = region.getByRole("tabpanel", { name: category, exact: true });
-  await expect(tab).toHaveAttribute("aria-selected", "true");
-  await expect(panel.getByRole("link").first()).toBeInViewport();
-  await expect.poll(() => panel.evaluate(el => {
-    const track = el.parentElement!;
-    const selected = track.parentElement?.querySelector('[role="tab"][aria-selected="true"]');
-    return {
-      selectedMatches: selected?.getAttribute("aria-controls") === el.id,
-      aligned: Math.abs(el.getBoundingClientRect().left - track.getBoundingClientRect().left) < 1,
-      heightMatches: Math.abs(track.clientHeight - (el as HTMLElement).offsetHeight) < 2,
-      scrollLeft: track.scrollLeft,
-      trackWidth: track.clientWidth,
-      panelLeft: el.getBoundingClientRect().left,
-      trackLeft: track.getBoundingClientRect().left,
-      panelHeight: (el as HTMLElement).offsetHeight,
-      trackHeight: track.clientHeight,
-    };
-  }), { message: "expected active category is aligned and owns the visible track" }).toMatchObject({
-    selectedMatches: true, aligned: true, heightMatches: true,
-  });
-  await expect(tab).toHaveAttribute("aria-selected", "true");
-}
 /** The category grid on a home screen: tab panels of group tiles. */
 export function groupTiles(page: Page) {
   return page.getByRole("region", { name: "품목 분류" }).getByRole("link");
