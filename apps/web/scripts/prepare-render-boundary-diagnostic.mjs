@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+const root=process.argv[2];if(!root)throw Error("web root required");
+const source=join(root,"visual/page-journeys.spec.ts"),dest=join(root,"visual/frame-diagnostic.generated.spec.ts");
+if(existsSync(dest))throw Error("Refusing to replace any prior diagnostic file");
+let spec=readFileSync(source,"utf8");
+const importMarker='import { stableFrame } from "./stable-frame";';
+const beforeMarker='  trackVisualNetwork(page);';
+const captureMarker='  // Compare and preserve the exact same stable buffer.';
+for (const marker of [importMarker,beforeMarker,captureMarker]) if(spec.split(marker).length!==2)throw Error("Unexpected source harness marker");
+spec=spec.replace(importMarker,importMarker+'\nimport { observeFrameNetwork,isFrameDiagnosticTarget,collectFrameEvidence } from "../scripts/frame-diagnostic-sample";').replace(beforeMarker,beforeMarker+'\n  observeFrameNetwork(page);').replace(captureMarker,'  if(isFrameDiagnosticTarget(test.info().project.name,name)){await collectFrameEvidence(page,artifacts,test.info().project.name,name,fullPage);return;}\n'+captureMarker);
+writeFileSync(dest,spec,{flag:"wx"});

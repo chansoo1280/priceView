@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { stableFrame } from "./stable-frame";
+import { trackVisualNetwork,nextRenderBoundary,observeVisualFrame,preserveStabilityFailure } from "./frame-readiness";
 import { dirname, resolve } from "node:path";
 import type { Page } from "@playwright/test";
 import { CATEGORIES, DISTRICTS, MARKET_TYPES } from "@priceview/shared/districts";
@@ -17,6 +18,7 @@ const phase = process.env.VISUAL_PHASE!;
 const artifacts = process.env.VISUAL_ARTIFACTS!;
 
 test.beforeEach(async ({ page, baseURL }) => {
+  trackVisualNetwork(page);
   // Both checkouts use the same local origin per run. External content must not
   // make the screenshots nondeterministic or contact a production system.
   const origin = new URL(baseURL!).origin;
@@ -56,7 +58,10 @@ async function capture(page: Page, name: string, fullPage = true) {
   // Compare and preserve the exact same stable buffer. A failed stability wait is
   // a normal non-snapshot test failure, not an approvable visual change.
   const screenshot = name + ".png";
-  const frame = await stableFrame(timeout => page.screenshot({ fullPage, animations: "disabled", caret: "hide", scale: "css", timeout }));
+  const frame = await stableFrame(timeout => page.screenshot({ fullPage, animations: "disabled", caret: "hide", scale: "css", timeout }), {
+    settle:()=>nextRenderBoundary(page), observe:()=>observeVisualFrame(page),
+    onFailure:(samples,reason)=>preserveStabilityFailure(artifacts,test.info().project.name,name,samples,reason),
+  });
   if (phase === "head") {
     const path = resolve(artifacts, "actual", test.info().project.name, screenshot);
     mkdirSync(dirname(path), { recursive: true });
