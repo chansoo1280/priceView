@@ -1,0 +1,3 @@
+# Isolated synthetic visual approval sandbox
+
+This orphan branch contains synthetic data and policy code only. It is not an application, deployable artifact, PR approval, or production check. Never merge it into develop/master. Vercel Git deployment disabled in both possible project roots. Run only on this branch push. No real user data, DB or production secrets. Exact comparison uses the original pixel threshold and 399-state/57-journey inventory on tiny synthetic surfaces. Human-approval identity is deliberately mocked; branch push provenance must be rejected by actual policy.

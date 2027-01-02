@@ -1,0 +1,1 @@
+{"name":"@priceview/web","private":true,"type":"module","scripts":{"build":"node --check server.mjs","start":"node server.mjs"},"devDependencies":{"@playwright/test":"1.65.1"}}

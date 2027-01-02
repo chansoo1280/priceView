@@ -1,0 +1,1 @@
+// Synthetic validation fixture; no application database or data.

@@ -1,0 +1,1 @@
+import {existsSync} from 'node:fs';import {resolve} from 'node:path';if(!existsSync(resolve(process.argv[2],'apps/web/src/screen-mode.txt')))throw Error('Missing synthetic state');console.log('Synthetic fixture only; no database.');

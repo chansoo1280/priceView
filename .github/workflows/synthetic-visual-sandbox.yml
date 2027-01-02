@@ -1,0 +1,152 @@
+name: Isolated synthetic visual approval sandbox
+on:
+  push:
+    branches: [ci/visual-policy-sandbox-20270102]
+permissions:
+  contents: read
+concurrency:
+  group: isolated-visual-policy-sandbox
+  cancel-in-progress: true
+jobs:
+  synthetic-comparison:
+    if: github.repository == 'chansoo1280/priceView' && github.ref == 'refs/heads/ci/visual-policy-sandbox-20270102'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - name: Prepare artifact directory
+        run: echo "VISUAL_ARTIFACTS=$RUNNER_TEMP/synthetic-visual" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install synthetic harness
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          cd apps/web
+          pnpm exec playwright install --with-deps chromium
+      - name: Start isolated synthetic base and changed Docker applications
+        run: |
+          set -euo pipefail
+          mkdir -p "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/source-app/src"
+          cp apps/web/server.mjs "$RUNNER_TEMP/source-app/"
+          cp apps/web/src/screen-mode.txt "$RUNNER_TEMP/source-app/src/"
+          cd "$RUNNER_TEMP/source-app"
+          git init -q
+          git config user.name 'Synthetic fixture'
+          git config user.email 'fixture@example.invalid'
+          git add .
+          git commit -qm 'Synthetic base'
+          base="$(git rev-parse HEAD)"
+          docker pull node:24-bookworm
+          image="$(docker image inspect node:24-bookworm --format '{{index .RepoDigests 0}}')"
+          image_id="$(docker image inspect node:24-bookworm --format '{{.Id}}')"
+          [[ "$image" =~ @sha256:[a-f0-9]{64}$ && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
+          cat > "$RUNNER_TEMP/Synthetic.Dockerfile" <<'DOCKERFILE'
+          ARG BASE_IMAGE
+          FROM ${BASE_IMAGE}
+          WORKDIR /app
+          COPY --chown=node:node server.mjs .
+          COPY --chown=node:node src ./src
+          USER node
+          EXPOSE 3231
+          CMD ["node","server.mjs"]
+          DOCKERFILE
+          docker build --network none --build-arg BASE_IMAGE="$image" -f "$RUNNER_TEMP/Synthetic.Dockerfile" -t pv-synth-base "$RUNNER_TEMP/source-app"
+          printf 'changed\n' > src/screen-mode.txt
+          git add src/screen-mode.txt
+          git commit -qm 'Synthetic changed state'
+          head="$(git rev-parse HEAD)"
+          docker build --network none --build-arg BASE_IMAGE="$image" -f "$RUNNER_TEMP/Synthetic.Dockerfile" -t pv-synth-head "$RUNNER_TEMP/source-app"
+          for side in base head; do
+            port=3231; if [[ "$side" == head ]]; then port=3232; fi
+            docker run -d --name "pv-synth-$side" --cap-drop ALL --security-opt no-new-privileges --read-only -p "127.0.0.1:$port:3231" "pv-synth-$side"
+            docker inspect "pv-synth-$side" | jq -e '.[0] | .Config.User=="node" and (.Mounts|length)==0 and .HostConfig.ReadonlyRootfs==true and (.HostConfig.CapDrop|index("ALL"))!=null and (.HostConfig.SecurityOpt|any(.=="no-new-privileges"))' >/dev/null
+            ready=false
+            for _ in $(seq 1 20); do if curl -fsS "http://127.0.0.1:$port/" >/dev/null 2>&1; then ready=true; break; fi; sleep 1; done
+            [[ "$ready" == true ]]
+          done
+          {
+            echo "base=$base"
+            echo "head=$head"
+            sha256sum "$GITHUB_WORKSPACE/apps/web/scripts/fixtures/synthetic-price-db.ts.txt"
+          } > "$VISUAL_ARTIFACTS/revisions.txt"
+          {
+            echo approval-capture-v1
+            echo "trustedHarnessBase=$base"
+            echo "buildImage=$image_id"
+            echo isolation=docker-no-host-mounts
+            echo "SYNTHETIC MOCK ATTESTATION ONLY; NOT ELIGIBLE FOR ACTUAL PR APPROVAL"
+          } > "$VISUAL_ARTIFACTS/environment.txt"
+          jq -n --arg base "$base" --arg head "$head" --arg runId "$GITHUB_RUN_ID" --arg captureWorkflowSha "$GITHUB_SHA" '{repository:"synthetic/visual-sandbox",pr:"1",base:$base,head:$head,runId:$runId,attempt:"1",captureWorkflowSha:$captureWorkflowSha}' > "$RUNNER_TEMP/context.json"
+      - name: Compare genuine unchanged and changed image states
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          VISUAL_PHASE=base VISUAL_BASE_URL=http://127.0.0.1:3231 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=all
+          VISUAL_PHASE=head VISUAL_BASE_URL=http://127.0.0.1:3231 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=none
+          node scripts/visual-manifest.mjs "$VISUAL_ARTIFACTS"
+          jq -e '.expected==399 and .actual==399 and .missing==[] and .extra==[] and .expectedHashes==.actualHashes' "$VISUAL_ARTIFACTS/manifest.json" >/dev/null
+          cp "$VISUAL_ARTIFACTS/manifest.json" "$RUNNER_TEMP/unchanged-manifest.json"
+          mv "$VISUAL_ARTIFACTS/actual" "$RUNNER_TEMP/unchanged-actual"
+          mv "$VISUAL_ARTIFACTS/head-test-results" "$RUNNER_TEMP/unchanged-results"
+          mv "$VISUAL_ARTIFACTS/head-report.json" "$RUNNER_TEMP/unchanged-report.json"
+          echo "Unchanged raw comparison: 399/399 identical; no approval needed." >> "$GITHUB_STEP_SUMMARY"
+          # Deliberately assert the original comparator returns nonzero. The sandbox
+          # test passing means expected negative behavior; it is NOT a raw CI pass.
+          result=0
+          VISUAL_PHASE=head VISUAL_BASE_URL=http://127.0.0.1:3232 pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots=none || result=$?
+          [[ "$result" == 1 ]]
+          node scripts/visual-manifest.mjs "$VISUAL_ARTIFACTS"
+          BASE="$(jq -r .base "$RUNNER_TEMP/context.json")"; HEAD="$(jq -r .head "$RUNNER_TEMP/context.json")"
+          VISUAL_COMPARE_OUTCOME=failure VISUAL_BASE_SHA="$BASE" VISUAL_HEAD_SHA="$HEAD" node scripts/visual-gallery.mjs "$VISUAL_ARTIFACTS"
+          jq -e '.complete==true and .changed==1 and .changedStates==["mobile-390/screen-001.png"] and .captureNoise==0' "$VISUAL_ARTIFACTS/changed-gallery/summary.json" >/dev/null
+          node scripts/visual-approval-policy.mjs record "$VISUAL_ARTIFACTS" "$RUNNER_TEMP/context.json"
+          jq -e '.eligible==true and .rawComparison=="failure" and .compared==399 and .journeys==57 and (.pairs|length)==1' "$VISUAL_ARTIFACTS/review-record.json" >/dev/null
+          echo "Changed raw comparison: 1 confirmed diff; 398 unchanged; 0 nonconfirmed. Comparator failed as required." >> "$GITHUB_STEP_SUMMARY"
+      - name: Build synthetic archive and verify exact approval and negative cases
+        run: |
+          set -euo pipefail
+          cd "$VISUAL_ARTIFACTS"
+          zip -q -r "$RUNNER_TEMP/synthetic-evidence.zip" manifest.json revisions.txt environment.txt base-report.json head-report.json changed-gallery review-record.json
+          cd "$GITHUB_WORKSPACE"
+          artifact_sha="$(sha256sum "$RUNNER_TEMP/synthetic-evidence.zip" | cut -d' ' -f1)"
+          python3 apps/web/scripts/visual-approval-extract.py "$RUNNER_TEMP/synthetic-evidence.zip" "$RUNNER_TEMP/review-bundle"
+          jq -n --slurpfile m "$RUNNER_TEMP/context.json" --arg artifactSha256 "$artifact_sha" '$m[0]+{actor:"fixture-owner",owner:"fixture-owner",triggeringActor:"fixture-owner",trustedRef:"refs/heads/master",defaultBranch:"master",sameRepository:true,prOpen:true,prBase:$m[0].base,prHead:$m[0].head,currentBase:$m[0].base,runEvent:"workflow_dispatch",runStatus:"completed",runConclusion:"failure",runHead:$m[0].captureWorkflowSha,runWorkflow:"visual-approval-capture.yml",captureActor:"fixture-owner",captureRef:"refs/heads/master",visualJobFailureOnly:true,artifactRunId:$m[0].runId,artifactName:"priceview-visual-approval-record",artifactExpired:false,artifactId:"1",artifactSha256:$artifactSha256,modifiedPaths:["apps/web/src/screen-mode.txt"],changedFileCount:1,approvalRunId:"2",approvalAttempt:"1",approvedAt:"synthetic-only"}' > "$RUNNER_TEMP/mock-verification-context.json"
+          jq '{reviewDigest}' "$VISUAL_ARTIFACTS/review-record.json" > "$RUNNER_TEMP/mock-request.json"
+          verify() { node apps/web/scripts/visual-approval-policy.mjs verify "$RUNNER_TEMP/review-bundle" "$1" "$2" "$RUNNER_TEMP/synthetic-approval.json"; }
+          verify "$RUNNER_TEMP/mock-verification-context.json" "$RUNNER_TEMP/mock-request.json"
+          jq -e '.decision=="approved-exact-evidence" and .rawComparison=="failure" and (.pairs|length)==1' "$RUNNER_TEMP/synthetic-approval.json" >/dev/null
+          # Actual branch-push provenance can NEVER pass the trusted dispatch policy.
+          jq '.runEvent="push"' "$RUNNER_TEMP/mock-verification-context.json" > "$RUNNER_TEMP/negative.json"
+          if verify "$RUNNER_TEMP/negative.json" "$RUNNER_TEMP/mock-request.json"; then exit 1; fi
+          jq '.currentBase="ffffffffffffffffffffffffffffffffffffffff"' "$RUNNER_TEMP/mock-verification-context.json" > "$RUNNER_TEMP/negative.json"
+          if verify "$RUNNER_TEMP/negative.json" "$RUNNER_TEMP/mock-request.json"; then exit 1; fi
+          jq '.prHead="ffffffffffffffffffffffffffffffffffffffff"' "$RUNNER_TEMP/mock-verification-context.json" > "$RUNNER_TEMP/negative.json"
+          if verify "$RUNNER_TEMP/negative.json" "$RUNNER_TEMP/mock-request.json"; then exit 1; fi
+          jq '.reviewDigest="ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"' "$RUNNER_TEMP/mock-request.json" > "$RUNNER_TEMP/negative-request.json"
+          if verify "$RUNNER_TEMP/mock-verification-context.json" "$RUNNER_TEMP/negative-request.json"; then exit 1; fi
+          echo "Exact synthetic approval accepted; actual push provenance, stale base, stale head and wrong digest rejected. No production check/status mutation." >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve synthetic evidence only
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: synthetic-visual-evidence-not-a-real-approval
+          path: |
+            ${{ env.VISUAL_ARTIFACTS }}/manifest.json
+            ${{ env.VISUAL_ARTIFACTS }}/changed-gallery
+            ${{ env.VISUAL_ARTIFACTS }}/review-record.json
+            ${{ env.VISUAL_ARTIFACTS }}/base-report.json
+            ${{ env.VISUAL_ARTIFACTS }}/head-report.json
+            ${{ runner.temp }}/unchanged-manifest.json
+            ${{ runner.temp }}/synthetic-approval.json
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Stop only synthetic containers
+        if: always()
+        run: docker rm -f pv-synth-base pv-synth-head >/dev/null 2>&1 || true
